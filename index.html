@@ -18674,7 +18674,7 @@ function tdQuality(c) {
   if (q.kind === 'other') notes.push('Ungleichmäßige Abtastung: Zwischen den Punkten wird linear interpoliert.');
   if (q.points < 201) notes.push('Nur ' + q.points + ' Frequenzpunkte: Das Ergebnis ist eine grobe Näherung.');
   if (gd.guided) notes.push('Phasenschritte über 90° zwischen Punkten: Die Phase wurde über die Laufzeit-Kontinuität entfaltet (Annahme einer glatten Laufzeit).');
-  if (grid.dcResidual > 0.3) notes.push('Die zu f → 0 extrapolierte Phase liegt weit von 0° und 180°: Der Gleichanteil ist unsicher.');
+  if (grid.dcResidual > 0.3 && Math.abs(grid.re[0]) > 0.02) notes.push('Die zu f → 0 extrapolierte Phase liegt weit von 0° und 180°: Der Gleichanteil ist unsicher.');
   for (const fn of hooks('time-notes')) notes.push(...(fn(c, state.time) || []));
   return notes;
 }
