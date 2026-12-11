@@ -31,10 +31,21 @@ function iconButton(title, action, value, image, extra = '') {
   return actionButton('', action, value, 'icon-button', image, ' title="' + esc(title) + '" aria-label="' + esc(title) + '"' + extra);
 }
 
+// Redraws a part of the page. A focused text field inside keeps the focus, the text the user is typing and its selection (aus der
+// Pro-Fassung, SIM-0193): ohne das sprang der Cursor nach jedem Neuaufbau an den Anfang, Suchtext erschien rückwärts („abc“ → „cba“).
+// The user's text wins only while the program did not render a new value for the field (its value attribute is unchanged).
 function insertHtml(node, html) {
-  const active = node.contains(document.activeElement) ? document.activeElement.id : '';
+  const el = node.contains(document.activeElement) ? document.activeElement : null, active = el?.id ?? '';
+  let text = null;
+  try { if (el && typeof el.selectionStart === 'number') text = { tag: el.tagName, value: el.value, rendered: el.defaultValue, start: el.selectionStart, end: el.selectionEnd, dir: el.selectionDirection }; }
+  catch { /* a field without a text selection */ }
   node.innerHTML = html;
-  if (active) $(active)?.focus({ preventScroll: true });
+  const next = active ? $(active) : null;
+  if (!next) return;
+  next.focus({ preventScroll: true });
+  if (!text || next.tagName !== text.tag) return;
+  if (next.value === text.rendered && next.value !== text.value) next.value = text.value;
+  if (next.value === text.value) try { next.setSelectionRange(text.start, text.end, text.dir || 'none'); } catch { /* type without selection */ }
 }
 
 let toastTimer = null;

@@ -753,6 +753,28 @@ const Store = (() => {
     return summary;
   }
 
+  // ---- Delete everything (Speicher & Sicherung → „Alle Daten löschen“): the IndexedDB database of the app and its folders in the
+  // private file system (OPFS). Other apps on the same origin (e.g. GitHub Pages) keep their data. Other tabs of the app close the
+  // database when asked (onversionchange); if one does not within 4 s, nothing more is deleted and 'blocked' is reported.
+  async function wipe() {
+    try { await ready; } catch { /* not opened */ }
+    if (db) { try { db.close(); } catch { /* already closed */ } }
+    db = null; contentDir = null; ready = null; info.idb = false; info.opfs = false;
+    const database = await new Promise((resolve, reject) => {
+      let request;
+      try { request = indexedDB.deleteDatabase(DB_NAME); } catch { resolve(false); return; }
+      const timer = setTimeout(() => reject(new StoreError('blocked', 'Ein anderer Tab der App hält die Datenbank offen. Schließe die anderen Tabs der App und versuche es erneut.')), 4000);
+      request.onsuccess = () => { clearTimeout(timer); resolve(true); };
+      request.onerror = () => { clearTimeout(timer); reject(request.error || new StoreError('failed', 'Die Datenbank ließ sich nicht löschen.')); };
+    });
+    let folders = 0;
+    try {
+      const rootDir = await navigator.storage?.getDirectory?.();
+      for (const name of [CONTENT_DIR, 'bibliothek']) { try { await rootDir.removeEntry(name, { recursive: true }); folders++; } catch { /* not there */ } }
+    } catch { /* no OPFS */ }
+    return { database, folders };
+  }
+
   // ---- Migration from version 1: "Zuletzt geöffnet" (IndexedDB "files") and the folder library (OPFS "bibliothek"). ----
   async function migrate() {
     if (!db) return { recent: 0, shelf: 0 };
@@ -801,6 +823,6 @@ const Store = (() => {
   return {
     init, persistent, info, hooks, hashOf, sha256js, keyOf, entries, entry, updateEntry, removeEntries, moveEntries, fileOf, replaceContent, verifyContent,
     libraries, createLibrary, renameLibrary, removeLibrary, importBatch, recover, interrupted, dismissImport, trimImports, sweep, getMeta, setMeta,
-    diagnose, requestPersist, selfTest, estimate, exportBackup, readBackup, importBackup, migrate, MAIN_LIBRARY, MAX_FILE, StoreError
+    diagnose, requestPersist, selfTest, wipe, estimate, exportBackup, readBackup, importBackup, migrate, MAIN_LIBRARY, MAX_FILE, StoreError
   };
 })();

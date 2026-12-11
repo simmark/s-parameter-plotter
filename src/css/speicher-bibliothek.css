@@ -85,3 +85,11 @@ html[data-theme="dark"] .cmc-schematic svg.value-schematic { filter: none; }
 body.view-focus .legal-line { display: none; }
 html[data-theme="dark"] .legal-line { background: #25231c; }
 @media (max-width: 760px) { .legal-line { padding: 5px 10px 9px; } .store-stats { grid-template-columns: minmax(0, 1fr); } }
+
+/* „Alle Daten löschen“ im Dialog Speicher & Sicherung */
+.storage-wipe { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--sl-line, #d6dacf); }
+.storage-wipe h3 { font-size: 14px; margin: 0 0 6px; }
+html[data-theme] .button.danger { color: var(--sl-error, #a3332a); border-color: color-mix(in srgb, var(--sl-error, #a3332a) 45%, transparent); }
+html[data-theme] .button.danger.primary, html[data-theme] .button.danger.primary:hover { color: #fff; background: var(--sl-error, #a3332a); border-color: var(--sl-error, #a3332a); }
+.wipe-confirm { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--sl-error, #a3332a) 45%, transparent); border-radius: var(--sl-radius-s, 6px); background: color-mix(in srgb, var(--sl-error, #a3332a) 7%, transparent); }
+.wipe-confirm p { margin: 0 0 8px; }

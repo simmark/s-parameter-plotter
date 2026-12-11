@@ -4,6 +4,13 @@ window.I18N = (() => {
   let lang = 'de';
   try { lang = localStorage.getItem('spa-lang') || ((navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en'); } catch { /* default */ }
   const EXACT = new Map(Object.entries({
+    "Achse": "Axis",
+    "Marker 1 [ns]": "Marker 1 [ns]",
+    "Marker 2 [ns]": "Marker 2 [ns]",
+    "aus": "off",
+    "z. B. 3,2": "e.g. 3.2",
+    "Toleranz Z [Ω]": "Tolerance Z [Ω]",
+    "Länge (εeff / VF)": "Length (εeff / VF)",
     "Induktivität je Wicklung": "Inductance per winding",
     "Streuinduktivität Lσ": "Leakage inductance Lσ",
     "Modale Induktivitäten L±M": "Modal inductances L±M",
@@ -70,7 +77,7 @@ window.I18N = (() => {
     'CMC-Beispiel': 'CMC example', '8-Port-Beispiel': '8-port example', 'Portschema': 'Port diagram', 'Ports bearbeiten': 'Edit ports',
     'Zuletzt geöffnet': 'Recently opened', 'Leeren': 'Clear', 'Frequenz': 'Frequency', 'Punkte': 'Points', 'Dateireferenz': 'File reference',
     'Format': 'Format', 'Rauschpunkte': 'Noise points', 'Demo': 'Demo', 'je Port': 'per port',
-    'S-Parameter': 'S-parameters', 'Ports & Lasten': 'Ports & loads', 'Smith-Chart': 'Smith chart', 'Impedanz': 'Impedance',
+    'Alle Daten löschen': 'Delete all data', 'Alle Daten löschen …': 'Delete all data …', 'Dateien, Bibliotheken, Einstellungen': 'Files, libraries, settings', 'Entfernt alle Dateien der Sitzung und der Bibliotheken, Vorlagen, Portzuordnungen und Einstellungen dieser App aus diesem Browser. Die App selbst bleibt installiert und offline nutzbar. Andere Seiten und Apps sind nicht betroffen.': 'Removes all files of the session and the libraries, templates, port assignments and settings of this app from this browser. The app itself stays installed and usable offline. Other sites and apps are not affected.', 'Wirklich alles löschen?': 'Really delete everything?', 'Das lässt sich nicht rückgängig machen. Exportiere vorher eine Sicherung, wenn Du die Dateien behalten willst.': 'This cannot be undone. Export a backup first if you want to keep the files.', 'Endgültig löschen': 'Delete permanently', 'Alle Daten wurden gelöscht. Die App startet neu.': 'All data was deleted. The app restarts.', 'Die Daten wurden gelöscht. Die App startet neu.': 'The data was deleted. The app restarts.', 'S-Parameter': 'S-parameters', 'Ports & Lasten': 'Ports & loads', 'Smith-Chart': 'Smith chart', 'Impedanz': 'Impedance',
     'CISPR 17': 'CISPR 17', 'ESB-Modell': 'Equivalent circuit', 'ESB': 'ECM', 'Smith': 'Smith', 'Z': 'Z', 'CISPR': 'CISPR', 'Ports': 'Ports', 'S': 'S',
     'Stapel': 'Batch', 'Stapel analysieren': 'Analyze batch', 'Alle Dateien analysieren und Fingerabdrücke lernen': 'Analyze all files and learn fingerprints',
     'Fingerabdrücke aus allen geladenen Dateien lernen und Bekanntes erkennen': 'Learn fingerprints from all loaded files and recognize known ones',

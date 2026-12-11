@@ -1,0 +1,9 @@
+/* Tab „Schaltbild“ (module/schaltbild) */
+.sch-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 10px 0; }
+.sch-tools .segment button { min-width: 34px; }
+.sch-canvas { overflow: auto; max-height: 75vh; border: 1px solid var(--sl-line, #d6dacf); border-radius: var(--sl-radius-s, 6px); background: var(--sl-panel, #fffefa); padding: 8px; }
+.sch-canvas svg { display: block; max-width: none; }
+.sch-details { margin-top: 12px; }
+.sch-details summary { cursor: pointer; font-weight: 650; }
+.sch-source { max-height: 50vh; overflow: auto; font: 12px var(--mono, monospace); background: var(--sl-bg, #f4f1e9); padding: 10px; border-radius: 6px; white-space: pre; }
+.link-button { background: none; border: 0; padding: 0; color: var(--sl-accent-text, #a3432a); text-decoration: underline; cursor: pointer; font: inherit; }

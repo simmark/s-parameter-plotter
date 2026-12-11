@@ -32,6 +32,15 @@ Vor Schritt 7 ist nichts sichtbar. Endet die App vorher, findet der nächste Sta
 - Mehrteilige Archive werden abgelehnt.
 - Die Sicherung ist ein ZIP ohne Kompression und ohne ZIP64, also höchstens 4 GiB.
 
+## Alle Daten löschen
+
+Unter „Speicher & Sicherung“ (auf dem Handy auch im Einstellungsmenü) gibt es „Alle Daten löschen“. Nach einer Rückfrage, die eine Sicherung anbietet:
+
+- `Store.wipe()` schließt die Datenbank, löscht die IndexedDB-Datenbank `s-parameter-analyzer` und die OPFS-Ordner `inhalt/` und `bibliothek/`. Andere Tabs der App schließen ihre Verbindung von selbst; schafft das einer nicht in 4 s, bricht der Vorgang mit einer Meldung ab.
+- Alle Schlüssel `spa-…` in `localStorage` und `sessionStorage` werden entfernt. Schlüssel anderer Apps auf demselben Ursprung (z. B. GitHub Pages) bleiben.
+- Danach lädt die App neu. `theme.js` entfernt beim Start noch einmal alle `spa-…`-Schlüssel, falls die alte Seite beim Verlassen Einstellungen geschrieben hat.
+- Der Offline-Cache der App selbst (Service Worker) bleibt; er enthält keine Messdaten.
+
 ## Was der Browser nicht garantiert
 
 Browserspeicher gehört dem Browser. Er geht verloren, wenn der Anwender Browser- oder Websitedaten löscht, die App deinstalliert, im privaten Modus arbeitet oder der Browser bei Platzmangel aufräumt. Persistente Speicherung (`navigator.storage.persist()`) senkt das letzte Risiko; ob sie gewährt ist, steht unter „Speicher & Sicherung“. Die App fordert sie beim Übernehmen in die Bibliothek an. Safari löscht Daten von Websites, die sieben Tage nicht besucht wurden, sofern die App nicht zum Home-Bildschirm hinzugefügt ist. Gegen all das hilft nur die Sicherung außerhalb des Browsers.

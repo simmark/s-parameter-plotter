@@ -32,6 +32,7 @@ registerActions({
     else if (value === 'lang') action('lang')();
     else if (value === 'packs') action('packs')();
     else if (value === 'storage') action('storage')();
+    else if (value === 'wipe') Promise.resolve(action('storage')()).then(() => { $('storage-wipe')?.scrollIntoView({ block: 'center' }); action('storage-wipe-ask')(); });
     else if (value === 'license') openLicense();
     else if (value === 'method') $('method-button').click();
     else if (value === 'export') $('export-button').click();

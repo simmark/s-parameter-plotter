@@ -170,6 +170,47 @@ async function networkInWorker(dataset, config, lane, channels, paths) {
   return undefined;
 }
 
+// SPICE models: parsing, flattening and the AC sweep run in a worker built from rf-core + spice-core, so large models
+// (vector-fit networks with hundreds of elements take seconds to minutes) do not freeze the page. One worker per model;
+// progress(done, count) reports the frequency points. Without workers, or if the worker fails to start, it runs on the page.
+let spiceUrl = null;
+function spiceDataset(text, fileName, subName, sweep, progress) {
+  const direct = () => new Promise((resolve, reject) => setTimeout(() => {
+    try {
+      const lib = Spice.parse(text, fileName), sub = lib.subs.get(subName);
+      if (!sub) throw new Error('Subcircuit ' + subName + ' fehlt in der Bibliothek.');
+      resolve(Spice.dataset(lib, sub, sweep));
+    } catch (error) { reject(error); }
+  }, 30));
+  if (typeof Worker !== 'function' || window.SPA_NO_WORKER) return direct();
+  spiceUrl ??= URL.createObjectURL(new Blob([$('rf-core').textContent, '\n', $('spice-core').textContent, `
+      self.onmessage = event => {
+        const { text, fileName, subName, sweep } = event.data;
+        try {
+          const lib = Spice.parse(text, fileName), sub = lib.subs.get(subName);
+          if (!sub) throw new Error('Subcircuit ' + subName + ' fehlt in der Bibliothek.');
+          let last = 0;
+          const dataset = Spice.dataset(lib, sub, sweep, (done, count) => {
+            const now = Date.now();
+            if (now - last > 150) { last = now; self.postMessage({ progress: [done, count] }); }
+          });
+          self.postMessage({ dataset }, [dataset.freq.buffer, ...dataset.samples.filter(Boolean).map(s => s.buffer)]);
+        } catch (error) { self.postMessage({ error: error.message }); }
+      };`], { type: 'text/javascript' }));
+  return new Promise((resolve, reject) => {
+    let worker;
+    try { worker = new Worker(spiceUrl); } catch { direct().then(resolve, reject); return; }
+    worker.onmessage = event => {
+      const m = event.data;
+      if (m.progress) { progress?.(...m.progress); return; }
+      worker.terminate();
+      if (m.error) reject(new Error(m.error)); else resolve(m.dataset);
+    };
+    worker.onerror = event => { event.preventDefault?.(); worker.terminate(); direct().then(resolve, reject); };
+    worker.postMessage({ text, fileName, subName, sweep });
+  });
+}
+
 async function parseFile(file) {
   const bytes = await file.arrayBuffer();
   if (bytes.byteLength > 2 * 1024 * 1024 && typeof Worker === 'function') {
@@ -182,4 +223,4 @@ async function parseFile(file) {
   return RF.parseTouchstone(decodeText(bytes), file.name);
 }
 
-export { decodeText, rfJob, compute, computeWorker, computeCall, networkInWorker, parseFile };
+export { decodeText, spiceDataset, rfJob, compute, computeWorker, computeCall, networkInWorker, parseFile };

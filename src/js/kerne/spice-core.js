@@ -149,9 +149,166 @@ const Spice = (() => {
     return { pins, nodeCount: nodes.size, R, L, C, mutual, elements: R.length + L.length + C.length };
   }
 
-  function sparams(net, freq, z0 = 50) {
+  // ---- Sparse solver for large models (vector-fit networks, many sections). The MNA pattern is the same at every frequency:
+  // it is built once (entries re + jω·imw), ordered once by minimum degree on A + Aᵀ, and factored per frequency by a left-looking
+  // LU with partial pivoting (Gilbert–Peierls, as in CSparse cs_lu; the diagonal is kept while |a_jj| ≥ 0.1·max, which keeps the
+  // fill of the ordering). Small models (size ≤ SPARSE_FROM) keep the dense RF.solve, so their results stay bit-identical.
+  const SPARSE_FROM = 64;
+  function pattern(net, z0) {
+    const N = net.nodeCount, M = net.L.length, size = N + M, map = new Map(), re = [], imw = [], rows = [], cols = [];
+    const add = (r, c, a, b) => {
+      if (r < 0 || c < 0) return;
+      const key = r * size + c;
+      let at = map.get(key);
+      if (at === undefined) { at = re.length; map.set(key, at); re.push(0); imw.push(0); rows.push(r); cols.push(c); }
+      re[at] += a; imw[at] += b;
+    };
+    const stamp = (a, b, x, y) => { add(a, a, x, y); add(b, b, x, y); add(a, b, -x, -y); add(b, a, -x, -y); };
+    for (let i = 0; i < N; i++) add(i, i, 1e-12, 0);
+    for (const r of net.R) stamp(r.a, r.b, 1 / Math.max(Math.abs(r.v), 1e-9), 0);
+    for (const c of net.C) stamp(c.a, c.b, 0, c.v);
+    net.L.forEach((l, m) => {
+      add(l.a, N + m, 1, 0); add(l.b, N + m, -1, 0); add(N + m, l.a, 1, 0); add(N + m, l.b, -1, 0);
+      for (let k = 0; k < M; k++) if (net.mutual[m * M + k]) add(N + m, N + k, 0, -net.mutual[m * M + k]);
+    });
+    net.pins.forEach(pin => add(pin, pin, 1 / z0, 0));
+    // compressed columns; slot[e] = position of entry e
+    const nnz = re.length, Ap = new Int32Array(size + 1), Ai = new Int32Array(nnz), slot = new Int32Array(nnz);
+    for (const c of cols) Ap[c + 1]++;
+    for (let j = 0; j < size; j++) Ap[j + 1] += Ap[j];
+    const next = Ap.slice(0, size);
+    for (let e = 0; e < nnz; e++) { const p = next[cols[e]]++; Ai[p] = rows[e]; slot[e] = p; }
+    const Re = new Float64Array(nnz), Imw = new Float64Array(nnz);
+    for (let e = 0; e < nnz; e++) { Re[slot[e]] = re[e]; Imw[slot[e]] = imw[e]; }
+    return { size, Ap, Ai, Re, Imw, q: minimumDegree(size, Ap, Ai) };
+  }
+  // Minimum degree on the graph of A + Aᵀ (elimination graph kept as sets; enough for a few thousand unknowns).
+  function minimumDegree(n, Ap, Ai) {
+    const adj = Array.from({ length: n }, () => new Set());
+    for (let j = 0; j < n; j++) for (let p = Ap[j]; p < Ap[j + 1]; p++) { const i = Ai[p]; if (i !== j) { adj[i].add(j); adj[j].add(i); } }
+    const done = new Uint8Array(n), order = new Int32Array(n);
+    for (let k = 0; k < n; k++) {
+      let best = -1, deg = Infinity;
+      for (let v = 0; v < n; v++) if (!done[v] && adj[v].size < deg) { deg = adj[v].size; best = v; if (deg <= 1) break; }
+      order[k] = best; done[best] = 1;
+      const nb = [...adj[best]];
+      for (const a of nb) { adj[a].delete(best); for (const b of nb) if (a !== b) adj[a].add(b); }
+      adj[best].clear();
+    }
+    return order;
+  }
+  function sparseFactor(pat, w, work) {
+    const { size: n, Ap, Ai, Re, Imw, q } = pat, tol = 0.1;
+    let cap = work.cap || Math.max(4 * Ai.length, 64);
+    let Li = work.Li || new Int32Array(cap), Lr = work.Lr || new Float64Array(cap), Lm = work.Lm || new Float64Array(cap);
+    let Ui = work.Ui || new Int32Array(cap), Ur = work.Ur || new Float64Array(cap), Um = work.Um || new Float64Array(cap);
+    const Lp = new Int32Array(n + 1), Up = new Int32Array(n + 1), pinv = new Int32Array(n).fill(-1);
+    const xr = new Float64Array(n), xm = new Float64Array(n), xi = new Int32Array(2 * n), mark = new Int32Array(n);
+    let stampMark = 0, lnz = 0, unz = 0;
+    const grow = need => {
+      if (need <= cap) return;
+      cap = Math.max(2 * cap, need);
+      const g = (a, T) => { const b = new T(cap); b.set(a); return b; };
+      Li = g(Li, Int32Array); Lr = g(Lr, Float64Array); Lm = g(Lm, Float64Array); Ui = g(Ui, Int32Array); Ur = g(Ur, Float64Array); Um = g(Um, Float64Array);
+    };
+    for (let k = 0; k < n; k++) {
+      Lp[k] = lnz; Up[k] = unz;
+      grow(Math.max(lnz, unz) + n);
+      const col = q[k];
+      // reach: rows touched by L \ A(:,col), in topological order in xi[top..n-1]
+      stampMark++;
+      let top = n;
+      for (let p = Ap[col]; p < Ap[col + 1]; p++) {
+        const start = Ai[p];
+        if (mark[start] === stampMark) continue;
+        let head = 0; xi[0] = start;
+        while (head >= 0) {
+          const j = xi[head], jn = pinv[j];
+          if (mark[j] !== stampMark) { mark[j] = stampMark; xi[n + head] = jn < 0 ? 0 : Lp[jn] + 1; }
+          let doneNode = true;
+          const end = jn < 0 ? 0 : Lp[jn + 1];
+          for (let pp = xi[n + head]; pp < end; pp++) {
+            const i = Li[pp];
+            if (mark[i] === stampMark) continue;
+            xi[n + head] = pp + 1; xi[++head] = i; doneNode = false; break;
+          }
+          if (doneNode) { head--; xi[--top] = j; }
+        }
+      }
+      for (let p = top; p < n; p++) { xr[xi[p]] = 0; xm[xi[p]] = 0; }
+      for (let p = Ap[col]; p < Ap[col + 1]; p++) { xr[Ai[p]] = Re[p]; xm[Ai[p]] = w * Imw[p]; }
+      for (let px = top; px < n; px++) {
+        const j = xi[px], J = pinv[j];
+        if (J < 0) continue;
+        const ar = xr[j], am = xm[j];
+        for (let p = Lp[J] + 1; p < Lp[J + 1]; p++) { const i = Li[p]; xr[i] -= Lr[p] * ar - Lm[p] * am; xm[i] -= Lr[p] * am + Lm[p] * ar; }
+      }
+      let ipiv = -1, best = -1;
+      for (let p = top; p < n; p++) {
+        const i = xi[p];
+        if (pinv[i] < 0) { const t = Math.hypot(xr[i], xm[i]); if (t > best) { best = t; ipiv = i; } }
+        else { Ui[unz] = pinv[i]; Ur[unz] = xr[i]; Um[unz] = xm[i]; unz++; }
+      }
+      if (ipiv < 0 || !(best > 0) || !Number.isFinite(best)) return null;
+      if (pinv[col] < 0 && Math.hypot(xr[col], xm[col]) >= tol * best) ipiv = col;
+      const pr = xr[ipiv], pm = xm[ipiv], pd = pr * pr + pm * pm;
+      Ui[unz] = k; Ur[unz] = pr; Um[unz] = pm; unz++;
+      pinv[ipiv] = k; Li[lnz] = ipiv; Lr[lnz] = 1; Lm[lnz] = 0; lnz++;
+      for (let p = top; p < n; p++) {
+        const i = xi[p];
+        if (pinv[i] < 0) { Li[lnz] = i; Lr[lnz] = (xr[i] * pr + xm[i] * pm) / pd; Lm[lnz] = (xm[i] * pr - xr[i] * pm) / pd; lnz++; }
+        xr[i] = 0; xm[i] = 0;
+      }
+    }
+    Lp[n] = lnz; Up[n] = unz;
+    for (let p = 0; p < lnz; p++) Li[p] = pinv[Li[p]];
+    Object.assign(work, { cap, Li, Lr, Lm, Ui, Ur, Um });
+    return { n, Lp, Up, pinv, Li, Lr, Lm, Ui, Ur, Um, q };
+  }
+  // b (re, im of one right-hand side, original row order) → x (original column order); same layout as RF.solve's columns.
+  function sparseSolve(F, br, bm) {
+    const { n, Lp, Up, pinv, Li, Lr, Lm, Ui, Ur, Um, q } = F, yr = new Float64Array(n), ym = new Float64Array(n);
+    for (let i = 0; i < n; i++) { yr[pinv[i]] = br[i]; ym[pinv[i]] = bm[i]; }
+    for (let j = 0; j < n; j++) {
+      const ar = yr[j], am = ym[j];
+      if (!ar && !am) continue;
+      for (let p = Lp[j] + 1; p < Lp[j + 1]; p++) { const i = Li[p]; yr[i] -= Lr[p] * ar - Lm[p] * am; ym[i] -= Lr[p] * am + Lm[p] * ar; }
+    }
+    for (let j = n - 1; j >= 0; j--) {
+      const d = Up[j + 1] - 1, dr = Ur[d], dm = Um[d], dd = dr * dr + dm * dm, ar = yr[j], am = ym[j];
+      const vr = (ar * dr + am * dm) / dd, vm = (am * dr - ar * dm) / dd;
+      yr[j] = vr; ym[j] = vm;
+      if (!vr && !vm) continue;
+      for (let p = Up[j]; p < d; p++) { const i = Ui[p]; yr[i] -= Ur[p] * vr - Um[p] * vm; ym[i] -= Ur[p] * vm + Um[p] * vr; }
+    }
+    const xr = new Float64Array(n), xm = new Float64Array(n);
+    for (let k = 0; k < n; k++) { xr[q[k]] = yr[k]; xm[q[k]] = ym[k]; }
+    return [xr, xm];
+  }
+
+  // progress?(done, count): optional, called after every frequency point (used by the compute worker for the progress display).
+  function sparams(net, freq, z0 = 50, progress = null) {
     const N = net.nodeCount, M = net.L.length, size = N + M, P = net.pins.length, root = Math.sqrt(z0);
-    return Array.from(freq, f => {
+    const pat = size > SPARSE_FROM ? pattern(net, z0) : null, work = {};
+    return Array.from(freq, (f, point) => {
+      if (progress && point) progress(point, freq.length);
+      if (pat) {
+        const F = sparseFactor(pat, 2 * Math.PI * f, work);
+        if (!F) return null;
+        const s = new Float64Array(2 * P * P), bm = new Float64Array(size);
+        for (let k = 0; k < P; k++) {
+          if (net.pins[k] < 0) { s[2 * (k * P + k)] = -1; continue; }
+          const br = new Float64Array(size); br[net.pins[k]] = 2 / root;
+          const [xr, xm] = sparseSolve(F, br, bm);
+          for (let i = 0; i < P; i++) {
+            const pin = net.pins[i], at = 2 * (i * P + k);
+            s[at] = (pin >= 0 ? xr[pin] / root : 0) - Number(i === k);
+            s[at + 1] = pin >= 0 ? xm[pin] / root : 0;
+            if (!Number.isFinite(s[at]) || !Number.isFinite(s[at + 1])) return null;
+          }
+        }
+        return s;
+      }
       const w = 2 * Math.PI * f, A = new Float64Array(2 * size * size), B = new Float64Array(2 * size * P);
       const add = (r, c, re, im) => { if (r < 0 || c < 0) return; const at = 2 * (r * size + c); A[at] += re; A[at + 1] += im; };
       const stamp = (a, b, re, im) => { add(a, a, re, im); add(b, b, re, im); add(a, b, -re, -im); add(b, a, -re, -im); };
@@ -175,10 +332,10 @@ const Spice = (() => {
     });
   }
 
-  function dataset(lib, sub, sweep) {
+  function dataset(lib, sub, sweep, progress = null) {
     const net = flatten(lib, sub), count = Math.max(11, sweep.n | 0);
     const freq = Float64Array.from({ length: count }, (_, i) => sweep.f1 * (sweep.f2 / sweep.f1) ** (i / (count - 1)));
-    const samples = sparams(net, freq);
+    const samples = sparams(net, freq, 50, progress);
     if (!samples.some(Boolean)) throw new Error('Das Netzwerk ist singulär und lässt sich nicht lösen.');
     const n = sub.pins.length;
     return {
@@ -189,5 +346,5 @@ const Spice = (() => {
     };
   }
 
-  return { parse, flatten, sparams, dataset, number, evaluate };
+  return { parse, flatten, sparams, dataset, number, evaluate, SPARSE_FROM };
 })();

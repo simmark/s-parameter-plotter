@@ -38,6 +38,8 @@ async function openStorage() {
     actionButton('Sicherung exportieren', 'backup-export', '', 'button', 'export', disabled(d.backend === 'memory' || !d.files)) +
     actionButton('Sicherung importieren', 'backup-import', '', 'button', 'upload', disabled(d.backend === 'memory')) + '</div>' +
     '<div id="storage-test-result"></div>' +
+    '<section class="storage-wipe" id="storage-wipe"><h3>Alle Daten löschen</h3><p class="note">Entfernt alle Dateien der Sitzung und der Bibliotheken, Vorlagen, Portzuordnungen und Einstellungen dieser App aus diesem Browser. Die App selbst bleibt installiert und offline nutzbar. Andere Seiten und Apps sind nicht betroffen.</p>' +
+    '<div id="storage-wipe-box">' + actionButton('Alle Daten löschen …', 'storage-wipe-ask', '', 'button danger', 'close') + '</div></section>' +
     '<p class="note">Importierte Dateien liegen im Speicher dieses Browsers auf diesem Gerät. Sie überstehen Neuladen, Neustart und App-Updates. Sie sind aber nicht unzerstörbar: Wer die Browserdaten oder Websitedaten löscht, die App deinstalliert oder im privaten Modus arbeitet, entfernt sie. Ohne gewährte persistente Speicherung darf der Browser sie bei Platzmangel auch selbst bereinigen.</p>' +
     '<p class="note">Die Sicherung ist eine ZIP-Datei mit allen Dateien der Bibliotheken und der Sitzung, ihren Ordnern, Portzuordnungen, Vorlagen und Einstellungen. Bewahre sie außerhalb des Browsers auf. Beim Einspielen wird nichts Vorhandenes überschrieben.</p>';
 }
@@ -94,7 +96,36 @@ async function backupImport(file) {
   if ($('storage-dialog').open) openStorage();
 }
 
+function wipeAsk() {
+  const box = $('storage-wipe-box');
+  if (!box) return;
+  box.innerHTML = '<div class="wipe-confirm" role="alertdialog" aria-labelledby="wipe-q"><p id="wipe-q"><strong>Wirklich alles löschen?</strong> Das lässt sich nicht rückgängig machen. Exportiere vorher eine Sicherung, wenn Du die Dateien behalten willst.</p>' +
+    '<div class="storage-actions">' + actionButton('Sicherung exportieren', 'backup-export', '', 'button', 'export') + actionButton('Abbrechen', 'storage-wipe-cancel', '', 'button') +
+    actionButton('Endgültig löschen', 'storage-wipe', '', 'button danger primary', 'close') + '</div></div>';
+  box.querySelector('[data-action="storage-wipe-cancel"]')?.focus();
+}
+
+async function wipeAll(_, button) {
+  if (button) button.disabled = true;
+  try {
+    const result = await Store.wipe();
+    try {
+      for (const store of [localStorage, sessionStorage]) for (const key of Object.keys(store)) if (key.startsWith('spa-')) store.removeItem(key);
+      sessionStorage.setItem('spa-wipe', '1');
+    } catch { /* storage unavailable */ }
+    toast(result.database ? 'Alle Daten wurden gelöscht. Die App startet neu.' : 'Die Daten wurden gelöscht. Die App startet neu.');
+    window.SPA_WIPED = true;
+    setTimeout(() => location.reload(), 600);
+  } catch (error) {
+    if (button) button.disabled = false;
+    toast('Nicht gelöscht: ' + error.message);
+  }
+}
+
 registerActions({
+  'storage-wipe-ask': wipeAsk,
+  'storage-wipe-cancel': () => { const box = $('storage-wipe-box'); if (box) box.innerHTML = actionButton('Alle Daten löschen …', 'storage-wipe-ask', '', 'button danger', 'close'); },
+  'storage-wipe': wipeAll,
   storage: openStorage,
   'storage-test': storageTest,
   'storage-persist': async () => { const ok = await Store.requestPersist(); toast(ok ? 'Der Browser hat die dauerhafte Speicherung gewährt.' : 'Der Browser hat die dauerhafte Speicherung nicht gewährt. Die Daten bleiben trotzdem gespeichert, solange der Browser sie nicht bereinigt.'); openStorage(); },
