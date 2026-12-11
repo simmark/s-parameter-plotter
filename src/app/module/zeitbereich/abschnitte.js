@@ -1,3 +1,4 @@
+// © 2026 Simon Mark. Alle Rechte vorbehalten. Proprietäre Software – Kopieren, Verändern und Weitergeben nur mit schriftlicher Zustimmung (LICENSE.txt).
 // module/zeitbereich/abschnitte – Impedanzabschnitte einer TDR-Kurve: Plateaus (z. B. Connector 92 Ω, Leitung 100 Ω) und die
 // Sprünge dazwischen. Nur eine Lesehilfe: Mehrfachreflexionen und Verluste verfälschen spätere Abschnitte (kein Peeling).
 import { esc } from '../../basis/dom.js';

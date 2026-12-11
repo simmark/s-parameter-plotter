@@ -1,3 +1,4 @@
+// © 2026 Simon Mark. Alle Rechte vorbehalten. Proprietäre Software – Kopieren, Verändern und Weitergeben nur mit schriftlicher Zustimmung (LICENSE.txt).
 // module/zeitbereich – Tab „Zeitbereich“: Sprungantwort, TDR und Augendiagramm.
 import { currentModes, traceLabel } from '../../analyse/kurven.js';
 import { mountXY, valueAt } from '../../analyse/xydiagramm.js';
