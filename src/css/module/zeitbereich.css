@@ -1,4 +1,53 @@
+/* © 2026 Simon Mark. Alle Rechte vorbehalten. Proprietäre Software – Kopieren, Verändern und Weitergeben nur mit schriftlicher Zustimmung (LICENSE.txt). */
 /* Zeitbereich und Augendiagramm */
 .eye-img { width: 100%; max-width: 760px; height: auto; border: 1px solid var(--line, #e8e5dc); border-radius: 6px; display: block; }
 #time-panel .control { min-width: 0; max-width: 100%; }
 #time-panel .preset-row { flex-wrap: wrap; }
+
+/* Stufe 2.2: Überlagerungen, Zeitmarker */
+.td-overlay .config-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.td-overlays { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.td-overlays .chip-button { border: 1px solid var(--line, #e3dfd4); background: var(--sl-panel, #fff); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.td-overlays .chip-button:hover { border-color: var(--accent, #c4622d); }
+.td-marker-table { border-collapse: collapse; font-size: 13px; margin-top: 8px; min-width: 50%; }
+.td-marker-table th, .td-marker-table td { padding: 4px 8px; border-bottom: 1px solid var(--line, #e3dfd4); text-align: left; }
+.td-marker-table td.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono, monospace); }
+.td-dot { display: inline-block; width: 14px; height: 3px; background: var(--c); margin-right: 6px; vertical-align: middle; }
+
+/* Interaktives Diagramm (analyse/xydiagramm.js) und TDR-Werkzeuge */
+.xy-figure { margin: 8px 0 0; }
+.xy-wrap { position: relative; }
+.xy-chart { width: 100%; height: auto; display: block; touch-action: none; cursor: crosshair; user-select: none; font: 11px var(--mono, monospace); }
+.xy-chart:focus-visible { outline: 2px solid var(--sl-focus, #bb5031); outline-offset: 2px; }
+.xy-chart .xy-bg { fill: var(--sl-panel, #fffefa); }
+.xy-chart .xy-band { fill: var(--c); opacity: .08; }
+.xy-chart .xy-band-label { fill: var(--sl-muted, #56645e); font-size: 10.5px; font-weight: 600; }
+.xy-chart .xy-hline { stroke-width: 1.2; }
+.xy-chart .xy-cross { stroke: var(--sl-faint, #7a8780); stroke-width: 1; stroke-dasharray: 2 3; }
+.xy-chart .xy-box { fill: color-mix(in srgb, var(--sl-accent, #bb5031) 10%, transparent); stroke: var(--sl-accent, #bb5031); stroke-dasharray: 4 3; }
+.xy-chart .xy-marker line { stroke: var(--sl-text, #24302e); stroke-width: 1.2; stroke-dasharray: 5 3; }
+.xy-chart .xy-marker .xy-hit { stroke: transparent; stroke-width: 12; stroke-dasharray: none; cursor: ew-resize; }
+.xy-chart .xy-marker rect { fill: var(--sl-text, #24302e); cursor: ew-resize; }
+.xy-chart .xy-marker text { fill: var(--sl-panel, #fff); font-size: 10px; font-weight: 700; pointer-events: none; }
+.xy-readout { position: absolute; z-index: 2; pointer-events: none; display: grid; gap: 2px; padding: 6px 8px; border-radius: 6px; font: 11.5px var(--mono, monospace);
+  background: var(--sl-panel, #fff); border: 1px solid var(--sl-line, #d6dacf); box-shadow: var(--sl-shadow, 0 4px 12px rgba(0,0,0,.12)); white-space: nowrap; }
+.xy-readout i { display: inline-block; width: 12px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--c); }
+.xy-legend li.is-hidden { opacity: .4; text-decoration: line-through; }
+.xy-hint { margin-top: 4px; font-size: 11.5px; color: var(--sl-faint, #7a8780); }
+.td-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; }
+.td-quick .chip-button, .td-curves .chip-button { border: 1px solid var(--line, #e3dfd4); background: var(--sl-panel, #fff); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.td-quick .chip-button[aria-pressed="true"] { border-color: var(--sl-accent, #bb5031); color: var(--sl-accent-text, #a3432a); font-weight: 700; }
+.td-quick .chip-button:disabled { opacity: .5; cursor: default; }
+.td-axes .config-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.td-axes .control.narrow { width: 110px; }
+.td-seg-toggle { align-self: center; font-size: 13px; }
+.td-curves input.td-dt { width: 90px; height: 30px; }
+.td-curves .icon-button { width: 28px; height: 28px; }
+.td-file { color: var(--sl-faint, #7a8780); }
+.td-sub { font-size: 14px; margin: 16px 0 4px; }
+.td-segments caption { text-align: left; font-size: 12px; color: var(--sl-muted, #56645e); padding-bottom: 4px; }
+.td-segments td.is-warn { color: var(--sl-warn, #8a5a0b); font-weight: 700; }
+.td-segments small { color: var(--sl-faint, #7a8780); }
+.td-table { border-collapse: collapse; font-size: 13px; margin-top: 8px; min-width: 50%; }
+.td-table th, .td-table td { padding: 4px 8px; border-bottom: 1px solid var(--line, #e3dfd4); text-align: left; }
+.td-table td.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono, monospace); }

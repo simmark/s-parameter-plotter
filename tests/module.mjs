@@ -18,7 +18,7 @@ const BROWSER = `AbortController Array ArrayBuffer Blob Boolean CSS CustomEvent 
   RegExp Set String Symbol TextDecoder TextEncoder TypeError URL URLSearchParams Uint8Array Uint16Array Uint32Array WeakMap WeakSet
   Worker atob btoa caches cancelAnimationFrame clearInterval clearTimeout console crypto decodeURIComponent encodeURIComponent
   document fetch getComputedStyle history indexedDB isFinite isNaN localStorage location matchMedia navigator parseFloat parseInt
-  performance queueMicrotask requestAnimationFrame requestIdleCallback setInterval setTimeout structuredClone undefined window`.split(/\s+/);
+  Netlist performance queueMicrotask sessionStorage requestAnimationFrame requestIdleCallback setInterval setTimeout structuredClone undefined window`.split(/\s+/);
 const allowed = new Set([...PAGE, ...BROWSER]);
 
 const files = [];

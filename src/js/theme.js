@@ -1,3 +1,9 @@
+// „Alle Daten löschen“: after the reload remove every setting of the app (keys 'spa-…') before anything reads them.
+try {
+  if (sessionStorage.getItem('spa-wipe') === '1') {
+    for (const store of [localStorage, sessionStorage]) for (const key of Object.keys(store)) if (key.startsWith('spa-')) store.removeItem(key);
+  }
+} catch { /* storage unavailable */ }
 // Default to the light workbench. Keep the last manually selected theme.
 window.Theme = (() => {
   const KEY = 'spa-theme', cache = new Map();

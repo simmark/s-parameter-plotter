@@ -3,6 +3,7 @@ import { initDataset } from '../analyse/netzwerk.js';
 import { $, mobile, notice, toast } from '../basis/dom.js';
 import { registerActions } from '../basis/erweiterung.js';
 import { parseFile } from '../basis/rechnen.js';
+import { tx } from '../basis/sprache.js';
 import { state } from '../basis/zustand.js';
 import { renderShelf } from './bibliothek.js';
 import { flushSettings, rememberCurrent, resolveSettings, snapshotSettings } from './einstellungen.js';
@@ -72,12 +73,17 @@ function keepParsed(item) {
   session.parsed = session.parsed.filter(id => sessionItem(id)?.dataset);
 }
 
-async function loadDataset(item) {
+async function loadDataset(item, { progress = null } = {}) {
   if (!item.dataset && item.make) {
-    item.dataset = item.make();
-    item.dataset.name = item.name;
-    item.ports = item.dataset.n;
-    item.error = '';
+    // SPICE models are simulated in a worker; parallel requests (file + comparison) share one run.
+    item.making ??= item.make(progress).finally(() => { item.making = null; });
+    const dataset = await item.making;
+    if (!item.dataset) {
+      item.dataset = dataset;
+      item.dataset.name = item.name;
+      item.ports = item.dataset.n;
+      item.error = '';
+    }
   }
   if (!item.dataset) {
     const file = await item.getFile();
@@ -106,10 +112,12 @@ async function openItem(id, { keepTab = false } = {}) {
     state.collapsed = false;
     renderSidebar();
   }
-  notice('import-notice', 'Touchstone-Datei wird gelesen …');
+  notice('import-notice', item.make && !item.dataset ? 'SPICE-Modell wird berechnet …' : 'Touchstone-Datei wird gelesen …');
   $('import-notice').classList.add('neutral');
   try {
-    const dataset = await loadDataset(item);
+    const dataset = await loadDataset(item, { progress: (done, count) => {
+      if (job === state.importJob) notice('import-notice', tx('SPICE-Modell wird berechnet … ', 'Computing the SPICE model … ') + Math.round(100 * done / count) + ' % (' + done + ' / ' + count + tx(' Frequenzpunkte)', ' frequency points)'));
+    } });
     if (job !== state.importJob) return;
     const resolved = await resolveSettings(item, () => job === state.importJob);
     if (job !== state.importJob) return;

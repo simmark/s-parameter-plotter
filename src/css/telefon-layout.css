@@ -62,3 +62,20 @@
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
 }
 
+
+/* Schmale Handys (aus der Pro-Fassung): die Wortmarke darf die Knöpfe der Kopfzeile nicht aus dem Bild schieben (320 px). */
+/* Narrow phones: the brand must not push the header actions out of the viewport (320 px). */
+@media (max-width: 380px) {
+  .app-bar { gap: 6px !important; padding-left: 8px !important; padding-right: 8px !important; }
+  .workbench-tool { font-size: 12.5px; }
+  .workbench-tool-icon { width: 28px; height: 28px; }
+  .workbench-home { column-gap: 7px; }
+  .workbench-wordmark { height: 14px; }
+  .app-bar .bar-actions { gap: 4px; }
+  .app-bar .theme-button, .app-bar .settings-button { width: 36px !important; height: 36px !important; }
+}
+@media (max-width: 340px) {
+  .workbench-tool-icon { display: none !important; }
+  .workbench-home { grid-template-columns: auto; }
+  .workbench-tool, .workbench-by { grid-column: 1; }
+}

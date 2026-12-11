@@ -2,7 +2,7 @@
 import { toast } from '../basis/dom.js';
 import { registerForms } from '../basis/erweiterung.js';
 import { parseHz } from '../basis/format.js';
-import { decodeText } from '../basis/rechnen.js';
+import { decodeText, spiceDataset } from '../basis/rechnen.js';
 import { state } from '../basis/zustand.js';
 import { snapshotSettings } from './einstellungen.js';
 import { SPICE_NAME, compareCache, openItem, session, sessionItem } from './sitzung.js';
@@ -22,10 +22,10 @@ async function expandModels(sources) {
     try {
       const file = await source.getFile();
       if (file.size > 20 * 1024 * 1024) throw new Error('Die Bibliothek überschreitet 20 MiB.');
-      const lib = Spice.parse(decodeText(await file.arrayBuffer()), source.name);
+      const text = decodeText(await file.arrayBuffer()), lib = Spice.parse(text, source.name);
       const folder = (source.path ? source.path + '/' : '') + source.name;
       for (const sub of lib.tops) {
-        out.push({ name: sub.label, path: folder, size: null, handle: null, ports: sub.pins.length, getFile: source.getFile, make: () => Spice.dataset(lib, sub, spiceSweep()),
+        out.push({ name: sub.label, path: folder, size: null, handle: null, ports: sub.pins.length, getFile: source.getFile, make: progress => spiceDataset(text, source.name, sub.name, spiceSweep(), progress),
           entryId: source.entryId ?? null, importId: source.importId ?? null, pack: source.pack ?? '', volatile: !!source.volatile,
           filePath: source.filePath ?? source.path ?? '', fileName: source.fileName ?? source.name, saved: source.subs?.[sub.label] ?? null });
       }

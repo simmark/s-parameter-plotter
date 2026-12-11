@@ -9,6 +9,10 @@ Der S-Parameter Analyzer einschließlich seines vom Autor erstellten Quellcodes,
 
 Die öffentliche Zugänglichkeit des Quellcodes auf GitHub stellt keine Freigabe als Open-Source-Software dar.
 
+1a. Umfang
+
+Zum geschützten Umfang gehören ausdrücklich auch alle späteren Ergänzungen, insbesondere der Zeitbereich mit TDR-Analyse und Messdatenvergleich, das interaktive Diagramm, die Impedanzabschnitte, der Verkürzungsfaktor, der Tab „Schaltbild“, der SPICE-Rechenkern mit seinem Löser sowie der eingebundene Netlist-Kern des SIMONLATION SPICE Netlist Viewers (Datei netlist-core.js). Auch der Netlist-Kern ist ein Werk von Simon Mark und keine Drittkomponente; für ihn gelten dieselben Bedingungen.
+
 2. Gestattete Nutzung
 
 Die bestimmungsgemäße Nutzung der vom Rechteinhaber bereitgestellten Webanwendung ist gestattet.
@@ -60,6 +64,10 @@ Copyright © 2026 Simon Mark. All rights reserved.
 S-Parameter Analyzer, including its original source code, user interface, graphics, documentation, and associated software components, is protected by copyright.
 
 Public availability of the source code on GitHub does not constitute an open-source license.
+
+1a. Scope
+
+The protected scope expressly includes all later additions, in particular the time domain with TDR analysis and comparison of measurements, the interactive chart, the impedance sections, the velocity factor, the "Schematic" tab, the SPICE computation core with its solver, and the embedded netlist core of the SIMONLATION SPICE Netlist Viewer (file netlist-core.js). The netlist core is also a work of Simon Mark and not a third-party component; the same terms apply to it.
 
 2. Permitted Use
 

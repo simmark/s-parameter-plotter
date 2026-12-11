@@ -60,9 +60,11 @@ Die Kernschichten untereinander (`analyse`, `dateien`, `oberflaeche`) dürfen si
 | `dateien/sitzung.js`, `sitzungsliste.js`, `import.js`, `quellen.js` | Geöffnete Dateien, Dateiliste, Import mit Fortschritt, Ordner/ZIP/Ziehen |
 | `dateien/bibliothek.js`, `speicher.js`, `einstellungen.js` | Bibliothek, Speicherdiagnose und Sicherung, Einstellungen pro Datei |
 | `dateien/vorlagen.js`, `kurvenvorlieben.js`, `spice.js` | Gelernte Vorlagen, Kurvenvorlieben, SPICE-Bibliotheken |
+| `module/zeitbereich/` | Tab „Zeitbereich“: `zeitbereich.js` (Formular, Rechnung, Diagramm, Auge), `kurven.js` (Kurven aus der geöffneten und aus anderen Dateien), `abschnitte.js` (Impedanzabschnitte) |
+| `analyse/xydiagramm.js` | Interaktives XY-Diagramm (SVG) mit Zoom, Verschieben, Markern und Werteanzeige |
+| `module/schaltbild/` | Tab „Schaltbild“: Ersatzschaltbild eines SPICE-Eintrags mit dem Netlist-Kern des SPICE Netlist Viewers (`src/js/uebernommen/netlist-core.js`, global `Netlist`) |
 | `module/ports/` | Tab „Ports & Lasten“: Paare, Lasten, Port-Profil, Erkennungskarten |
 | `module/connector-studio.js` | Tab „Connector“ |
-| `module/zeitbereich.js` | Tab „Zeitbereich“ |
 | `module/esb/` | Tab „ESB-Modell“: Modelle, Schaltbilder, Modell-Editor, SPICE-Export |
 | `module/vorlagen/` | Packs und Stapelverarbeitung |
 | `module/quelltext/` | Tab „Quelltext“: Datei als Text, Messwerttabelle, Matrix, Portzuordnung (`docs/quelltext.md`) |
