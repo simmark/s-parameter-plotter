@@ -96,6 +96,14 @@ function registerSlot(name, render) {
   slots.get(name).push(render);
 }
 const slot = name => (slots.get(name) || []).map(render => render() || '').join('');
+// ---- Haken: Funktionen, die ein Modul an einer benannten Stelle anbietet (z. B. Zeitbereich: 'time-windows', 'time-response') ----
+const hookTable = new Map();
+function registerHook(name, fn) {
+  if (typeof fn !== 'function') throw new Error('Haken ' + name + ': Funktion fehlt');
+  if (!hookTable.has(name)) hookTable.set(name, []);
+  hookTable.get(name).push(fn);
+}
+const hooks = name => hookTable.get(name) || [];
 
 // ---- Zustand pro Datei ----
 // registerFileState(key, { blank, save?, load? }): state[key] bekommt beim Öffnen einer Datei blank(). save(value) liefert
@@ -123,4 +131,4 @@ function loadFileStates(saved, dataset) {
 }
 
 export { registerActions, action, registerForms, formHandler, registerChanges, changeHandler, registerView, view,
-  hasView, allViews, tabOf, registerSlot, slot, registerFileState, resetFileStates, saveFileStates, loadFileStates };
+  hasView, allViews, tabOf, registerSlot, slot, registerHook, hooks, registerFileState, resetFileStates, saveFileStates, loadFileStates };

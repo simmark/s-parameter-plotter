@@ -1,4 +1,3 @@
-// © 2026 Simon Mark. Alle Rechte vorbehalten. Proprietäre Software – Kopieren, Verändern und Weitergeben nur mit schriftlicher Zustimmung (LICENSE.txt).
 // module/zeitbereich/kurven – Woher die Kurven des Zeitbereichs kommen: geöffnete Datei oder andere Dateien der Sitzung.
 // spec = 'mm|D1:D1' (geöffnete Datei) oder 'f:<Dateiname>|mm|D1:D1' (andere Datei; gerechnet wie im Vergleich, mit ihrem
 // eigenen Profil oder dem der geöffneten Datei bei gleicher Portzahl). Jede Kurve kann verschoben, gespiegelt und ausgeblendet werden.

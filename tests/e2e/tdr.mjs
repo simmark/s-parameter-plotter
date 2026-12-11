@@ -1,4 +1,3 @@
-// © 2026 Simon Mark. Alle Rechte vorbehalten. Proprietäre Software – Kopieren, Verändern und Weitergeben nur mit schriftlicher Zustimmung (LICENSE.txt).
 // TDR im Browser (Pro 0.4): synthetische, verlustarme Leitungen (Kaskade aus ABCD-Abschnitten) mit bekannten Impedanzstufen.
 // Schnellwahl, Abschnittserkennung (Connector 92 Ω, Leitung 47/53 Ω), Vergleich zweier Messdateien, andere Seite gespiegelt,
 // differentielles TDR (Sdd11 100 Ω, Connector 92 Ω), Zoom und Marker im Diagramm, Achsen von Hand, Speicherung je Datei, CSV.
@@ -76,6 +75,17 @@ try {
   report.check('Klick ins Diagramm setzt Marker 2', (await page.inputValue('#td-form input[name=m2]')) !== '');
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-action="td-csv"]')]);
   report.check('CSV der gezeigten Kurven', /Zeitbereich\.csv$/.test(download.suggestedFilename()), download.suggestedFilename());
+  // window: Kaiser β, resolution of the window (20 GHz span: β 0 → 0,46/span = 23 ps, β 13 → 1,47/span = 74 ps), range 1/Δf = 80 ns
+  await page.selectOption('#td-form select[name=window]', 'kaiser'); await page.click('#td-form button[type=submit]'); await ready();
+  await page.fill('#td-form input[name=beta]', '0'); await page.click('#td-form button[type=submit]'); await ready();
+  let res = await page.textContent('[data-td="resolution"]');
+  report.check('Kaiser β 0: Anstieg ≈ 23 ps, Überschwingen ≈ 8 %', /10–90 % 2[23]\.\d ps/.test(res) && /(Überschwingen|overshoot) [89]\.\d %/.test(res), res);
+  report.check('Messbereich ohne Aliasing 1/Δf = 80 ns', /80\.000 ns/.test(await page.textContent('[data-td="range"]')), await page.textContent('[data-td="range"]'));
+  await page.fill('#td-form input[name=beta]', '13'); await page.click('#td-form button[type=submit]'); await ready();
+  res = await page.textContent('[data-td="resolution"]');
+  report.check('Kaiser β 13: Anstieg ≈ 74 ps', /10–90 % 7[34]\.\d ps/.test(res), res);
+  report.check('Connector (60 ps) bei β 13 als „unter der Auflösung“ markiert', Number(await page.getAttribute('.td-segments', 'data-short')) >= 1);
+  await page.selectOption('#td-form select[name=window]', 'hann'); await page.click('#td-form button[type=submit]'); await ready();
   // velocity factor: S21 of Stripline_A (780 ps in total) with VF 0,5 → 0,5 · c · 780 ps ≈ 116,9 mm; the length axis switches on
   await page.selectOption('#td-form select[name=row]', 'P2'); await page.selectOption('#td-form select[name=mode]', 'step'); await page.click('#td-form button[type=submit]'); await ready();
   await page.fill('#td-form input[name=vf]', '0,5'); await page.click('#td-form button[type=submit]'); await ready();

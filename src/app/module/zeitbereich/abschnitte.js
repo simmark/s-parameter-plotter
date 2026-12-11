@@ -1,4 +1,3 @@
-// © 2026 Simon Mark. Alle Rechte vorbehalten. Proprietäre Software – Kopieren, Verändern und Weitergeben nur mit schriftlicher Zustimmung (LICENSE.txt).
 // module/zeitbereich/abschnitte – Impedanzabschnitte einer TDR-Kurve: Plateaus (z. B. Connector 92 Ω, Leitung 100 Ω) und die
 // Sprünge dazwischen. Nur eine Lesehilfe: Mehrfachreflexionen und Verluste verfälschen spätere Abschnitte (kein Peeling).
 import { esc } from '../../basis/dom.js';
@@ -40,19 +39,20 @@ function findSegments(t, z, res, { from = 0, to = Infinity } = {}) {
 }
 
 // Table of sections and the steps between them. fmtT(seconds) → text; len(seconds) → mm or null; zRef: nominal impedance.
-function segmentTable(segs, { fmtT, len, zRef, label }) {
+function segmentTable(segs, { fmtT, len, zRef, label, minDur = 0 }) {
   if (!segs.length) return '<p class="note" data-td="segments" data-count="0">' + esc(tx('Keine ruhigen Abschnitte gefunden. Eine kürzere Flanke, ein anderes Fenster oder ein engerer Zeitbereich helfen.', 'No steady sections found. A shorter edge, another window or a narrower time range help.')) + '</p>';
   const num = v => +v.toPrecision(4);
   const rows = segs.map((s, i) => {
     const l = len ? len(s.t1 - s.t0) : null, pos = len ? len(s.t0) : null, dev = zRef > 0 ? (s.mean - zRef) / zRef * 100 : null;
-    const step = i ? s.mean - segs[i - 1].mean : null;
+    const step = i ? s.mean - segs[i - 1].mean : null, short = minDur > 0 && s.t1 - s.t0 < minDur;
     return '<tr><td>' + (i + 1) + '</td><td class="num">' + esc(fmtT(s.t0)) + (pos !== null ? '<br><small>' + esc(num(pos) + ' mm') + '</small>' : '') + '</td><td class="num">' + esc(fmtT(s.t1)) + '</td>' +
       '<td class="num">' + esc(fmtT(s.t1 - s.t0)) + (l !== null ? '<br><small>' + esc(num(l) + ' mm') + '</small>' : '') + '</td>' +
-      '<td class="num"><b>' + esc(num(s.mean) + ' Ω') + '</b></td><td class="num">' + esc(num(s.min) + ' … ' + num(s.max)) + '</td>' +
+      '<td class="num' + (short ? ' is-short' : '') + '"' + (short ? ' title="' + esc(tx('Kürzer als zwei Anstiegszeiten: die wahre Impedanz wird nicht erreicht, der Wert ist zu nah an den Nachbarn.', 'Shorter than two rise times: the true impedance is not reached, the value is pulled towards the neighbours.')) + '"' : '') + '><b>' + esc(num(s.mean) + ' Ω') + '</b>' + (short ? '<br><small>' + esc(tx('unter der Auflösung', 'below resolution')) + '</small>' : '') + '</td><td class="num">' + esc(num(s.min) + ' … ' + num(s.max)) + '</td>' +
       '<td class="num' + (dev !== null && Math.abs(dev) > 10 ? ' is-warn' : '') + '">' + (dev !== null ? esc((dev >= 0 ? '+' : '') + dev.toFixed(1) + ' %') : '–') + '</td>' +
       '<td class="num">' + (step !== null ? esc((step >= 0 ? '+' : '') + num(step) + ' Ω') : '–') + '</td></tr>';
   }).join('');
-  return '<div class="table-scroll"><table class="td-table td-segments" data-td="segments" data-count="' + segs.length + '"><caption>' + esc(label) + '</caption><thead><tr><th>#</th><th>' +
+  const shortCount = minDur > 0 ? segs.filter(x => x.t1 - x.t0 < minDur).length : 0;
+  return '<div class="table-scroll"><table class="td-table td-segments" data-short="' + shortCount + '" data-td="segments" data-count="' + segs.length + '"><caption>' + esc(label) + '</caption><thead><tr><th>#</th><th>' +
     esc(tx('von', 'from')) + '</th><th>' + esc(tx('bis', 'to')) + '</th><th>' + esc(tx('Dauer', 'Duration')) + '</th><th>Z</th><th>min … max</th><th>' +
     esc(zRef > 0 ? tx('Abw. zu ', 'Dev. from ') + num(zRef) + ' Ω' : tx('Abw.', 'Dev.')) + '</th><th>' + esc(tx('Sprung', 'Step')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
 }

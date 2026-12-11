@@ -1,9 +1,8 @@
-// © 2026 Simon Mark. Alle Rechte vorbehalten. Proprietäre Software – Kopieren, Verändern und Weitergeben nur mit schriftlicher Zustimmung (LICENSE.txt).
 // module/zeitbereich – Tab „Zeitbereich“: Sprungantwort, TDR und Augendiagramm.
 import { currentModes, traceLabel } from '../../analyse/kurven.js';
 import { mountXY, valueAt } from '../../analyse/xydiagramm.js';
 import { $, esc, insertHtml, toast } from '../../basis/dom.js';
-import { registerActions, registerFileState, registerForms, registerView, slot } from '../../basis/erweiterung.js';
+import { hooks, registerActions, registerFileState, registerForms, registerView, slot } from '../../basis/erweiterung.js';
 import { hz } from '../../basis/format.js';
 import { computeCall, computeWorker } from '../../basis/rechnen.js';
 import { lang, tx } from '../../basis/sprache.js';
@@ -14,7 +13,7 @@ import { findSegments, segmentTable } from './abschnitte.js';
 import { fileSpec, oppositeOf, otherFiles, parseSpec, tdCurve } from './kurven.js';
 
 // ---------- Time domain (phase 5) and eye diagram (phase 6) ----------
-const tdBlank = () => ({ row: '', col: '', mode: 'step', window: 'hann', rise: 0, tmax: 0, rate: 1e9, amp: 0.5, order: 7, eye: null, eyeKey: '', extra: [], m1: 0, m2: 0, axis: 'time', eps: 0, zNom: 0, zTol: 10, tr: {}, view: null, seg: true, mirrorT: 0 });
+const tdBlank = () => ({ row: '', col: '', mode: 'step', window: 'hann', rise: 0, tmax: 0, rate: 1e9, amp: 0.5, order: 7, eye: null, eyeKey: '', extra: [], m1: 0, m2: 0, axis: 'time', eps: 0, zNom: 0, zTol: 10, tr: {}, view: null, seg: true, mirrorT: 0, beta: 6, pro: {} });
 const tdModes = () => currentModes();
 function tdSource() {
   const t = state.time, modes = tdModes(), net = state.network;
@@ -39,10 +38,10 @@ const responseCache = new Map();
 function tdOverlay(spec) {
   const t = state.time, src = tdCurve(spec);
   if (!src || src.pending || src.error) return src;
-  const key = spec + '|' + t.window + '|' + t.rise;
+  const key = spec + '|' + optKey(t);
   const hit = responseCache.get(key);
   if (hit && hit.net === src.ctx.network) return hit.out;
-  const out = { src, resp: TD.responses(TD.resample(src.freq, src.values, { points: 4096 }), { window: t.window, rise: t.rise }) };
+  const grid = TD.resample(src.freq, src.values, { points: 4096 }), out = { src, resp: tdResponse(src.freq, src.values, grid, t, src) };
   responseCache.set(key, { net: src.ctx.network, out });
   if (responseCache.size > 16) responseCache.delete(responseCache.keys().next().value);
   return out;
@@ -81,15 +80,31 @@ function thruFor(key) {
   return oppositeOf(spec)?.thru ?? null;
 }
 
+// Options of the transform (window, Kaiser β, Gaussian edge). Pro modules may compute the response themselves ('time-response':
+// e.g. band-pass impulse) – they get the measured points and the low-pass grid and return a response object or nothing.
+const tdOpts = t => ({ window: t.window, beta: Number.isFinite(t.beta) ? t.beta : 6, rise: t.rise });
+const optKey = t => [t.window, t.beta, t.rise, t.mode, JSON.stringify(t.pro || {})].join('|');
+function tdResponse(freq, values, grid, t, src) {
+  for (const fn of hooks('time-response')) { const r = fn({ freq, values, grid, t, src, opts: tdOpts(t) }); if (r) return r; }
+  return TD.responses(grid, tdOpts(t));
+}
+// Resolution of window and edge on the low-pass grid of this measurement (cached; depends only on fmax, window, β and edge).
+let resCache = null;
+function tdResolution(grid, t) {
+  const key = grid.N + '|' + grid.df + '|' + t.window + '|' + t.beta + '|' + t.rise;
+  if (resCache?.key !== key) resCache = { key, r: TD.resolution(grid.N, grid.df, tdOpts(t)) };
+  return resCache.r;
+}
 // Result of the current settings, cached by a key of everything it depends on.
 function tdCompute() {
   const t = state.time, src = tdSource();
   if (!src) return null;
-  const key = [state.dataset.name, state.basis, t.row, t.col, t.window, t.rise, state.layout.mmModes.length, state.network.mm.length].join('|');
+  const key = [state.dataset.name, state.basis, t.row, t.col, optKey(t), state.layout.mmModes.length, state.network.mm.length].join('|');
   if (t.cache?.key === key) return t.cache;
   const freq = state.dataset.freq, sampling = TD.sampling(freq);
   const grid = TD.resample(freq, src.values, { points: 4096 });
-  const resp = TD.responses(grid, { window: t.window, rise: t.rise });
+  t.lastGrid = grid;
+  const resp = tdResponse(freq, src.values, grid, t, src);
   const gd = TD.groupDelay(freq, src.values);
   t.cache = { key, src, sampling, grid, resp, gd, edge: TD.edge(resp.step, resp.dt, resp.t0) };
   t.eye = null;
@@ -103,7 +118,20 @@ function tdQuality(c) {
   if (q.points < 201) notes.push('Nur ' + q.points + ' Frequenzpunkte: Das Ergebnis ist eine grobe Näherung.');
   if (gd.guided) notes.push('Phasenschritte über 90° zwischen Punkten: Die Phase wurde über die Laufzeit-Kontinuität entfaltet (Annahme einer glatten Laufzeit).');
   if (grid.dcResidual > 0.3) notes.push('Die zu f → 0 extrapolierte Phase liegt weit von 0° und 180°: Der Gleichanteil ist unsicher.');
+  for (const fn of hooks('time-notes')) notes.push(...(fn(c, state.time) || []));
   return notes;
+}
+// Resolution of the window (measured on this grid, like the response-resolution table of a VNA) and the alias-free range 1/Δf of the
+// measurement; with εeff / VF also in mm (reflection: half, round trip).
+function resolutionFacts(c, q, t, refl) {
+  if (t.mode === 'bandpass' || !c.grid) return '';
+  const r = tdResolution(c.grid, t), v = t.eps >= 1 ? C0 / Math.sqrt(t.eps) : 0, mm = (dt, div) => v ? ' · ' + (v * dt / div * 1e3).toFixed(1) + ' mm' : '';
+  const range = q.kind === 'linear' && q.maxStep > 0 ? 1 / q.maxStep : NaN;
+  return '<dt>' + esc(tx('Auflösung (Fenster)', 'Resolution (window)')) + '</dt><dd data-no-i18n data-td="resolution">' + esc(tx('Sprung 10–90 % ', 'step 10–90 % ') + tdTime(r.rise1090) + ' · 20–80 % ' + tdTime(r.rise2080) +
+      tx(' · Impuls 50 % ', ' · impulse 50 % ') + tdTime(r.width50) + tx(' · Überschwingen ', ' · overshoot ') + (r.overshoot * 100).toFixed(1) + ' %' +
+      (v ? tx(' · kleinster sichtbarer Abschnitt (Reflexion) ≈ ', ' · shortest visible section (reflection) ≈ ') + (v * r.rise1090 / 2 * 1e3).toFixed(1) + ' mm' : '')) + '</dd>' +
+    (Number.isFinite(range) ? '<dt>' + esc(tx('Messbereich', 'Range')) + '</dt><dd data-no-i18n data-td="range">' + esc(tx('ohne Aliasing 1/Δf = ', 'alias-free 1/Δf = ') + tdTime(range) + mm(range, 1) +
+      tx(' (Transmission) · Reflexion bis ', ' (transmission) · reflection up to ') + tdTime(range) + mm(range, 2) + tx(' Entfernung', ' distance')) + '</dd>' : '');
 }
 function renderTime() {
   const box = $('time-panel');
@@ -123,8 +151,9 @@ function renderTime() {
   let html = '<section class="config-card"><div class="config-head"><h2>Zeitbereich</h2><p>Aus den Frequenzdaten: Interpolation auf ein gleichmäßiges Raster, Gleichanteil aus dem tiefsten Punkt extrapoliert, Fenster, inverse FFT. Die Quelle ist ein idealer Sprung, auf Wunsch mit Gauß-Flanke. Kurven der aktuellen Portbasis (' + (state.basis === 'mm' ? 'Mixed Mode' : 'Single Ended') + ').</p></div><div class="config-content"><form id="td-form"><div class="preset-row">' +
     '<label class="control"><span>Antwort (Zeile)</span><select name="row" data-no-i18n>' + opt(modeOpts, t.row) + '</select></label>' +
     '<label class="control"><span>Anregung (Spalte)</span><select name="col" data-no-i18n>' + opt(modeOpts, t.col) + '</select></label>' +
-    '<label class="control"><span>Darstellung</span><select name="mode">' + opt([['step', 'Sprungantwort'], ['impulse', 'Impulsantwort'], ...(refl ? [['tdr', 'TDR · Impedanz']] : [])], t.mode) + '</select></label>' +
-    '<label class="control"><span>Fenster</span><select name="window">' + opt([['hann', 'Hann'], ['kaiser', 'Kaiser (β = 6)'], ['rect', 'Rechteck (ohne)']], t.window) + '</select></label>' +
+    '<label class="control"><span>Darstellung</span><select name="mode">' + opt([['step', 'Sprungantwort'], ['impulse', 'Impulsantwort'], ...(refl ? [['tdr', 'TDR · Impedanz']] : []), ...hooks('time-modes').flatMap(fn => fn(refl) || [])], t.mode) + '</select></label>' +
+    '<label class="control"><span>Fenster</span><select name="window">' + opt([['hann', 'Hann'], ['kaiser', 'Kaiser (β)'], ['rect', 'Rechteck (ohne)'], ...hooks('time-windows').flatMap(fn => fn() || [])], t.window) + '</select></label>' +
+    (t.window === 'kaiser' ? '<label class="control narrow td-beta" title="' + esc(tx('Kaiser-β: 0 = kein Fenster (steilste Flanke, ≈ 8 % Überschwingen), 6 = normal, 13 = maximal (kein Überschwingen, flachste Flanke)', 'Kaiser β: 0 = no window (steepest edge, ≈ 8 % overshoot), 6 = normal, 13 = maximum (no overshoot, slowest edge)')) + '"><span>Kaiser β</span><input class="field-input mono" name="beta" type="number" min="0" max="13" step="any" value="' + (Number.isFinite(t.beta) ? t.beta : 6) + '"></label>' : '') +
     '<label class="control narrow"><span>Flanke 10–90 % [ps]</span><input class="field-input mono" name="rise" inputmode="decimal" value="' + (t.rise ? +(t.rise * 1e12).toPrecision(6) : '') + '" placeholder="keine"></label>' +
     '<label class="control narrow"><span>Zeit bis [ns]</span><input class="field-input mono" name="tmax" inputmode="decimal" value="' + (t.tmax ? +(t.tmax * 1e9).toPrecision(6) : '') + '" placeholder="auto"></label>' +
     '<label class="control narrow"><span>Achse</span><select name="axis">' + opt([['time', 'Zeit'], ['length', 'Länge (εeff / VF)']], t.axis) + '</select></label>' +
@@ -134,9 +163,11 @@ function renderTime() {
     '<label class="control narrow"><span>Marker 2 [ns]</span><input class="field-input mono" name="m2" inputmode="decimal" value="' + (t.m2 ? +(t.m2 * 1e9).toPrecision(6) : '') + '" placeholder="aus"></label>' +
     (t.mode === 'tdr' ? '<label class="control narrow"><span>Toleranz Z [Ω]</span><input class="field-input mono" name="zNom" inputmode="decimal" value="' + (t.zNom || '') + '" placeholder="aus"></label>' +
       '<label class="control narrow"><span>± [%]</span><input class="field-input mono" name="zTol" inputmode="decimal" value="' + (t.zTol || '') + '"></label>' : '') +
+    hooks('time-controls').map(fn => fn(t, { refl, opt }) || '').join('') +
     '<button class="button primary" type="submit">Anwenden</button></div></form>' + slot('time-eps') +
     (c.failed ? '<p class="inline-notice">' + esc(failure) + '</p></div></section>' : '<dl class="cn-facts"><dt>Kurve</dt><dd data-no-i18n>' + esc(c.src.label) + '</dd><dt>Abtastung</dt><dd data-no-i18n>' + esc(tx({ linear: 'linear', log: 'logarithmisch', other: 'ungleichmäßig' }[q.kind], { linear: 'linear', log: 'logarithmic', other: 'non-uniform' }[q.kind]) + ' · ' + q.points + tx(' Punkte · ', ' points · ') + hz(q.fmin) + ' … ' + hz(q.fmax)) + '</dd>' +
     '<dt>Zeitschritt</dt><dd data-no-i18n>' + esc(tdTime(c.resp.dt) + tx(' (Auflösung ≈ 1/(2·fmax) = ', ' (resolution ≈ 1/(2·fmax) = ') + tdTime(1 / (2 * q.fmax)) + ')') + '</dd><dt>Zeitfenster</dt><dd data-no-i18n>' + esc(tdTime(c.resp.span) + tx(' (periodisch, 1/Δf)', ' (periodic, 1/Δf)')) + '</dd>' +
+    resolutionFacts(c, q, t, refl) +
     (t.eps >= 1 ? '<dt>' + esc(tx('Ausbreitung', 'Propagation')) + '</dt><dd data-no-i18n>' + esc('v = ' + (C0 / Math.sqrt(t.eps) / 1e6).toFixed(1) + ' mm/ns · VF ' + (1 / Math.sqrt(t.eps)).toFixed(3) + ' · εeff ' + +t.eps.toPrecision(4) +
       (!refl && Number.isFinite(c.edge.t50) ? tx(' · Länge aus der Laufzeit ≈ ', ' · length from the delay ≈ ') + (C0 * c.edge.t50 / Math.sqrt(t.eps) * 1e3).toFixed(1) + ' mm' : '')) + '</dd>' : '') +
     (refl ? '' : '<dt>Laufzeit (50 %)</dt><dd data-no-i18n>' + esc((Number.isFinite(c.edge.t50) ? tdTime(c.edge.t50) : '–') + tx(' · Anstieg 10–90 % ', ' · rise 10–90 % ') + (Number.isFinite(c.edge.rise) ? tdTime(c.edge.rise) : '–') + tx(' · Endwert ', ' · final value ') + c.edge.final.toFixed(4)) + '</dd>') + '</dl>' +
@@ -177,15 +208,15 @@ function renderTime() {
     for (let k = Math.max(0, Math.floor((begin - rr.t0) / rr.dt)); k < hh && rr.t0 + k * rr.dt <= Math.max(end, mirrorAt) * 1.02; k++) {
       const time = rr.t0 + k * rr.dt, shown = (tr.mirror ? mirrorAt - time : time) + tr.dt;
       if (tr.mirror && (shown < begin || shown > end)) continue;
-      const y = t.mode === 'tdr' ? (Number.isFinite(z[k]) ? Math.min(z[k], 1e4) : NaN) : t.mode === 'impulse' ? rr.h[k] / rr.dt / scaleT : rr.step[k];
+      const y = t.mode === 'tdr' ? (Number.isFinite(z[k]) ? Math.min(z[k], 1e4) : NaN) : t.mode === 'impulse' ? rr.h[k] / rr.dt / scaleT : rr.env ? rr.env[k] : rr.step[k];
       xs.push(toX(shown, cv.src)); ys.push(y); ts.push(shown); zs.push(y);
     }
     if (tr.mirror) { xs.reverse(); ys.reverse(); ts.reverse(); zs.reverse(); }
-    const kind = { step: tx('Sprung ', 'Step '), impulse: tx('Impuls ', 'Impulse '), tdr: 'TDR ' }[t.mode];
+    const kind = { step: tx('Sprung ', 'Step '), impulse: tx('Impuls ', 'Impulse '), tdr: 'TDR ', bandpass: tx('Bandpass ', 'Band pass ') }[t.mode] || '';
     const extra = (tr.mirror ? tx(' · gespiegelt', ' · mirrored') : '') + (tr.dt ? ' · ' + (tr.dt > 0 ? '+' : '') + tdTime(tr.dt) : '');
     series.push({ name: kind + cv.src.label + (cv.src.ref && t.mode === 'tdr' ? ' · Z₀ ' + cv.src.ref + ' Ω' : '') + extra, color: cv.color, x: xs, y: ys, hidden: tr.hidden, cv, ts, zs, key: cv.key, mirrorAt });
   }
-  const yLabel = t.mode === 'tdr' ? 'Ω' : t.mode === 'impulse' ? '1/' + unitT : 'V/V';
+  const yLabel = t.mode === 'tdr' ? 'Ω' : t.mode === 'impulse' ? '1/' + unitT : t.mode === 'bandpass' ? '|h| (lin)' : 'V/V';
   // tolerance band (TDR only): nominal ± x %, intervals of the main curve outside the band (from t = 0 on)
   let hlines = [], bandNote = '', tolLegend = [];
   const main = series.find(s => s.key === 'main');
@@ -206,8 +237,8 @@ function renderTime() {
       : tx('Im gezeigten Bereich innerhalb ' + t.zNom + ' Ω ± ' + t.zTol + ' % (' + main.cv.src.label + ').', 'Within ' + t.zNom + ' Ω ± ' + t.zTol + ' % in the shown range (' + main.cv.src.label + ').')) + '</p>';
   }
   // impedance sections of the main curve (TDR): plateaus such as connector / line, drawn as bands, listed below
-  const resolution = Math.max(t.rise || 0, 1 / (2 * q.fmax));
-  const segs = t.mode === 'tdr' && t.seg !== false && main && !main.hidden ? findSegments(main.ts, main.zs, resolution, { from: 0, to: end }) : [];
+  const winRes = c.grid && t.mode !== 'bandpass' ? tdResolution(c.grid, t) : null, resolution = winRes ? winRes.rise1090 : Math.max(t.rise || 0, 1 / (2 * q.fmax));
+  const segs = t.mode === 'tdr' && t.seg !== false && main && !main.hidden ? findSegments(main.ts, main.zs, winRes ? resolution / 2 : resolution, { from: 0, to: end }) : [];
   const bands = segs.map((s, i) => ({ x0: toX(s.t0, main.cv.src), x1: toX(s.t1, main.cv.src), label: +s.mean.toPrecision(3) + ' Ω', color: i % 2 ? '#2c6fb6' : '#2e7d4f' }));
   // markers (times of the main curve's axis) and their value table, read from the drawn curves
   const markers = [t.m1, t.m2].map((m, i) => ({ name: 'M' + (i + 1), time: m, on: !!m }));
@@ -259,18 +290,24 @@ function renderTime() {
     (t.mode === 'tdr' ? '<label class="check td-seg-toggle"><input type="checkbox" data-td-seg ' + (t.seg !== false ? 'checked' : '') + '> ' + esc(tx('Abschnitte erkennen', 'Detect sections')) + '</label>' : '') +
     (series.some(s => trOf(s.key).mirror) ? '<label class="control narrow"><span>' + esc(tx('Spiegeln um [ns]', 'Mirror at [ns]')) + '</span><input class="field-input mono" name="mT" inputmode="decimal" value="' + (t.mirrorT ? +(t.mirrorT * 1e9).toPrecision(6) : '') + '" placeholder="auto"></label>' : '') +
     '<button class="button" type="button" data-action="td-csv">CSV</button></div></form>';
+  // contributions of other modules to the chart (Pro: gate region and gated curve) and sections below it
+  const hookCtx = { c, t, q, toX, fromX, begin, end, scaleT, unitX, main, series, opt, refl };
+  for (const fn of hooks('time-chart')) { const extra = fn(hookCtx); if (extra?.series) series.push(...extra.series); if (extra?.bands) bands.push(...extra.bands); if (extra?.hlines) hlines.push(...extra.hlines); }
+  // aliasing: beyond 1/Δf of the measurement the response repeats
+  const aliasAt = q.kind === 'linear' && q.maxStep > 0 ? 1 / q.maxStep : Infinity;
+  const aliasNote = end > aliasAt * 1.001 ? '<p class="inline-notice" role="note" data-td="alias" data-no-i18n>' + esc(tx('Der gezeigte Bereich (bis ' + tdTime(end) + ') reicht über den Messbereich 1/Δf = ' + tdTime(aliasAt) + ' hinaus: dort wiederholt sich die Antwort (Aliasing). Mehr Punkte oder kleinerer Span vergrößern den Bereich.', 'The shown range (up to ' + tdTime(end) + ') exceeds the range 1/Δf = ' + tdTime(aliasAt) + ': the response repeats there (aliasing). More points or a smaller span extend the range.')) + '</p>' : '';
   lastSeries = series; lastAxis = { unitX, yLabel, lengthAxis };
   chartSpec = { series: [...series.map(({ cv, ts, zs, ...s }) => s), ...tolLegend], bands, hlines, view: v, unitX, yLabel, lengthAxis, markers: markers.map(m => ({ name: m.name, x: m.on ? toX(m.time, c.src) : NaN })), fromX: x => fromX(x, c.src), viewKey: viewKey(t, unitX) };
   html += '<section class="config-card"><div class="config-head"><h2>Verlauf</h2><p>' + (t.mode === 'tdr' ? 'Impedanz Z = Z₀·(1+ρ)/(1−ρ) aus der Sprungantwort der Reflexion; Z₀ = Bezugsimpedanz der Mode. Ohne Flanke oder Fenster schwingt die Kurve an Sprüngen über (Gibbs).' : 'Sprung der Höhe 1 am Eingang ab t = 0; vor t = 0 liegt ein Achtel des Zeitfensters, damit ein bandbegrenzter Sprung nicht umklappt.') + '</p></div><div class="config-content">' +
     quick + overlayForm + (pending.length ? '<p class="inline-notice neutral" role="status" data-no-i18n>' + esc(tx('Wird gerechnet: ', 'Computing: ') + pending.join(', ')) + '</p>' : '') +
     (skipped.length ? '<p class="inline-notice" role="note" data-no-i18n>' + esc(skipped.join(' · ')) + '</p>' : '') +
-    axesForm + '<div id="td-chart"></div>' +
+    axesForm + aliasNote + '<div id="td-chart"></div>' +
     (lengthAxis ? '<p class="note" data-no-i18n>' + esc(tx('Längenachse mit εeff = ' + t.eps + ': Reflexionen über Hin- und Rückweg (÷ 2), Transmissionen einfach. Gilt nur, wenn εeff entlang der Strecke gleich ist.', 'Length axis with εeff = ' + t.eps + ': reflections over the round trip (÷ 2), transmissions one way. Valid only if εeff is the same along the path.')) + '</p>' : '') +
     bandNote + markerTable + curveTable +
     (t.mode === 'tdr' && t.seg !== false && main ? '<h3 class="td-sub">' + esc(tx('Impedanzabschnitte', 'Impedance sections')) + '</h3>' +
-      segmentTable(segs, { fmtT: tdTime, len: t.eps >= 1 ? dt => C0 * dt / factor(main.cv.src) * 1e3 : null, zRef: t.zNom || main.cv.src.ref, label: main.cv.src.label }) +
+      segmentTable(segs, { fmtT: tdTime, len: t.eps >= 1 ? dt => C0 * dt / factor(main.cv.src) * 1e3 : null, zRef: t.zNom || main.cv.src.ref, label: main.cv.src.label, minDur: 2 * resolution }) +
       '<p class="note">' + esc(tx('Ruhige Abschnitte der Hauptkurve (Median über eine halbe Auflösung, Toleranz 4 % bzw. 1,5 Ω). Spätere Abschnitte sind durch Mehrfachreflexionen und Verluste verfälscht; ohne Peeling ist das eine Lesehilfe, keine Messung.', 'Steady sections of the main curve (median over half a resolution, tolerance 4 % or 1.5 Ω). Later sections are distorted by multiple reflections and loss; without peeling this is a reading aid, not a measurement.')) + '</p>' : '') +
-    '</div></section>';
+    '</div></section>' + hooks('time-sections').map(fn => fn(hookCtx) || '').join('');
   // eye
   if (!refl) {
     const e = t.eye;
@@ -359,6 +396,8 @@ function tdApply(form) {
   const rise = num(d.get('rise')), tmax = num(d.get('tmax')), eps = num(d.get('eps')), m1 = num(d.get('m1')), m2 = num(d.get('m2')), zNom = num(d.get('zNom')), zTol = num(d.get('zTol'));
   if (d.has('zNom')) { t.zNom = zNom > 0 ? zNom : 0; t.zTol = zTol > 0 && zTol < 100 ? zTol : 10; }
   t.rise = rise > 0 ? rise * 1e-12 : 0; t.tmax = tmax > 0 ? tmax * 1e-9 : 0; t.cache = null; t.eye = null;
+  if (d.has('beta')) { const b = num(d.get('beta')); t.beta = b >= 0 && b <= 13 ? b : 6; }
+  for (const fn of hooks('time-apply')) fn(t, d);
   t.axis = d.get('axis') === 'length' ? 'length' : 'time';
   // εeff or velocity factor: the field that was changed wins; a new VF also switches on the length axis (cable length in mm)
   const vf = num(d.get('vf')), shownVf = t.eps ? +(1 / Math.sqrt(t.eps)).toPrecision(4) : NaN, epsChanged = (Number.isFinite(eps) ? eps : 0) !== (t.eps || 0);
@@ -434,14 +473,15 @@ const loadTr = tr => {
 const loadView = v => v && typeof v === 'object' && ['x0', 'x1', 'y0', 'y1'].every(k => Number.isFinite(v[k])) && v.x1 > v.x0 && v.y1 > v.y0 && typeof v.key === 'string' ? { x0: v.x0, x1: v.x1, y0: v.y0, y1: v.y1, key: v.key } : null;
 registerFileState('time', {
   blank: tdBlank,
-  save: t => ({ row: t.row, col: t.col, mode: t.mode, window: t.window, rise: t.rise, tmax: t.tmax, rate: t.rate, amp: t.amp, order: t.order, extra: t.extra || [], m1: t.m1 || 0, m2: t.m2 || 0, axis: t.axis || 'time', eps: t.eps || 0, zNom: t.zNom || 0, zTol: t.zTol || 10, tr: t.tr || {}, view: t.view || null, seg: t.seg !== false, mirrorT: t.mirrorT || 0 }),
+  save: t => ({ row: t.row, col: t.col, mode: t.mode, window: t.window, rise: t.rise, tmax: t.tmax, rate: t.rate, amp: t.amp, order: t.order, extra: t.extra || [], m1: t.m1 || 0, m2: t.m2 || 0, axis: t.axis || 'time', eps: t.eps || 0, zNom: t.zNom || 0, zTol: t.zTol || 10, tr: t.tr || {}, view: t.view || null, seg: t.seg !== false, mirrorT: t.mirrorT || 0, beta: Number.isFinite(t.beta) ? t.beta : 6, pro: t.pro || {} }),
   load: t => {
     if (typeof t !== 'object') return undefined;
     const num = (v, lo, hi, d) => Number.isFinite(v) && v >= lo && v <= hi ? v : d;
-    return { ...tdBlank(), row: typeof t.row === 'string' ? t.row : '', col: typeof t.col === 'string' ? t.col : '', mode: ['step', 'impulse', 'tdr'].includes(t.mode) ? t.mode : 'step',
-      window: ['rect', 'hann', 'kaiser'].includes(t.window) ? t.window : 'hann', rise: num(t.rise, 0, 1e-6, 0), tmax: num(t.tmax, 0, 1, 0), rate: num(t.rate, 1e3, 1e12, 1e9), amp: num(t.amp, 1e-3, 100, 0.5), order: [7, 9, 11].includes(t.order) ? t.order : 7,
+    return { ...tdBlank(), row: typeof t.row === 'string' ? t.row : '', col: typeof t.col === 'string' ? t.col : '', mode: ['step', 'impulse', 'tdr', 'bandpass'].includes(t.mode) ? t.mode : 'step',
+      window: ['rect', 'hann', 'kaiser', 'hamming', 'bohman'].includes(t.window) ? t.window : 'hann', rise: num(t.rise, 0, 1e-6, 0), tmax: num(t.tmax, 0, 1, 0), rate: num(t.rate, 1e3, 1e12, 1e9), amp: num(t.amp, 1e-3, 100, 0.5), order: [7, 9, 11].includes(t.order) ? t.order : 7,
       extra: Array.isArray(t.extra) ? t.extra.filter(s => typeof s === 'string' && !!parseSpec(s)).slice(0, 8) : [], m1: num(t.m1, -1, 1, 0), m2: num(t.m2, -1, 1, 0),
       axis: t.axis === 'length' ? 'length' : 'time', eps: num(t.eps, 1, 100, 0), zNom: num(t.zNom, 0, 1e4, 0), zTol: num(t.zTol, 0.1, 99, 10),
-      tr: loadTr(t.tr), view: loadView(t.view), seg: t.seg !== false, mirrorT: num(t.mirrorT, 0, 1, 0) };
+      tr: loadTr(t.tr), view: loadView(t.view), seg: t.seg !== false, mirrorT: num(t.mirrorT, 0, 1, 0), beta: num(t.beta, 0, 13, 6),
+      pro: hooks('time-load').length ? hooks('time-load').reduce((v, fn) => fn(v) || {}, t.pro) : {} };
   },
 });

@@ -103,14 +103,17 @@ const TD = (() => {
     }
   }
 
-  // Spectral weighting on 0…fmax: window (rect, hann, kaiser) and a Gaussian edge for a given 10–90 % rise time.
+  // Spectral weighting on 0…fmax: window (rect, hann, kaiser with β, hamming, bohman) and a Gaussian edge for a given 10–90 % rise time.
   // Gaussian: |H| = exp(−ln2/2·(f/f3)²) with f3 = 0.3394/t_r has a 10–90 % step rise time t_r.
   function bessel0(x) { let s = 1, t = 1; for (let k = 1; k < 40; k++) { t *= (x / (2 * k)) ** 2; s += t; } return s; }
   function weights(N, df, { window = 'hann', beta = 6, rise = 0 } = {}) {
     const w = new Float64Array(N), f3 = rise > 0 ? 0.3394 / rise : 0;
     for (let k = 0; k < N; k++) {
       const x = k / (N - 1);
-      let v = window === 'rect' ? 1 : window === 'kaiser' ? bessel0(beta * Math.sqrt(Math.max(0, 1 - x * x))) / bessel0(beta) : 0.5 * (1 + Math.cos(Math.PI * x));
+      let v = window === 'rect' ? 1 : window === 'kaiser' ? bessel0(beta * Math.sqrt(Math.max(0, 1 - x * x))) / bessel0(beta)
+        : window === 'hamming' ? 0.54 + 0.46 * Math.cos(Math.PI * x)
+        : window === 'bohman' ? (1 - x) * Math.cos(Math.PI * x) + Math.sin(Math.PI * x) / Math.PI
+        : 0.5 * (1 + Math.cos(Math.PI * x));
       if (f3) v *= Math.exp(-Math.LN2 / 2 * (k * df / f3) ** 2);
       w[k] = v;
     }
@@ -131,6 +134,19 @@ const TD = (() => {
     let acc = 0;
     for (let n = 0; n < M; n++) { step[n] = acc + h[n] / 2; acc += h[n]; }
     return { dt, t0: -pre * dt, h, step, span: 1 / df };
+  }
+
+  // Resolution of the chosen window and edge on this grid: response of an ideal, flat spectrum (|S| = 1, no delay).
+  // rise1090 / rise2080 of the step, width50 = full width at half maximum of the impulse (all in seconds).
+  function resolution(N, df, opts = {}) {
+    const r = responses({ N, df, re: new Float64Array(N).fill(1), im: new Float64Array(N) }, opts), half = r.step.length >> 1;
+    let final = 0; for (let n = Math.floor(half * 0.4); n < Math.floor(half * 0.5); n++) final += r.step[n]; final /= Math.max(1, Math.floor(half * 0.5) - Math.floor(half * 0.4));
+    const cross = level => { for (let n = 1; n < half; n++) { const a = r.step[n - 1] - level * final, b = r.step[n] - level * final; if (a <= 0 && b > 0) return r.t0 + (n - 1 + a / (a - b)) * r.dt; } return NaN; };
+    let peak = 0, at = 0; for (let n = 0; n < half; n++) if (r.h[n] > peak) { peak = r.h[n]; at = n; }
+    let lo = at, hi = at; while (lo > 0 && r.h[lo] > peak / 2) lo--; while (hi < half && r.h[hi] > peak / 2) hi++;
+    const fl = (r.h[lo + 1] - peak / 2) / Math.max(1e-300, r.h[lo + 1] - r.h[lo]), fh = (r.h[hi - 1] - peak / 2) / Math.max(1e-300, r.h[hi - 1] - r.h[hi]);
+    let over = 0; for (let n = 0; n < half; n++) over = Math.max(over, r.step[n] / final - 1);
+    return { rise1090: cross(0.9) - cross(0.1), rise2080: cross(0.8) - cross(0.2), width50: (hi - lo - 2 + fl + fh) * r.dt, overshoot: Math.max(0, over) };
   }
 
   // TDR: impedance from the reflection step response, Z = Z0·(1+ρ)/(1−ρ).
@@ -203,5 +219,53 @@ const TD = (() => {
     return { wave, total, s, L, bits, cursor: cur, peak: top, best, heights, width, pda, main: main * amp, isi: isi * amp, pulse: p, ui };
   }
 
-  return { unwrap, groupDelay, sampling, resample, fft, weights, responses, impedance, edge, prbs, perUI, eye };
+  // ---- Laufzeitunterschied im Paar (Skew), Stufe 2.2 ----
+  // p, n: transmission of the P and N conductor (single-ended, e.g. S(P2←P1) and S(N2←N1)) as [re, im] per frequency.
+  // Δt = τP − τN (positive: P arrives later) on three independent ways; agreement of the three is the plausibility check.
+  //   gd    median of the group-delay difference over the band where both legs are within 20 dB of their maximum
+  //   tdt   difference of the 50 % crossings of the two step responses (same window and edge for both)
+  //   phase slope of the unwrapped phase of p·n̄ over f (least squares on the same band): Δφ = −2π·f·Δt
+  function skew(freq, p, n, { window = 'hann', rise = 0, points = 4096 } = {}) {
+    const N = freq.length, mp = p.map(v => v ? mag(v) : NaN), mn = n.map(v => v ? mag(v) : NaN);
+    const top = Math.max(...mp.filter(Number.isFinite), ...mn.filter(Number.isFinite));
+    if (!(top > 0)) throw new Error('Die beiden Leiter übertragen nichts (|S| = 0).');
+    const band = Array.from({ length: N }, (_, i) => mp[i] >= 0.1 * top && mn[i] >= 0.1 * top && freq[i] > 0);
+    const out = { band: band.filter(Boolean).length, top };
+    const median = a => { const s = a.filter(Number.isFinite).sort((x, y) => x - y); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : NaN; };
+    // group delay
+    const gp = groupDelay(freq, p), gn = groupDelay(freq, n);
+    out.gd = { dt: median(Array.from({ length: N }, (_, i) => band[i] ? gp.tau[i] - gn.tau[i] : NaN)), tauP: median(Array.from(gp.tau).filter((_, i) => band[i])), tauN: median(Array.from(gn.tau).filter((_, i) => band[i])), guided: gp.guided + gn.guided };
+    // step responses
+    try {
+      const rp = responses(resample(freq, p, { points }), { window, rise }), rn = responses(resample(freq, n, { points }), { window, rise });
+      const ep = edge(rp.step, rp.dt, rp.t0), en = edge(rn.step, rn.dt, rn.t0);
+      out.tdt = { dt: ep.t50 - en.t50, t50P: ep.t50, t50N: en.t50, riseP: ep.rise, riseN: en.rise, respP: rp, respN: rn };
+    } catch (error) { out.tdt = { dt: NaN, error: error.message }; }
+    // phase slope of p·n̄
+    const ratio = p.map((v, i) => v && n[i] ? [v[0] * n[i][0] + v[1] * n[i][1], v[1] * n[i][0] - v[0] * n[i][1]] : null);
+    const ph = unwrap(freq, ratio).phase;
+    let sw = 0, sf = 0, sp = 0, sff = 0, sfp = 0;
+    for (let i = 0; i < N; i++) if (band[i] && Number.isFinite(ph[i])) { const w = 1; sw += w; sf += w * freq[i]; sp += w * ph[i]; sff += w * freq[i] ** 2; sfp += w * freq[i] * ph[i]; }
+    const den = sw * sff - sf * sf, slope = sw >= 2 && den > 0 ? (sw * sfp - sf * sp) / den : NaN, icpt = sw ? (sp - slope * sf) / sw : NaN;
+    let rms = 0, cnt = 0;
+    for (let i = 0; i < N; i++) if (band[i] && Number.isFinite(ph[i])) { rms += (ph[i] - icpt - slope * freq[i]) ** 2; cnt++; }
+    out.phase = { dt: -slope / TAU, offset: icpt, rms: cnt ? Math.sqrt(rms / cnt) : NaN };
+    const all = [out.gd.dt, out.tdt.dt, out.phase.dt].filter(Number.isFinite);
+    out.dt = median(all);
+    out.spread = all.length ? Math.max(...all) - Math.min(...all) : NaN;
+    out.methods = all.length;
+    return out;
+  }
+
+  // Pure skew on two equal legs |T|: |Sdd21| = |T|·|cos(π f Δt)|, |Scd21| = |T|·|sin(π f Δt)| (both as magnitudes).
+  function skewModel(freq, T, dt) {
+    const dd = new Float64Array(freq.length), cd = new Float64Array(freq.length);
+    for (let i = 0; i < freq.length; i++) { const a = Math.PI * freq[i] * dt; dd[i] = T[i] * Math.abs(Math.cos(a)); cd[i] = T[i] * Math.abs(Math.sin(a)); }
+    return { dd, cd };
+  }
+
+  // Values delayed by dt: v·e^(−j2πfΔt) (used to delay the faster conductor by the skew, i.e. to remove it by calculation).
+  const delay = (freq, values, dt) => values.map((v, i) => { if (!v) return null; const a = -TAU * freq[i] * dt, c = Math.cos(a), s = Math.sin(a); return [v[0] * c - v[1] * s, v[0] * s + v[1] * c]; });
+
+  return { unwrap, groupDelay, sampling, resample, fft, weights, responses, resolution, impedance, edge, prbs, perUI, eye, skew, skewModel, delay };
 })();

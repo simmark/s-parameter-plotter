@@ -4,6 +4,9 @@ window.I18N = (() => {
   let lang = 'de';
   try { lang = localStorage.getItem('spa-lang') || ((navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en'); } catch { /* default */ }
   const EXACT = new Map(Object.entries({
+    "Microstrip 100 Ω diff": "Microstrip 100 Ω diff",
+    "TDR-Beispiel: Microstrip 50 Ω mit Steckerübergängen": "TDR example: microstrip 50 Ω with connector transitions",
+    "TDR-Beispiel: differentielle Microstrip 100 Ω mit Steckerübergängen": "TDR example: differential microstrip 100 Ω with connector transitions",
     "Achse": "Axis",
     "Marker 1 [ns]": "Marker 1 [ns]",
     "Marker 2 [ns]": "Marker 2 [ns]",
