@@ -1,3 +1,4 @@
+// © 2026 Simon Mark. Alle Rechte vorbehalten. Proprietäre Software – Kopieren, Verändern und Weitergeben nur mit schriftlicher Zustimmung (LICENSE.txt).
 // TDR im Browser (Pro 0.4): synthetische, verlustarme Leitungen (Kaskade aus ABCD-Abschnitten) mit bekannten Impedanzstufen.
 // Schnellwahl, Abschnittserkennung (Connector 92 Ω, Leitung 47/53 Ω), Vergleich zweier Messdateien, andere Seite gespiegelt,
 // differentielles TDR (Sdd11 100 Ω, Connector 92 Ω), Zoom und Marker im Diagramm, Achsen von Hand, Speicherung je Datei, CSV.

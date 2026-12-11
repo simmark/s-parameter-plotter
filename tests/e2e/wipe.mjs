@@ -1,3 +1,4 @@
+// © 2026 Simon Mark. Alle Rechte vorbehalten. Proprietäre Software – Kopieren, Verändern und Weitergeben nur mit schriftlicher Zustimmung (LICENSE.txt).
 // „Alle Daten löschen“ (Speicher & Sicherung): Sitzung, Bibliothek und Einstellungen der App sind danach weg, Schlüssel anderer
 // Apps auf demselben Ursprung bleiben; Abbrechen löscht nichts. Dazu: Suchfeld behält Cursor und Reihenfolge der Buchstaben.
 import { serve, launch, tempDir, Report, until } from './lib.mjs';

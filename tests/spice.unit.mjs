@@ -1,3 +1,4 @@
+// © 2026 Simon Mark. Alle Rechte vorbehalten. Proprietäre Software – Kopieren, Verändern und Weitergeben nur mit schriftlicher Zustimmung (LICENSE.txt).
 // SPICE · Kern (Pro 0.4): dünn besetzter Löser gegen den dichten (gleiche S-Parameter), Laufzeit großer Modelle,
 // kleine Modelle bleiben auf dem dichten Weg (bitgleich), Fortschritts-Callback ohne Einfluss auf das Ergebnis.
 import fs from 'node:fs';

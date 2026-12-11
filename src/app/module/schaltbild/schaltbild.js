@@ -1,3 +1,4 @@
+// © 2026 Simon Mark. Alle Rechte vorbehalten. Proprietäre Software – Kopieren, Verändern und Weitergeben nur mit schriftlicher Zustimmung (LICENSE.txt).
 // module/schaltbild – Tab „Schaltbild“: das Ersatzschaltbild eines SPICE-Eintrags der Sitzung, gezeichnet mit dem Netlist-Kern des
 // SIMONLATION SPICE Netlist Viewers (<script id="netlist-core">, global Netlist). Nur Ansehen: Auflösen der Unterschaltungen,
 // automatische Anordnung (allgemein oder Übertrager), Netz antippen zum Hervorheben, Bauteil- und Pinliste, Quelltext, Export als SVG

@@ -1,4 +1,5 @@
 'use strict';
+// © 2026 Simon Mark. Alle Rechte vorbehalten. Proprietäre Software – Kopieren, Verändern und Weitergeben nur mit schriftlicher Zustimmung (LICENSE.txt).
 // SPICE subset for passive models: R, L, C, K, X, .subckt with parameters. AC analysis → S-parameters of the subcircuit pins.
 const Spice = (() => {
   const SUFFIX = { t: 1e12, g: 1e9, meg: 1e6, k: 1e3, m: 1e-3, u: 1e-6, 'µ': 1e-6, n: 1e-9, p: 1e-12, f: 1e-15 };

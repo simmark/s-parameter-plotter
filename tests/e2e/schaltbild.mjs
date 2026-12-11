@@ -1,3 +1,4 @@
+// © 2026 Simon Mark. Alle Rechte vorbehalten. Proprietäre Software – Kopieren, Verändern und Weitergeben nur mit schriftlicher Zustimmung (LICENSE.txt).
 // Tab „Schaltbild“: SPICE-Bibliothek öffnen, Ersatzschaltbild mit dem Netlist-Kern des SPICE Netlist Viewers zeichnen,
 // Netz hervorheben, Anordnung umschalten, Bauteilliste, SVG- und Netzlisten-Export, großes Vector-Fit-artiges Modell, Englisch.
 // Dazu: netlist-core.js ist bytegleich mit dem Viewer (Prüfsumme wie in docs/uebernommen.md).

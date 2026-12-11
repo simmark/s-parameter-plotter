@@ -198,6 +198,8 @@ Tests und Werkzeuge brauchen einmalig `npm install` (Playwright, acorn, eslint-s
 
 Das Repository ist öffentlich lesbar. Das ist keine Freigabe: Kopieren, Verändern, Weiterverbreiten oder Einbauen des Quelltexts in andere Produkte, auch in Teilen, ist nur mit vorheriger schriftlicher Zustimmung des Rechteinhabers gestattet. Die bestimmungsgemäße Nutzung der bereitgestellten Web-App ist erlaubt.
 
+Das gilt ausdrücklich auch für alle Ergänzungen wie TDR-Analyse und Messdatenvergleich, den Tab „Schaltbild“, den SPICE-Löser und den eingebundenen Netlist-Kern des SPICE Netlist Viewers (ebenfalls von Simon Mark, LICENSE.txt Abschnitt 1a).
+
 Die vollständigen Bedingungen stehen in [LICENSE.txt](LICENSE.txt) und in der App unter **Lizenz**. Die App enthält keine Softwarekomponenten Dritter.
 
 ## Bedienung
@@ -264,4 +266,4 @@ Durable storage: every imported file, folder and ZIP is written to browser stora
 
 ### License
 
-© 2026 Simon Mark. All rights reserved. **Proprietary software, not open source.** The repository is publicly readable; that is not a release: copying, modifying, redistributing or incorporating the source code, in whole or in part, requires the prior written permission of the copyright holder. Using the provided web app for its intended purpose is permitted. Full terms: [LICENSE.txt](LICENSE.txt) and in the app under **License**. The app contains no third-party software components.
+© 2026 Simon Mark. All rights reserved. **Proprietary software, not open source.** The repository is publicly readable; that is not a release: copying, modifying, redistributing or incorporating the source code, in whole or in part, requires the prior written permission of the copyright holder. Using the provided web app for its intended purpose is permitted. This expressly covers all additions such as TDR analysis and comparison of measurements, the Schematic tab, the SPICE solver and the embedded netlist core of the SPICE Netlist Viewer (also by Simon Mark, LICENSE.txt section 1a). Full terms: [LICENSE.txt](LICENSE.txt) and in the app under **License**. The app contains no third-party software components.

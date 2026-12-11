@@ -1,3 +1,4 @@
+// © 2026 Simon Mark. Alle Rechte vorbehalten. Proprietäre Software – Kopieren, Verändern und Weitergeben nur mit schriftlicher Zustimmung (LICENSE.txt).
 // analyse/xydiagramm – Interaktives XY-Diagramm (SVG) für den Zeitbereich und andere abgeleitete Kurven.
 // Bedienung: Mausrad zoomt X um den Zeiger (Umschalt: Y, Strg/Alt: beide) · Ziehen zieht ein Zoom-Rechteck · Umschalt+Ziehen
 // oder mittlere Taste verschiebt · Doppelklick: automatische Skalierung · Klick setzt M1, dann M2, danach den näheren Marker ·
