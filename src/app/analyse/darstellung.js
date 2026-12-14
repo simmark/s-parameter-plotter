@@ -1,5 +1,6 @@
 // analyse/darstellung – Analysebereich zeichnen: Diagramm, Kurvenliste und Details.
 import { pairWarning } from './erkennung.js';
+import { legendKinds } from './kanaele.js';
 import { currentModes, deviceType, sameSet, typeTraces } from './kurven.js';
 import { renderMarker, setMarker, switchMarker } from './marker.js';
 import { compareView } from './vergleich.js';
@@ -102,9 +103,9 @@ const typed = state.tab === 's' && state.basis === 'mm' && ['cmc', 'lan'].includ
     (state.tab === 's' ? actionButton('Wählen', 'matrix', '', 'button', 'grid', ' aria-label="Kurven wählen"') : '');
   const list = view.traces.map(trace =>
     '<button type="button" class="trace-row" data-action="toggle-trace" data-value="' + esc(trace.key) + '"' + pressed(trace.visible) +
-    ' style="--trace:' + trace.color + '" title="' + esc(trace.label + (trace.visible ? ' ausblenden' : ' einblenden')) + '">' +
+    ' style="--trace:' + trace.color + '" title="' + esc(trace.label + (trace.code ? ' · ' + trace.code : '') + (trace.visible ? ' ausblenden' : ' einblenden')) + '">' +
     '<span class="trace-check" aria-hidden="true"></span><span class="trace-dot' + (trace.dash ? ' is-dashed' : '') + '"></span>' +
-    '<span class="trace-name">' + esc(trace.label) + '</span><span class="trace-value">' +
+    '<span class="trace-name">' + esc(trace.label) + (trace.code ? ' <small class="trace-code">' + esc(trace.code) + '</small>' : '') + '</span><span class="trace-value">' +
     esc(valueWith(traceValue(trace, marker), view.unit)) + '</span></button>').join('');
   const shown = view.traces.filter(t => t.visible).length;
   $('trace-panel').innerHTML = '<div class="trace-head"><h3>Kurven <small class="trace-count">' + shown + '/' + view.traces.length + '</small></h3>' + pick + '</div>' +
@@ -115,6 +116,12 @@ const typed = state.tab === 's' && state.basis === 'mm' && ['cmc', 'lan'].includ
 
 function traceLegend(view) {
   if (state.tab !== 's') return '';
+  // benannte Kanalkurven: die Farbe gehört dem Kanal, die Linienart der Messgröße
+  const kinds = legendKinds(view.traces);
+  if (kinds.length) {
+    const dash = d => d ? ' style="border-top-style:dashed"' : '';
+    return '<div class="mode-legend">' + kinds.map(k => '<span><i class="line-key"' + dash(k.dash) + '></i>' + esc(k.text) + '</span>').join('') + '</div>';
+  }
   const families = new Set(view.traces.map(t => t.family));
   const items = [
     ['dd', 'var(--mode-d)', 'DD Differential'], ['cc', 'var(--mode-c)', 'CC Gleichtakt'],

@@ -122,22 +122,38 @@ function cnSwapPair(pairId, otherId = '', only = null) {
   persistSettings(); renderConnector();
 }
 function cnApply(form) {
-  const cn = state.connector, p = cnProfile(), data = new FormData(form);
-  const pairs = p.pairs.map(x => x.id).filter(id => data.get('pair-' + id));
-  if (!pairs.length) { toast('Wähle mindestens ein Paar.'); return; }
+  const p = cnProfile(), data = new FormData(form);
+  cnApplyChoice({ pairs: p.pairs.map(x => x.id).filter(id => data.get('pair-' + id)), others: String(data.get('others') || 'match'), taps: String(data.get('taps') || 'open') });
+}
+function cnApplyChoice({ pairs, others, taps }) {
+  const cn = state.connector, p = cnProfile();
+  if (!pairs.length) { toast('Wähle mindestens ein Paar.'); return false; }
   const v = Connector.validateMapping(p, cn.mapping, state.dataset.n);
-  if (!v.ok) { toast('Die Zuordnung hat Fehler: ' + v.issues.find(i => i.level === 'error').text); return; }
-  const { config, channels } = Connector.toConfig(p, cn.mapping, state.dataset.n, { pairs, others: String(data.get('others') || 'match'), taps: String(data.get('taps') || 'open') });
-  if (!config.pairs.length) { toast('Für die gewählten Paare sind nicht beide Ports zugeordnet.'); return; }
+  if (!v.ok) { toast('Die Zuordnung hat Fehler: ' + v.issues.find(i => i.level === 'error').text); return false; }
+  const { config, channels } = Connector.toConfig(p, cn.mapping, state.dataset.n, { pairs, others, taps });
+  if (!config.pairs.length) { toast('Für die gewählten Paare sind nicht beide Ports zugeordnet.'); return false; }
   state.config = config;
   cn.channels = channels;
   cn.paths = Connector.directedPaths(channels, cnChecks(p, cn.mapping));
-  cn.applied = { pairs, others: String(data.get('others') || 'match'), taps: String(data.get('taps') || 'open') };
+  cn.applied = { pairs, others, taps };
   state.basis = 'mm'; state.sKeys.mm = null; state.pairIn = 1; state.pairOut = Math.min(2, config.pairs.length);
   state.pairDraft = null;
-  toast(plural(config.pairs.length, 'Paar', 'Paare') + ' aus der Zuordnung übernommen · übrige Ports ' + ({ match: 'angepasst abgeschlossen', open: 'offen', active: 'aktiv' }[cn.applied.others]) + '.');
+  toast(plural(config.pairs.length, 'Paar', 'Paare') + ' aus der Zuordnung übernommen · übrige Ports ' + ({ match: 'angepasst abgeschlossen', open: 'offen', active: 'aktiv' }[others]) + '.');
   persistSettings();
   refreshNetwork();
+  return true;
+}
+// One click from the Kanäle tab: pick the only fitting profile, detect the assignment, apply the pairs of the current operating mode.
+function cnAuto() {
+  cnEnsure();
+  const cn = state.connector, p = cnProfile();
+  if (!p) { toast('Kein eindeutiges Profil für ' + state.dataset.n + ' Ports. Wähle es im Tab Connector.'); setTab('connector'); return; }
+  cn.detection = Connector.detect(state.dataset, p);
+  const best = cn.detection.candidates?.[0];
+  if (!best || best.category === 'unresolved') { toast((Connector.CATEGORY[cn.detection.status] || 'Keine eindeutige Zuordnung') + ' · bitte im Tab Connector prüfen.'); setTab('connector'); return; }
+  cn.mapping = structuredClone(best.mapping); cn.candidate = best.id;
+  const conf = p.configurations.find(c => c.id === cn.configuration) || p.configurations.at(-1);
+  cnApplyChoice({ pairs: conf.pairs, others: 'match', taps: 'open' });
 }
 // Curves of one channel or one matrix cell in the S-parameter view (rows: response mode, columns: excitation mode).
 function cnOpenPath(id) {
@@ -541,6 +557,7 @@ function renderConnector() {
 }
 
 registerActions({
+  'cn-auto': cnAuto,
   'cn-detect': cnDetect,
   'cn-clear': () => { state.connector.mapping = Connector.emptyMapping(cnProfile(), state.dataset.n); state.connector.candidate = ''; persistSettings(); renderConnector(); },
   'cn-transform': cnTransform,

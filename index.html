@@ -725,6 +725,53 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .cn-paths { margin-top: 10px; }
 .cn-path { white-space: normal; text-align: left; }
 .cn-path[aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-soft); }
+/* Kanäle: Kanalnamen, Kanalfarben, Auswahl nach Messgröße, Tab „Kanäle“ */
+.trace-code { display: block; font: 500 10px var(--mono); color: var(--muted); margin-top: 1px; }
+.trace-row:has(.trace-code) { align-items: start; row-gap: 1px; }
+.trace-name:has(.trace-code) { grid-column: 3 / -1; min-width: 0; white-space: normal; overflow: visible; text-overflow: clip; font: 650 11.5px var(--ui); line-height: 1.3; overflow-wrap: break-word; word-break: normal; hyphens: auto; }
+.trace-row:has(.trace-code) .trace-value { grid-column: 3 / -1; grid-row: 2; }
+.trace-row:has(.trace-code) .trace-dot { margin-top: 5px; }
+.mode-sub { display: block; font: 500 9.5px var(--ui); color: var(--ink); white-space: nowrap; margin-top: 2px; }
+.mode-sub::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--pc); margin-right: 3px; }
+.kan-pick { display: grid; gap: 4px; margin-bottom: 10px; }
+.kan-lbl { margin: 8px 0 2px; font-size: 11.5px; color: var(--muted); }
+.kan-row, .kan-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.kan-bar { margin: 6px 0 8px; }
+.kan-sub { font-size: 12px; color: var(--muted); margin-left: 6px; }
+.kan-seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.kan-btn { border: 1px solid var(--line-dark); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 5px 11px; font: 600 12px var(--ui); cursor: pointer; }
+.kan-btn:hover { border-color: var(--accent); }
+.kan-btn[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.kan-ch { display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--line); background: var(--tint); color: var(--ink); border-radius: 8px; padding: 5px 10px 5px 8px; font: 600 12px var(--ui); cursor: pointer; }
+.kan-ch i, .kan-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--pc); flex: none; }
+.kan-dot { margin-right: 7px; vertical-align: -1px; }
+.kan-ch small, .kan-pins { font: 500 10.5px var(--mono); color: var(--muted); }
+.kan-ch[aria-pressed="true"] { border-color: var(--pc); background: color-mix(in srgb, var(--pc) 16%, var(--surface)); }
+.kan-hint, .kan-note { margin: 4px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.kan-count { margin: 6px 0 0; font: 650 12px var(--ui); }
+.kan-expert { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.kan-expert > summary { cursor: pointer; font-size: 12px; color: var(--muted); padding: 4px 0 8px; }
+.kan-freq { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; }
+.kan-freq input[type="range"] { flex: 1 1 200px; min-width: 140px; }
+.kan-freq output { font: 650 12px var(--mono); min-width: 70px; }
+.kan-freq small { color: var(--muted); flex-basis: 100%; }
+.kan-table, .kan-matrix { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.kan-table th, .kan-table td, .kan-matrix th, .kan-matrix td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+.kan-table th:first-child, .kan-matrix th:first-child { text-align: left; white-space: nowrap; }
+.kan-table thead th, .kan-matrix thead th { font-size: 11.5px; font-weight: 650; color: var(--muted); vertical-align: bottom; }
+.kan-table thead small { display: block; font: 500 10px var(--ui); }
+.kan-val { border: 0; background: transparent; font: 600 12px var(--mono); color: var(--ink); cursor: pointer; padding: 3px 6px; border-radius: 5px; }
+.kan-val:hover { background: var(--accent-soft); }
+.kan-matrix th, .kan-matrix td { text-align: center; padding: 2px; }
+.kan-matrix tbody th { text-align: left; padding-right: 10px; }
+.kan-cell { width: 100%; min-width: 46px; height: 38px; border: 0; border-radius: 6px; background: var(--tint); color: var(--muted); font: 650 12px var(--mono); cursor: pointer; }
+.kan-cell.is-warm { background: #fbe9c6; color: #7a4d06; }
+.kan-cell.is-hot { background: #f6cfcf; color: #8d1f1f; }
+.kan-cell:hover, .kan-cell:focus-visible { outline: 2px solid var(--ink); }
+.kan-self { background: var(--canvas); color: var(--muted); border-radius: 6px; }
+html[data-theme="dark"] .kan-cell.is-warm { background: #4a3a15; color: #f1cf8b; }
+html[data-theme="dark"] .kan-cell.is-hot { background: #5a2424; color: #f2b3b3; }
+@media (max-width: 640px) { .kan-table th, .kan-table td { padding: 5px 4px; } .kan-cell { min-width: 36px; } }
 /* © 2026 Simon Mark. Alle Rechte vorbehalten. Proprietäre Software – Kopieren, Verändern und Weitergeben nur mit schriftlicher Zustimmung (LICENSE.txt). */
 /* Zeitbereich und Augendiagramm */
 .eye-img { width: 100%; max-width: 760px; height: auto; border: 1px solid var(--line, #e8e5dc); border-radius: 6px; display: block; }
@@ -1893,6 +1940,7 @@ window.I18N = (() => {
   try { lang = localStorage.getItem('spa-lang') || ((navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en'); } catch { /* default */ }
   const EXACT = new Map(Object.entries({
     "Microstrip 100 Ω diff": "Microstrip 100 Ω diff",
+    "Steckverbinder: Kanäle, Einfügedämpfung, Rückfluss, NEXT und FEXT auf einen Blick": "Connector: channels, insertion loss, return loss, NEXT and FEXT at a glance",
     "TDR-Beispiel: Microstrip 50 Ω mit Steckerübergängen": "TDR example: microstrip 50 Ω with connector transitions",
     "TDR-Beispiel: differentielle Microstrip 100 Ω mit Steckerübergängen": "TDR example: differential microstrip 100 Ω with connector transitions",
     "Achse": "Axis",
@@ -11514,7 +11562,7 @@ const Connector = (() => {
     }
     return { paths, unmatched: [...Array(n).keys()].filter(i => !used.has(i)), best };
   }
-  const tokens = name => String(name || '').toUpperCase().replace(/[−–]/g, '-').split(/[^A-Z0-9+\-]+/).filter(Boolean);
+  const tokens = name => String(name || '').toUpperCase().replace(/[−–]/g, '-').split(/[^A-Z0-9+\-]+/).filter(Boolean).map(tok => tok.replace(/^([AB])0+(\d+)$/, '$1$2'));
   // Port names from the file ("Port[k] = …") checked against contact ids and signal names. Returns per port the matching node or null.
   function fromNames(p, dataset) {
     const out = Array.from({ length: dataset.n }, () => null), names = dataset.portNames || [];
@@ -11522,6 +11570,11 @@ const Connector = (() => {
     const first = names.map(name => String(name || '').split('|')[0].trim().toUpperCase());
     const fieldSides = names.every(name => String(name || '').includes('|')) ? [...new Set(first)] : [];
     const sideOf = fieldSides.length === 2 && fieldSides.every(v => v && first.filter(x => x === v).length === dataset.n / 2) ? v => fieldSides.indexOf(v) + 1 : null;
+    // "P02_A02_TX1p_PCB … P26_A02_TX1p_MATE": a last word with exactly two letter-only values, each on half of the ports, names the sides
+    // in order of first appearance (HFSS exports often end names with the side, e.g. PCB and MATE).
+    const last = names.map(name => tokens(name).at(-1) || '');
+    const endSides = [...new Set(last)];
+    const sideOfEnd = !sideOf && names.length === dataset.n && endSides.length === 2 && endSides.every(v => /^[A-Z]{2,}$/.test(v) && last.filter(x => x === v).length === dataset.n / 2) ? port => endSides.indexOf(last[port]) + 1 : null;
     const byId = new Map(p.contacts.map(c => [c.id.toUpperCase(), c.id]));
     const byName = new Map();
     for (const c of p.contacts) for (const label of [c.normative, c.label]) {
@@ -11538,6 +11591,7 @@ const Connector = (() => {
       const joined = String(name || '').toUpperCase();
       const m = joined.match(/(?:SIDE|SEITE|S)\s*([12])\b|_([12])$|\b(NEAR|FAR|IN|OUT|L|R|LEFT|RIGHT|LINKS|RECHTS)\b/);
       if (sideOf) side = sideOf(first[port]);
+      else if (sideOfEnd) side = sideOfEnd(port);
       else if (m) side = m[1] ? Number(m[1]) : m[2] ? Number(m[2]) : ['NEAR', 'IN', 'L', 'LEFT', 'LINKS'].includes(m[3]) ? 1 : 2;
       if (contact && (p.measurement.kind !== 'thru' || side)) out[port] = nodeId(contact, p.measurement.kind === 'thru' ? side : null);
     });
@@ -11820,6 +11874,10 @@ const Connector = (() => {
       if (namesOnly && c.score.thru < 0.9) {
         c.category = 'likely';
         c.conflict = 'Ohne messbaren Durchgang (offen oder nicht verbunden), Zuordnung nur aus den Portnamen: ' + c.score.unconfirmed.join(', ') + '.';
+      } else if (c.id === 'names' && named === n && c.valid && c.score.contradict === 0 && c.score.thru > 0.999 && (c.score.names ?? 0) > 0.999 && (c.score.sides ?? 1) >= 0.8 && (c.score.sides ?? 1) <= 0.9) {
+        // Complete port names agree with every measured thru path; only the near-end/far-end heuristic is weak (often power and ground contacts).
+        c.category = 'likely';
+        c.conflict = 'Die Seiten stimmen nur zu ' + Math.round((c.score.sides ?? 0) * 100) + ' % mit der gemessenen Nahkopplung überein (häufig bei Masse- und Versorgungskontakten); die Zuordnung beruht auf den Portnamen.';
       } else if (!c.valid || c.score.thru < 0.9) c.category = 'unresolved';
       else if (c.score.names !== null && c.score.names > 0.999 && named === n && structural && c.score.thru > 0.999 && (c.score.adjacency ?? 0) >= bestAdj - 0.02 && (c.score.sides ?? 1) >= bestSides - 0.02 && !(c.objectiveGap > 0.003)) c.category = 'certain';
       else if (c.id === 'names' && structural) { c.category = 'likely'; c.conflict = 'Die Portnamen widersprechen teilweise der gemessenen Nachbarkopplung; eine andere Belegung passt besser zu den Daten.'; }
@@ -14662,6 +14720,137 @@ function selectedPairs() {
 
 return { cache, createComplex, extractS, engineeringScale, rawTrace, withUnits, selectedPairs };
 })();
+// ===== src/app/analyse/kanaele.js =====
+const __modul_analyse_kanaele = (() => {
+const { PAIR_COLORS } = __modul_basis_farben;
+const { lang, tx } = __modul_basis_sprache;
+const { state } = __modul_basis_zustand;
+// analyse/kanaele – Lesbare Kanalnamen, Farben und Kurvenwahl nach Messgröße aus der Connector-Zuordnung.
+// Die Zuordnung liefert je Mixed-Mode-Paar (D1, D2 …) schon Kontaktpaar und Seite; hier werden daraus Namen wie
+// „TX1 · Einfügedämpfung · PCB → MATE“ statt Sdd21. Ohne übernommene Zuordnung (oder bei Magnetics) bleibt alles wie bisher.
+
+// Auswählbare Messgrößen in der Kurvenwahl und im Tab „Kanäle“.
+const KINDS = [
+  ['il', 'Durchgang', 'Transmission', 'Einfügedämpfung', 'Insertion loss'],
+  ['rl', 'Reflexion', 'Reflection', 'Rückfluss', 'Return loss'],
+  ['next', 'Nahnebensprechen', 'Near-end crosstalk', 'NEXT', 'NEXT'],
+  ['fext', 'Fernnebensprechen', 'Far-end crosstalk', 'FEXT', 'FEXT'],
+  ['mc', 'Modenwandlung', 'Mode conversion', 'Diff → Gleichtakt', 'Diff → common mode'],
+];
+// Linienart je Messgröße (die Farbe trägt der Kanal): durchgezogen = Durchgang, sonst gestrichelt in je eigener Art.
+const DASH = { il: null, rl: [6, 4], mc: [2, 3], mc2: [2, 3], mc0: [2, 3], cc: [12, 4, 2, 4], next: [10, 3, 3, 3], fext: [14, 4], nextc: [4, 2], fextc: [4, 2], xmc: [4, 2] };
+const KIND_TEXT = {
+  il: ['Einfügedämpfung', 'Insertion loss'], rl: ['Rückfluss', 'Return loss'], mc: ['Diff → Gleichtakt', 'Diff → common mode'], mc2: ['Gleichtakt → Diff', 'Common mode → diff'],
+  mc0: ['Wandlung am selben Port', 'Conversion at the same port'], cc: ['Gleichtakt-Durchgang', 'Common-mode transmission'], next: ['NEXT', 'NEXT'], fext: ['FEXT', 'FEXT'],
+  nextc: ['NEXT Gleichtakt', 'NEXT common mode'], fextc: ['FEXT Gleichtakt', 'FEXT common mode'], xmc: ['Kopplung mit Wandlung', 'Coupling with conversion']
+};
+const kindText = kind => tx(...(KIND_TEXT[kind] || [kind, kind]));
+
+// Gültige Zuordnung für die aktuelle Mixed-Mode-Konfiguration, sonst null. Nur Durchgangsmessungen (zwei Seiten) bekommen Namen.
+function channels() {
+  const cn = state.connector, cfg = state.config;
+  if (!cn?.channels?.length || !cn.profile || !cfg?.pairs || !state.layout) return null;
+  const p = Connector.profile(cn.profile);
+  if (!p || p.measurement.kind !== 'thru') return null;
+  for (const c of cn.channels) {
+    const m = cfg.pairs.find(x => x.id === c.id);
+    if (!m || m.p !== c.plus || m.q !== c.minus || !state.layout.mmModes.some(mode => mode.key === 'D' + c.id)) return null;
+  }
+  const en = lang() === 'en', sides = p.measurement.sides;
+  const sideNames = (en && p.measurement.en?.sideNames) || p.measurement.sideNames;
+  // Seitenname aus den Portnamen der Datei (…_PCB / …_MATE), wenn beide Seiten einen eigenen Zusatz haben
+  const tags = sides.map(s => {
+    const found = new Set(cn.channels.filter(c => c.side === s).map(c => String(state.dataset?.portNames?.[c.plus] || '').split(/[_\s|]+/).filter(Boolean).at(-1) || ''));
+    return found.size === 1 && /^[A-Za-zÄÖÜäöü]{2,8}$/.test([...found][0]) ? [...found][0] : '';
+  });
+  const tagged = tags.every(Boolean) && tags[0] !== tags[1];
+  const sideLabel = {}, sideLong = {};
+  sides.forEach((s, i) => { sideLabel[s] = tagged ? tags[i] : sideNames[i]; sideLong[s] = tagged ? sideNames[i] + ' (' + tags[i] + ')' : sideNames[i]; });
+  const pairs = new Map(), byMode = new Map();
+  for (const c of cn.channels) {
+    const k = p.pairs.findIndex(x => x.id === c.pair), pair = p.pairs[k];
+    if (!pair) return null;
+    const full = Connector.text(pair, 'name', lang()), numbered = /^(Paar|Pair) (\d\/\d)/.exec(full);
+    const label = numbered ? numbered[0] : /^D-[AB]$/.test(pair.id) ? 'D ' + (en ? 'row ' : 'Reihe ') + pair.id.slice(2) : pair.id;
+    const entry = pairs.get(c.pair) || { id: c.pair, k, label, name: full, color: PAIR_COLORS[k % PAIR_COLORS.length], css: 'var(--pair-' + (k % 8 + 1) + ', ' + PAIR_COLORS[k % PAIR_COLORS.length] + ')',
+      pins: pair.plus + '/' + pair.minus, sides: {} };
+    entry.sides[c.side] = c.id;
+    pairs.set(c.pair, entry);
+    byMode.set(c.id, { id: c.id, pair: c.pair, side: c.side, info: entry });
+  }
+  return { profile: p, sides, sideLabel, sideLong, pairs: [...pairs.values()].sort((a, b) => a.k - b.k), pair: id => pairs.get(id), byMode };
+}
+
+// Art der Kurve „Antwort ← Anregung“ zwischen zwei Kanälen: il, rl, next, fext, mc (D→C), mc2 (C→D), mc0, cc, nextc, fextc, xmc
+function kindOf(row, col, I = channels()) {
+  const a = I?.byMode.get(col.id), b = I?.byMode.get(row.id);
+  if (!a || !b || !/^[DC]$/.test(row.type) || !/^[DC]$/.test(col.type)) return null;
+  if (row.id === col.id) return row.type === col.type ? 'rl' : 'mc0';
+  if (a.pair === b.pair) return row.type === col.type ? (row.type === 'D' ? 'il' : 'cc') : col.type === 'D' ? 'mc' : 'mc2';
+  if (row.type !== col.type) return 'xmc';
+  const near = a.side === b.side;
+  return row.type === 'D' ? (near ? 'next' : 'fext') : (near ? 'nextc' : 'fextc');
+}
+
+// Name, Farbe und Linienart einer Kurve; null, wenn keine Zuordnung vorliegt (dann bleibt es bei Sdd21 usw.)
+function traceStyle(row, col) {
+  const I = channels(), kind = kindOf(row, col, I);
+  if (!kind) return null;
+  const a = I.byMode.get(col.id), b = I.byMode.get(row.id), A = a.info.label, B = b.info.label, sa = I.sideLabel[a.side], sb = I.sideLabel[b.side];
+  const cm = row.type === 'C' ? tx(' Gleichtakt', ' common mode') : '';
+  const names = {
+    il: tx(A + ' · Einfügedämpfung · ' + sa + ' → ' + sb, A + ' · insertion loss · ' + sa + ' → ' + sb),
+    rl: tx(A + ' · Rückfluss · ' + sa, A + ' · return loss · ' + sa),
+    mc: tx(A + ' · Diff → Gleichtakt · ' + sa + ' → ' + sb, A + ' · diff → common mode · ' + sa + ' → ' + sb),
+    mc2: tx(A + ' · Gleichtakt → Diff · ' + sa + ' → ' + sb, A + ' · common mode → diff · ' + sa + ' → ' + sb),
+    mc0: tx(A + ' · Wandlung ' + (col.type === 'D' ? 'Diff → Gleichtakt' : 'Gleichtakt → Diff') + ' · ' + sa, A + ' · conversion ' + (col.type === 'D' ? 'diff → common mode' : 'common mode → diff') + ' · ' + sa),
+    cc: tx(A + ' · Gleichtakt-Durchgang · ' + sa + ' → ' + sb, A + ' · common-mode transmission · ' + sa + ' → ' + sb),
+    next: 'NEXT ' + A + ' → ' + B + ' · ' + sa,
+    fext: 'FEXT ' + A + ' (' + sa + ') → ' + B + ' (' + sb + ')',
+    nextc: 'NEXT' + cm + ' ' + A + ' → ' + B + ' · ' + sa,
+    fextc: 'FEXT' + cm + ' ' + A + ' (' + sa + ') → ' + B + ' (' + sb + ')',
+    xmc: tx('Kopplung ' + A + ' (' + col.type + ') → ' + B + ' (' + row.type + ') · ' + sa + (sa === sb ? '' : ' → ' + sb), 'Coupling ' + A + ' (' + col.type + ') → ' + B + ' (' + row.type + ') · ' + sa + (sa === sb ? '' : ' → ' + sb))
+  };
+  const victim = ['next', 'fext', 'nextc', 'fextc', 'xmc'].includes(kind);
+  return { kind, name: names[kind], color: (victim ? b : a).info.color, dash: DASH[kind], from: a, to: b };
+}
+
+// Kurzname eines Modus für Tabellenköpfe: „TX1 · PCB“ (Differential) bzw. „TX1 GT · PCB“
+function modeName(mode) {
+  const I = channels(), c = I?.byMode.get(mode.id);
+  if (!c || !/^[DC]$/.test(mode.type)) return null;
+  return { label: c.info.label + (mode.type === 'C' ? ' ' + tx('GT', 'CM') : ''), side: I.sideLabel[c.side], color: c.info.color, css: c.info.css, title: c.info.name + ' · ' + I.sideLong[c.side] };
+}
+
+// Kurvenschlüssel („D5:D1“ = Antwort D5, Anregung D1) für Messgröße, gewählte Kanäle und Seite (‘both’ oder eine Seitennummer)
+function curveKeys(kind, pairIds, side = 'both') {
+  const I = channels();
+  if (!I) return [];
+  const [s1, s2] = I.sides, from = side === 'both' ? I.sides : [side], other = s => s === s1 ? s2 : s1, mode = (id, s) => I.pair(id)?.sides[s];
+  const out = [];
+  for (const id of pairIds) {
+    if (!I.pair(id)) continue;
+    for (const s of kind === 'il' || kind === 'mc' ? [side === 'both' ? s1 : side] : from) {
+      const a = mode(id, s), b = mode(id, other(s));
+      if (kind === 'rl' && a) out.push('D' + a + ':D' + a);
+      if (kind === 'il' && a && b) out.push('D' + b + ':D' + a);
+      if (kind === 'mc' && a && b) out.push('C' + b + ':D' + a);
+      if (kind === 'next' || kind === 'fext') for (const v of I.pairs) {
+        const victim = mode(v.id, kind === 'next' ? s : other(s));
+        if (v.id !== id && a && victim) out.push('D' + victim + ':D' + a);
+      }
+    }
+  }
+  return out;
+}
+
+// Art und Linienart für die Legende unter der Kurvenliste: nur die Arten, die gerade vorkommen
+function legendKinds(traces) {
+  return [...new Set(traces.map(t => t.kind).filter(Boolean))].map(kind => ({ kind, text: kindText(kind), dash: DASH[kind] }));
+}
+
+return { KINDS, channels, kindOf, traceStyle, modeName, curveKeys, kindText, legendKinds };
+})();
 // ===== src/app/basis/erweiterung.js =====
 const __modul_basis_erweiterung = (() => {
 const { state } = __modul_basis_zustand;
@@ -15619,6 +15808,7 @@ return {  };
 const __modul_analyse_ansichten = (() => {
 const { cache, createComplex, extractS, rawTrace, withUnits } = __modul_analyse_daten;
 const { S_FORMATS, Z_EVALUATIONS, Z_FORMATS } = __modul_analyse_formate;
+const { traceStyle } = __modul_analyse_kanaele;
 const { actionButton, esc, help, selectField } = __modul_basis_dom;
 const { registerChanges, registerView } = __modul_basis_erweiterung;
 const { COLORS, MODE_PALETTE, REFLECTION_DASH, traceFamily } = __modul_basis_farben;
@@ -15643,9 +15833,12 @@ function sView() {
     const family = traceFamily(r, c);
     const ramp = MODE_PALETTE[family];
     const color = ramp ? ramp[(used[family] = (used[family] ?? -1) + 1) % ramp.length] : COLORS[i];
-    const trace = rawTrace('s:' + state.basis + ':' + key, traceLabel(r, c), color, data, state.sFormat);
+    // übernommene Connector-Zuordnung: Kanalname, Kanalfarbe und Linienart je Messgröße statt Sdd21
+    const named = state.basis === 'mm' ? traceStyle(r, c) : null;
+    const trace = rawTrace('s:' + state.basis + ':' + key, named ? named.name : traceLabel(r, c), named ? named.color : color, data, state.sFormat);
     trace.family = family;
-    trace.dash = row === col ? REFLECTION_DASH : null;
+    trace.dash = named ? named.dash : row === col ? REFLECTION_DASH : null;
+    if (named) { trace.kind = named.kind; trace.code = traceLabel(r, c); }
     return trace;
   });
   return {
@@ -15901,6 +16094,7 @@ return { modalCispr };
 })();
 // ===== src/app/analyse/darstellung.js =====
 const __modul_analyse_darstellung = (() => {
+const { legendKinds } = __modul_analyse_kanaele;
 const { $, actionButton, coarse, esc, insertHtml, mobile, pressed } = __modul_basis_dom;
 const { view } = __modul_basis_erweiterung;
 const { traceValue, valueWith } = __modul_basis_format;
@@ -16010,9 +16204,9 @@ const typed = state.tab === 's' && state.basis === 'mm' && ['cmc', 'lan'].includ
     (state.tab === 's' ? actionButton('Wählen', 'matrix', '', 'button', 'grid', ' aria-label="Kurven wählen"') : '');
   const list = view.traces.map(trace =>
     '<button type="button" class="trace-row" data-action="toggle-trace" data-value="' + esc(trace.key) + '"' + pressed(trace.visible) +
-    ' style="--trace:' + trace.color + '" title="' + esc(trace.label + (trace.visible ? ' ausblenden' : ' einblenden')) + '">' +
+    ' style="--trace:' + trace.color + '" title="' + esc(trace.label + (trace.code ? ' · ' + trace.code : '') + (trace.visible ? ' ausblenden' : ' einblenden')) + '">' +
     '<span class="trace-check" aria-hidden="true"></span><span class="trace-dot' + (trace.dash ? ' is-dashed' : '') + '"></span>' +
-    '<span class="trace-name">' + esc(trace.label) + '</span><span class="trace-value">' +
+    '<span class="trace-name">' + esc(trace.label) + (trace.code ? ' <small class="trace-code">' + esc(trace.code) + '</small>' : '') + '</span><span class="trace-value">' +
     esc(valueWith(traceValue(trace, marker), view.unit)) + '</span></button>').join('');
   const shown = view.traces.filter(t => t.visible).length;
   $('trace-panel').innerHTML = '<div class="trace-head"><h3>Kurven <small class="trace-count">' + shown + '/' + view.traces.length + '</small></h3>' + pick + '</div>' +
@@ -16023,6 +16217,12 @@ const typed = state.tab === 's' && state.basis === 'mm' && ['cmc', 'lan'].includ
 
 function traceLegend(view) {
   if (state.tab !== 's') return '';
+  // benannte Kanalkurven: die Farbe gehört dem Kanal, die Linienart der Messgröße
+  const kinds = legendKinds(view.traces);
+  if (kinds.length) {
+    const dash = d => d ? ' style="border-top-style:dashed"' : '';
+    return '<div class="mode-legend">' + kinds.map(k => '<span><i class="line-key"' + dash(k.dash) + '></i>' + esc(k.text) + '</span>').join('') + '</div>';
+  }
   const families = new Set(view.traces.map(t => t.family));
   const items = [
     ['dd', 'var(--mode-d)', 'DD Differential'], ['cc', 'var(--mode-c)', 'CC Gleichtakt'],
@@ -16593,10 +16793,12 @@ return { currentModes, getView, modeLabel, modeOptions, chooseDefaults, traceKey
 // ===== src/app/analyse/kurvenwahl.js =====
 const __modul_analyse_kurvenwahl = (() => {
 const { renderAnalysis } = __modul_analyse_darstellung;
+const { KINDS, channels, curveKeys, modeName } = __modul_analyse_kanaele;
 const { currentModes, deviceType, modeLabel, rememberCurves, traceKey, traceLabel } = __modul_analyse_kurven;
 const { $, actionButton, esc, insertHtml, openDialog, pressed, toast } = __modul_basis_dom;
 const { registerActions } = __modul_basis_erweiterung;
 const { MODE_COLOR, traceFamily } = __modul_basis_farben;
+const { tx } = __modul_basis_sprache;
 const { MAX_TRACES, state } = __modul_basis_zustand;
 // analyse/kurvenwahl – Kurvenmatrix: Kurven gezielt auswählen.
 
@@ -16610,7 +16812,12 @@ function renderMatrix() {
     dc: 'Konversion Gleichtakt → Differential (Störfestigkeit)', cd: 'Konversion Differential → Gleichtakt (Abstrahlung)',
     p: 'mit Einzelport', se: 'Single Ended'
   };
-  const tag = mode => '<span class="mode-tag" style="--c:' + MODE_COLOR[mode.type] + '">' + esc(mode.key) + '</span>';
+  const I = state.basis === 'mm' ? channels() : null;
+  const tag = mode => {
+    const name = I && modeName(mode);
+    return '<span class="mode-tag" style="--c:' + MODE_COLOR[mode.type] + '">' + esc(mode.key) + '</span>' +
+      (name ? '<small class="mode-sub" style="--pc:' + name.css + '" title="' + esc(name.title) + '">' + esc(name.label + ' · ' + name.side) + '</small>' : '');
+  };
   const cells = modes.map((row, i) => '<tr' + blockStart(i) + '><th scope="row" title="' + esc(modeLabel(row)) + '">' + tag(row) + '</th>' +
     modes.map((col, j) => {
       const key = traceKey(row, col), label = traceLabel(row, col), family = traceFamily(row, col);
@@ -16626,7 +16833,8 @@ function renderMatrix() {
   const content = $('matrix-content');
   const previous = content.querySelector('.matrix-scroll');
   const position = previous ? [previous.scrollLeft, previous.scrollTop] : [0, 0];
-  insertHtml(content, '<div class="matrix-actions">' +
+  const expertOpen = content.querySelector('.kan-expert')?.open;
+  const matrix = '<div class="matrix-actions">' +
     actionButton('Standard', 'curve-preset', 'default') + (['cmc', 'lan'].includes(deviceType()) && state.basis === 'mm' ? actionButton('Erweitert', 'curve-preset', 'ext') : '') + actionButton('Übertragung', 'curve-preset', 'through') +
     actionButton('Reflexion', 'curve-preset', 'reflect') +
     (state.basis === 'mm' ? actionButton('Modenkonversion', 'curve-preset', 'convert') : '') +
@@ -16635,8 +16843,45 @@ function renderMatrix() {
     actionButton('Leeren', 'curve-preset', 'clear') + '</div>' + legend + '<div class="matrix-scroll">' +
     '<table class="matrix-table"><thead><tr><th scope="col">↓ / →</th>' +
     modes.map((mode, j) => '<th scope="col"' + blockStart(j) + ' title="' + esc(modeLabel(mode)) + '">' + tag(mode) + '</th>').join('') +
-    '</tr></thead><tbody>' + cells + '</tbody></table></div><p class="matrix-meta">' + selected.length + ' / ' + MAX_TRACES + ' Kurven ausgewählt</p>');
+    '</tr></thead><tbody>' + cells + '</tbody></table></div>';
+  const meta = '<p class="matrix-meta">' + selected.length + ' / ' + MAX_TRACES + ' ' + tx('Kurven ausgewählt', 'curves selected') + '</p>';
+  // Zuordnung übernommen: erst nach Messgröße und Kanal wählen, die Matrix steht darunter als Expertenansicht
+  insertHtml(content, I ? kindPanel(I) + '<details class="kan-expert"><summary>' + tx('Alle Matrixelemente (Expertenansicht)', 'All matrix elements (expert view)') + '</summary>' + matrix + '</details>' + meta : matrix + meta);
+  const expert = content.querySelector('.kan-expert');
+  if (expert && expertOpen) expert.open = true;
   content.querySelector('.matrix-scroll').scrollTo(...position);
+}
+
+
+// Auswahl nach Messgröße, Kanal und Seite (nur mit übernommener Connector-Zuordnung)
+const pick = { kind: 'il', pairs: null, side: 'both' };
+function kindPanel(I) {
+  if (!pick.pairs) { const group = I.profile.pairs.find(x => x.id === I.pairs[0].id)?.group; pick.pairs = new Set(I.pairs.filter(x => I.profile.pairs.find(y => y.id === x.id)?.group === group).map(x => x.id)); }
+  const keys = curveKeys(pick.kind, [...pick.pairs], pick.side);
+  const kindButtons = KINDS.map(([id, de, en]) => actionButton(tx(de, en), 'kan-kind', id, 'kan-btn', '', pressed(pick.kind === id))).join('');
+  const chips = I.pairs.map(x => '<button type="button" class="kan-ch" style="--pc:' + x.css + '" data-action="kan-pair" data-value="' + esc(x.id) + '"' + pressed(pick.pairs.has(x.id)) + ' title="' + esc(x.name) + ' · ' + esc(x.pins) + '"><i></i>' + esc(x.label) + ' <small>' + esc(x.pins) + '</small></button>').join('');
+  const sides = [['both', tx('Beide', 'Both')], ...I.sides.map(s => [String(s), I.sideLabel[s]])];
+  const seg = sides.map(([id, text]) => actionButton(text, 'kan-side', id, 'kan-btn', '', pressed(String(pick.side) === id))).join('');
+  const hint = { il: tx('Von der gewählten Seite zur anderen.', 'From the chosen side to the other.'), mc: tx('Von der gewählten Seite zur anderen.', 'From the chosen side to the other.'),
+    next: tx('Gewählte Kanäle stören, Opfer sind alle anderen Kanäle auf derselben Seite.', 'Chosen channels are the aggressors, all other channels on the same side are the victims.'),
+    fext: tx('Gewählte Kanäle stören, Opfer sind alle anderen Kanäle auf der Gegenseite.', 'Chosen channels are the aggressors, all other channels on the opposite side are the victims.'), rl: '' }[pick.kind];
+  return '<div class="kan-pick"><p class="kan-lbl">' + tx('1 · Was willst du sehen?', '1 · What do you want to see?') + '</p><div class="kan-row">' + kindButtons + '</div>' +
+    '<p class="kan-lbl">' + (['next', 'fext'].includes(pick.kind) ? tx('2 · Störer wählen', '2 · Choose aggressors') : tx('2 · Kanäle', '2 · Channels')) + '</p><div class="kan-row">' + chips +
+    actionButton(tx('Alle', 'All'), 'kan-pairs', 'all', 'quiet-button') + actionButton(tx('Keine', 'None'), 'kan-pairs', 'none', 'quiet-button') + '</div>' +
+    '<p class="kan-lbl">' + tx('3 · Seite', '3 · Side') + '</p><div class="kan-row">' + seg + '</div>' + (hint ? '<p class="kan-hint">' + hint + '</p>' : '') +
+    '<p class="kan-count">' + keys.length + ' ' + tx(keys.length === 1 ? 'Kurve' : 'Kurven', keys.length === 1 ? 'curve' : 'curves') + (keys.length > MAX_TRACES ? ' · ' + tx('die ersten ', 'the first ') + MAX_TRACES + tx(' werden gezeigt', ' are shown') : '') + '</p></div>';
+}
+// Wählt die Kurven der Auswahl; ersetzt die bisherige Kurvenauswahl der Mixed-Mode-Ansicht
+function applyPick() {
+  const I = channels();
+  if (!I) return;
+  state.basis = 'mm';
+  const keys = curveKeys(pick.kind, [...(pick.pairs || [])], pick.side).slice(0, MAX_TRACES);
+  state.sKeys.mm = keys;
+  keys.forEach(key => state.hiddenTraces.delete('s:mm:' + key));
+  rememberCurves();
+  renderMatrix();
+  renderAnalysis();
 }
 
 function pickCurves() {
@@ -16663,6 +16908,10 @@ function selectCurve(key) {
 registerActions({
   matrix: pickCurves,
   'select-curve': selectCurve,
+  'kan-kind': value => { pick.kind = value; if (['next', 'fext'].includes(value) && pick.side === 'both') pick.side = channels()?.sides[0] ?? 'both'; applyPick(); },
+  'kan-pair': value => { const set = pick.pairs || new Set(); if (!set.delete(value)) set.add(value); pick.pairs = set; applyPick(); },
+  'kan-pairs': value => { pick.pairs = value === 'all' ? new Set((channels()?.pairs || []).map(x => x.id)) : new Set(); applyPick(); },
+  'kan-side': value => { pick.side = value === 'both' ? 'both' : Number(value); applyPick(); },
 });
 
 return { renderMatrix };
@@ -20372,22 +20621,38 @@ function cnSwapPair(pairId, otherId = '', only = null) {
   persistSettings(); renderConnector();
 }
 function cnApply(form) {
-  const cn = state.connector, p = cnProfile(), data = new FormData(form);
-  const pairs = p.pairs.map(x => x.id).filter(id => data.get('pair-' + id));
-  if (!pairs.length) { toast('Wähle mindestens ein Paar.'); return; }
+  const p = cnProfile(), data = new FormData(form);
+  cnApplyChoice({ pairs: p.pairs.map(x => x.id).filter(id => data.get('pair-' + id)), others: String(data.get('others') || 'match'), taps: String(data.get('taps') || 'open') });
+}
+function cnApplyChoice({ pairs, others, taps }) {
+  const cn = state.connector, p = cnProfile();
+  if (!pairs.length) { toast('Wähle mindestens ein Paar.'); return false; }
   const v = Connector.validateMapping(p, cn.mapping, state.dataset.n);
-  if (!v.ok) { toast('Die Zuordnung hat Fehler: ' + v.issues.find(i => i.level === 'error').text); return; }
-  const { config, channels } = Connector.toConfig(p, cn.mapping, state.dataset.n, { pairs, others: String(data.get('others') || 'match'), taps: String(data.get('taps') || 'open') });
-  if (!config.pairs.length) { toast('Für die gewählten Paare sind nicht beide Ports zugeordnet.'); return; }
+  if (!v.ok) { toast('Die Zuordnung hat Fehler: ' + v.issues.find(i => i.level === 'error').text); return false; }
+  const { config, channels } = Connector.toConfig(p, cn.mapping, state.dataset.n, { pairs, others, taps });
+  if (!config.pairs.length) { toast('Für die gewählten Paare sind nicht beide Ports zugeordnet.'); return false; }
   state.config = config;
   cn.channels = channels;
   cn.paths = Connector.directedPaths(channels, cnChecks(p, cn.mapping));
-  cn.applied = { pairs, others: String(data.get('others') || 'match'), taps: String(data.get('taps') || 'open') };
+  cn.applied = { pairs, others, taps };
   state.basis = 'mm'; state.sKeys.mm = null; state.pairIn = 1; state.pairOut = Math.min(2, config.pairs.length);
   state.pairDraft = null;
-  toast(plural(config.pairs.length, 'Paar', 'Paare') + ' aus der Zuordnung übernommen · übrige Ports ' + ({ match: 'angepasst abgeschlossen', open: 'offen', active: 'aktiv' }[cn.applied.others]) + '.');
+  toast(plural(config.pairs.length, 'Paar', 'Paare') + ' aus der Zuordnung übernommen · übrige Ports ' + ({ match: 'angepasst abgeschlossen', open: 'offen', active: 'aktiv' }[others]) + '.');
   persistSettings();
   refreshNetwork();
+  return true;
+}
+// One click from the Kanäle tab: pick the only fitting profile, detect the assignment, apply the pairs of the current operating mode.
+function cnAuto() {
+  cnEnsure();
+  const cn = state.connector, p = cnProfile();
+  if (!p) { toast('Kein eindeutiges Profil für ' + state.dataset.n + ' Ports. Wähle es im Tab Connector.'); setTab('connector'); return; }
+  cn.detection = Connector.detect(state.dataset, p);
+  const best = cn.detection.candidates?.[0];
+  if (!best || best.category === 'unresolved') { toast((Connector.CATEGORY[cn.detection.status] || 'Keine eindeutige Zuordnung') + ' · bitte im Tab Connector prüfen.'); setTab('connector'); return; }
+  cn.mapping = structuredClone(best.mapping); cn.candidate = best.id;
+  const conf = p.configurations.find(c => c.id === cn.configuration) || p.configurations.at(-1);
+  cnApplyChoice({ pairs: conf.pairs, others: 'match', taps: 'open' });
 }
 // Curves of one channel or one matrix cell in the S-parameter view (rows: response mode, columns: excitation mode).
 function cnOpenPath(id) {
@@ -20791,6 +21056,7 @@ function renderConnector() {
 }
 
 registerActions({
+  'cn-auto': cnAuto,
   'cn-detect': cnDetect,
   'cn-clear': () => { state.connector.mapping = Connector.emptyMapping(cnProfile(), state.dataset.n); state.connector.candidate = ''; persistSettings(); renderConnector(); },
   'cn-transform': cnTransform,
@@ -21991,6 +22257,151 @@ registerActions({
 });
 
 return { cmcLoss, transformerSchematic, focusAround, cmcView };
+})();
+// ===== src/app/module/kanaele.js =====
+const __modul_module_kanaele = (() => {
+const { channels, curveKeys, traceStyle } = __modul_analyse_kanaele;
+const { rememberCurves } = __modul_analyse_kurven;
+const { $, actionButton, esc, insertHtml, toast } = __modul_basis_dom;
+const { action, registerActions, registerView } = __modul_basis_erweiterung;
+const { hz } = __modul_basis_format;
+const { tx } = __modul_basis_sprache;
+const { MAX_TRACES, state } = __modul_basis_zustand;
+const setTab = (...args) => __modul_oberflaeche_rahmen.setTab(...args);
+// module/kanaele – Tab „Kanäle“: Steckverbinder-Messung auf einen Blick. Automatisch einrichten, Kanaltabelle (Durchgang, Rückfluss,
+// Wandlung) und Übersprech-Matrix (NEXT/FEXT) mit lesbaren Namen und den Farben der Pinansicht. Die Zuordnung selbst bleibt im Tab Connector.
+
+const ui = { xt: 'next', side: 0 };
+const span = text => '<span data-no-i18n>' + esc(text) + '</span>';
+const dot = css => '<i class="kan-dot" style="--pc:' + css + '"></i>';
+
+// Messwert |S| in dB: Antwort ← Anregung (Mixed-Mode-Schlüssel wie „D5“, „C5“) bei Frequenzindex fi
+function level(fi, response, stimulus) {
+  const net = state.network, modes = state.layout.mmModes, s = net?.mm?.[fi];
+  const i = modes.findIndex(m => m.key === response), j = modes.findIndex(m => m.key === stimulus);
+  if (!s || i < 0 || j < 0) return NaN;
+  const k = 2 * (i * modes.length + j);
+  return 20 * Math.log10(Math.max(Math.hypot(s[k], s[k + 1]), 1e-12));
+}
+const fmt = v => Number.isFinite(v) ? v.toFixed(1) : '–';
+const heat = v => !Number.isFinite(v) ? '' : v >= -40 ? ' is-hot' : v >= -50 ? ' is-warm' : '';
+
+function openCurves(keys) {
+  state.basis = 'mm';
+  state.sKeys.mm = keys.slice(0, MAX_TRACES);
+  state.sKeys.mm.forEach(key => state.hiddenTraces.delete('s:mm:' + key));
+  state.sFormat = 'db';
+  rememberCurves();
+  if (keys.length > MAX_TRACES) toast(tx('Die ersten ' + MAX_TRACES + ' Kurven wurden gewählt.', 'The first ' + MAX_TRACES + ' curves were chosen.'));
+  setTab('s');
+}
+
+// Gibt es genau ein Durchgangs-Profil für die Portzahl der Datei?
+function matchingProfiles() {
+  return [...Connector.PROFILES, ...Connector.customProfiles()].filter(p => p.measurement.kind === 'thru' && Connector.portCount(p) === state.dataset.n);
+}
+
+function setupCard() {
+  const found = matchingProfiles();
+  if (found.length !== 1) {
+    return '<section class="config-card"><div class="config-head"><h2>' + tx('Kanäle', 'Channels') + '</h2><p>' + tx('Für diese Datei (' + state.dataset.n + ' Ports) gibt es kein eindeutiges Steckverbinder-Profil. Im Tab Connector lässt sich ein Profil oder eine Port-Map wählen.',
+      'There is no single built-in connector profile for this file (' + state.dataset.n + ' ports). A profile or port map can be chosen in the Connector tab.') + '</p></div><div class="config-content">' +
+      actionButton(tx('Zum Tab Connector', 'Go to the Connector tab'), 'kan-connector', '', 'button') + '</div></section>';
+  }
+  const p = found[0];
+  return '<section class="config-card"><div class="config-head"><h2>' + tx('Steckverbinder einrichten', 'Set up the connector') + '</h2><p>' + tx('Die Datei hat ', 'This file has ') + state.dataset.n +
+    tx(' Ports und passt zu ', ' ports and fits ', ) + span(Connector.text(p, 'name', tx('de', 'en'))) + '. ' +
+    tx('Die Zuordnung wird aus den Portnamen und den Messdaten erkannt, danach stehen Kanäle, Übersprechen und lesbare Kurvennamen bereit.',
+      'The assignment is detected from the port names and the data; then channels, crosstalk and readable curve names are available.') + '</p></div><div class="config-content">' +
+    actionButton(tx('Automatisch einrichten', 'Set up automatically'), 'kan-auto', '', 'button primary') + actionButton(tx('Zuordnung selbst prüfen', 'Check the assignment myself'), 'kan-connector', '', 'button') + '</div></section>';
+}
+
+function overview(I, fi) {
+  const fs = state.dataset.freq, cn = state.connector;
+  const [s1, s2] = I.sides, label = s => I.sideLabel[s];
+  const rows = I.pairs.map(x => {
+    const a = x.sides[s1], b = x.sides[s2], cells = [
+      [level(fi, 'D' + b, 'D' + a), curveKeys('il', [x.id], 'both')],
+      [level(fi, 'D' + a, 'D' + a), curveKeys('rl', [x.id], s1)],
+      [level(fi, 'D' + b, 'D' + b), curveKeys('rl', [x.id], s2)],
+      [level(fi, 'C' + b, 'D' + a), curveKeys('mc', [x.id], 'both')]
+    ];
+    return '<tr><th scope="row">' + dot(x.css) + span(x.label) + ' <small class="kan-pins">' + span(x.pins) + '</small></th>' +
+      cells.map(([v, keys]) => '<td><button type="button" class="kan-val" data-action="kan-open" data-value="' + esc(keys.join(',')) + '" title="' + esc(tx('Kurve anzeigen', 'Show curve')) + '">' + fmt(v) + ' dB</button></td>').join('') +
+      '<td>' + actionButton(tx('Alle vier', 'All four'), 'kan-open', [...curveKeys('il', [x.id]), ...curveKeys('rl', [x.id]), ...curveKeys('mc', [x.id])].join(','), 'quiet-button') + '</td></tr>';
+  }).join('');
+  const status = cn.detection?.candidates?.find(c => c.id === cn.candidate);
+  return '<section class="config-card"><div class="config-head"><h2>' + tx('Kanäle im Überblick', 'Channels at a glance') + '</h2><p>' + span(Connector.text(I.profile, 'family', tx('de', 'en'))) + ' · ' +
+    tx(state.dataset.n + ' Ports = ' + I.profile.contacts.length + ' Kontakte × 2 Seiten', state.dataset.n + ' ports = ' + I.profile.contacts.length + ' contacts × 2 sides') + ' · ' +
+    hz(fs[0]) + ' – ' + hz(fs.at(-1)) + ' · ' + fs.length + ' ' + tx('Punkte', 'points') + (status ? ' · ' + tx('Zuordnung: ', 'assignment: ') + span(Connector.CATEGORY[status.category]) : '') +
+    ' <button type="button" class="quiet-button" data-action="kan-connector">' + tx('Zuordnung prüfen', 'Check assignment') + '</button></p></div><div class="config-content">' +
+    '<div class="kan-freq"><label for="kan-freq">' + tx('Frequenz', 'Frequency') + '</label><input type="range" id="kan-freq" min="0" max="' + (fs.length - 1) + '" value="' + fi + '" aria-label="' + tx('Frequenz der Tabellen', 'Frequency of the tables') + '"><output>' + hz(fs[fi]) + '</output>' +
+    '<small>' + tx('Gleicher Marker wie im Tab S-Parameter (M1).', 'Same marker as in the S-parameter tab (M1).') + '</small></div>' +
+    '<div class="table-scroll"><table class="kan-table"><thead><tr><th scope="col">' + tx('Kanal', 'Channel') + '</th><th scope="col">' + tx('Einfügedämpfung', 'Insertion loss') + '<small>' + span(label(s1) + ' → ' + label(s2)) + '</small></th>' +
+    '<th scope="col">' + tx('Rückfluss', 'Return loss') + '<small>' + span(label(s1)) + '</small></th><th scope="col">' + tx('Rückfluss', 'Return loss') + '<small>' + span(label(s2)) + '</small></th>' +
+    '<th scope="col">' + tx('Diff → Gleichtakt', 'Diff → common mode') + '<small>' + span(label(s1) + ' → ' + label(s2)) + '</small></th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<p class="kan-note">' + tx('Klick auf einen Wert zeigt die Kurve im Tab S-Parameter, mit dem Namen und der Farbe des Kanals.', 'Click a value to show its curve in the S-parameter tab, named and coloured by channel.') + '</p></div></section>';
+}
+
+function crosstalk(I, fi) {
+  const near = ui.xt === 'next', side = I.sides.includes(ui.side) ? ui.side : I.sides[0], other = side === I.sides[0] ? I.sides[1] : I.sides[0];
+  let worst = null;
+  const rows = I.pairs.map(a => '<tr><th scope="row">' + dot(a.css) + span(a.label) + '</th>' + I.pairs.map(v => {
+    if (v.id === a.id) return '<td class="kan-self">–</td>';
+    const from = a.sides[side], to = v.sides[near ? side : other], val = level(fi, 'D' + to, 'D' + from);
+    if (Number.isFinite(val) && (!worst || val > worst.val)) worst = { val, a, v };
+    const keys = curveKeys(near ? 'next' : 'fext', [a.id], side).filter(key => key === 'D' + to + ':D' + from);
+    return '<td><button type="button" class="kan-cell' + heat(val) + '" data-action="kan-open" data-value="' + esc(keys.join(',')) + '" title="' +
+      esc((near ? 'NEXT ' : 'FEXT ') + a.label + ' → ' + v.label + ' · ' + fmt(val) + ' dB') + '">' + (Number.isFinite(val) ? Math.round(val) : '–') + '</button></td>';
+  }).join('') + '</tr>').join('');
+  const seg = (items, action, current) => items.map(([id, text]) => actionButton(text, action, String(id), 'kan-btn', '', ' aria-pressed="' + (String(id) === String(current)) + '"')).join('');
+  const style = worst && traceStyle(state.layout.mmModes.find(m => m.key === 'D' + worst.v.sides[near ? side : other]), state.layout.mmModes.find(m => m.key === 'D' + worst.a.sides[side]));
+  return '<section class="config-card"><div class="config-head"><h2>' + tx('Übersprechen zwischen den Kanälen', 'Crosstalk between the channels') + '</h2><p>' +
+    tx('Zeile = Störer (sendet), Spalte = Opfer (empfängt). Werte in dB bei ', 'Row = aggressor (drives), column = victim (receives). Values in dB at ') + hz(state.dataset.freq[fi]) + '.</p></div><div class="config-content">' +
+    '<div class="kan-bar"><div class="kan-seg">' + seg([['next', 'NEXT'], ['fext', 'FEXT']], 'kan-xt', ui.xt) + '</div><span class="kan-sub">' + tx('Seite', 'Side') + '</span><div class="kan-seg">' +
+    seg(I.sides.map(s => [s, I.sideLabel[s]]), 'kan-xt-side', side) + '</div></div>' +
+    '<div class="table-scroll"><table class="kan-matrix"><thead><tr><th></th>' + I.pairs.map(v => '<th scope="col">' + dot(v.css) + span(v.label) + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    (worst ? '<p class="kan-note">' + tx('Stärkste Kopplung: ', 'Strongest coupling: ') + '<strong>' + span(style ? style.name : '') + '</strong> · ' + fmt(worst.val) + ' dB. ' +
+      tx('Farbstufen sind nur Orientierung (rot ab −40 dB, gelb ab −50 dB), keine Grenzwerte.', 'Colour steps are only a guide (red from −40 dB, yellow from −50 dB), not limits.') + '</p>' : '') +
+    '<div class="kan-bar">' + actionButton(tx('Weitere Kurven wählen', 'Choose more curves'), 'kan-more', '', 'button') + '</div></div></section>';
+}
+
+function renderKanaele() {
+  const box = $('kanaele-panel');
+  if (!box || state.tab !== 'kanaele') return;
+  const cn = state.connector, I = channels();
+  if (!I) {
+    const pending = cn?.channels?.length && (state.busy || !state.network);
+    insertHtml(box, pending ? '<section class="config-card"><div class="config-head"><h2>' + tx('Kanäle', 'Channels') + '</h2><p class="busy-note">' + tx('Wird berechnet …', 'Calculating …') + '</p></div></section>' : setupCard());
+    return;
+  }
+  if (!state.network || state.busy) { insertHtml(box, '<section class="config-card"><div class="config-head"><h2>' + tx('Kanäle', 'Channels') + '</h2><p class="busy-note">' + tx('Wird berechnet …', 'Calculating …') + '</p></div></section>'); return; }
+  const fs = state.dataset.freq, fi = Number.isInteger(state.markers[0]) && state.markers[0] < fs.length ? state.markers[0] : Math.floor(fs.length / 2);
+  insertHtml(box, overview(I, fi) + crosstalk(I, fi));
+}
+
+registerActions({
+  'kan-auto': () => { action('cn-auto')?.(); renderKanaele(); },
+  'kan-connector': () => setTab('connector'),
+  'kan-open': value => { const keys = String(value).split(',').filter(Boolean); if (keys.length) openCurves(keys); },
+  'kan-xt': value => { ui.xt = value; renderKanaele(); },
+  'kan-xt-side': value => { ui.side = Number(value); renderKanaele(); },
+  'kan-more': () => { setTab('s'); action('matrix')?.(); },
+});
+document.addEventListener('input', event => {
+  if (event.target.id !== 'kan-freq') return;
+  state.markers[0] = Number(event.target.value);
+  state.activeMarker = 0;
+  renderKanaele();
+  $('kan-freq')?.focus({ preventScroll: true });
+});
+
+registerView({ id: 'kanaele', title: 'Kanäle', short: 'Kan', after: 's', group: 'analyse', panel: 'kanaele-panel', render: renderKanaele,
+  hint: 'Steckverbinder: Kanäle, Einfügedämpfung, Rückfluss, NEXT und FEXT auf einen Blick',
+  context: () => tx('Steckverbinder · Kanäle, Durchgang, Übersprechen', 'Connector · channels, transmission, crosstalk'),
+  iconPath: 'M4 7h16M4 12h16M4 17h16M8 4v6M16 9v6M11 14v6' });
+
+return { renderKanaele };
 })();
 // ===== src/app/module/ports/lasten.js =====
 const __modul_module_ports_lasten = (() => {

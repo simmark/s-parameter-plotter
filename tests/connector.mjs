@@ -55,6 +55,14 @@ for (const [label, order, named, expectId, expectCat] of cases) {
   check('Vertauschte Plus/Minus-Namen (TX1): nie „eindeutig“, Widerspruch wird benannt', named.category !== 'certain' && !!named.conflict && r.status !== 'certain', named.category);
 }
 {
+  // HFSS-style names "P02_A02_TX1p_PCB … P26_A02_TX1p_MATE": leading zeros in the contact and the side as last word
+  const order = shuffled(48, 5), names = order.map((node, i) => 'P' + String(i + 1).padStart(2, '0') + '_' + USB_IDS[node % 24].replace(/^([AB])(\d)$/, '$10$2') + '_X_' + (node < 24 ? 'PCB' : 'MATE'));
+  const r = Connector.detect(parse(touchstone(circuit, freq, order, names), 'x.s48p'), usb), named = r.candidates.find(c => c.id === 'names');
+  check('Portnamen mit führender Null (A02) und Seite am Ende (PCB/MATE): alle 48 Ports erkannt', !!named && named.name.includes('48 von 48'), named?.name);
+  const expected = truthUsb(order).map(id => order[0] < 24 ? id : id.replace(/@([12])$/, (_, x) => '@' + (3 - Number(x))));
+  check('… ergibt die richtige Zuordnung, Seite 1 = zuerst genannte Seite', !!named && same(named.mapping.ports, expected));
+}
+{
   // a conductor that does not pass (open contact): its thru path is missing → mapping not certain
   const broken = connectorCircuit(USB_POSITIONS); broken.branches[5].r = 1e7;
   const r = Connector.detect(parse(touchstone(broken, freq, [...Array(48).keys()]), 'x.s48p'), usb);

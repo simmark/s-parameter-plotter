@@ -5,6 +5,7 @@ window.I18N = (() => {
   try { lang = localStorage.getItem('spa-lang') || ((navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en'); } catch { /* default */ }
   const EXACT = new Map(Object.entries({
     "Microstrip 100 Ω diff": "Microstrip 100 Ω diff",
+    "Steckverbinder: Kanäle, Einfügedämpfung, Rückfluss, NEXT und FEXT auf einen Blick": "Connector: channels, insertion loss, return loss, NEXT and FEXT at a glance",
     "TDR-Beispiel: Microstrip 50 Ω mit Steckerübergängen": "TDR example: microstrip 50 Ω with connector transitions",
     "TDR-Beispiel: differentielle Microstrip 100 Ω mit Steckerübergängen": "TDR example: differential microstrip 100 Ω with connector transitions",
     "Achse": "Axis",

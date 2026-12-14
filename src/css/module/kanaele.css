@@ -1,0 +1,47 @@
+/* Kanäle: Kanalnamen, Kanalfarben, Auswahl nach Messgröße, Tab „Kanäle“ */
+.trace-code { display: block; font: 500 10px var(--mono); color: var(--muted); margin-top: 1px; }
+.trace-row:has(.trace-code) { align-items: start; row-gap: 1px; }
+.trace-name:has(.trace-code) { grid-column: 3 / -1; min-width: 0; white-space: normal; overflow: visible; text-overflow: clip; font: 650 11.5px var(--ui); line-height: 1.3; overflow-wrap: break-word; word-break: normal; hyphens: auto; }
+.trace-row:has(.trace-code) .trace-value { grid-column: 3 / -1; grid-row: 2; }
+.trace-row:has(.trace-code) .trace-dot { margin-top: 5px; }
+.mode-sub { display: block; font: 500 9.5px var(--ui); color: var(--ink); white-space: nowrap; margin-top: 2px; }
+.mode-sub::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--pc); margin-right: 3px; }
+.kan-pick { display: grid; gap: 4px; margin-bottom: 10px; }
+.kan-lbl { margin: 8px 0 2px; font-size: 11.5px; color: var(--muted); }
+.kan-row, .kan-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.kan-bar { margin: 6px 0 8px; }
+.kan-sub { font-size: 12px; color: var(--muted); margin-left: 6px; }
+.kan-seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.kan-btn { border: 1px solid var(--line-dark); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 5px 11px; font: 600 12px var(--ui); cursor: pointer; }
+.kan-btn:hover { border-color: var(--accent); }
+.kan-btn[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.kan-ch { display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--line); background: var(--tint); color: var(--ink); border-radius: 8px; padding: 5px 10px 5px 8px; font: 600 12px var(--ui); cursor: pointer; }
+.kan-ch i, .kan-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--pc); flex: none; }
+.kan-dot { margin-right: 7px; vertical-align: -1px; }
+.kan-ch small, .kan-pins { font: 500 10.5px var(--mono); color: var(--muted); }
+.kan-ch[aria-pressed="true"] { border-color: var(--pc); background: color-mix(in srgb, var(--pc) 16%, var(--surface)); }
+.kan-hint, .kan-note { margin: 4px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.kan-count { margin: 6px 0 0; font: 650 12px var(--ui); }
+.kan-expert { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.kan-expert > summary { cursor: pointer; font-size: 12px; color: var(--muted); padding: 4px 0 8px; }
+.kan-freq { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; }
+.kan-freq input[type="range"] { flex: 1 1 200px; min-width: 140px; }
+.kan-freq output { font: 650 12px var(--mono); min-width: 70px; }
+.kan-freq small { color: var(--muted); flex-basis: 100%; }
+.kan-table, .kan-matrix { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.kan-table th, .kan-table td, .kan-matrix th, .kan-matrix td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+.kan-table th:first-child, .kan-matrix th:first-child { text-align: left; white-space: nowrap; }
+.kan-table thead th, .kan-matrix thead th { font-size: 11.5px; font-weight: 650; color: var(--muted); vertical-align: bottom; }
+.kan-table thead small { display: block; font: 500 10px var(--ui); }
+.kan-val { border: 0; background: transparent; font: 600 12px var(--mono); color: var(--ink); cursor: pointer; padding: 3px 6px; border-radius: 5px; }
+.kan-val:hover { background: var(--accent-soft); }
+.kan-matrix th, .kan-matrix td { text-align: center; padding: 2px; }
+.kan-matrix tbody th { text-align: left; padding-right: 10px; }
+.kan-cell { width: 100%; min-width: 46px; height: 38px; border: 0; border-radius: 6px; background: var(--tint); color: var(--muted); font: 650 12px var(--mono); cursor: pointer; }
+.kan-cell.is-warm { background: #fbe9c6; color: #7a4d06; }
+.kan-cell.is-hot { background: #f6cfcf; color: #8d1f1f; }
+.kan-cell:hover, .kan-cell:focus-visible { outline: 2px solid var(--ink); }
+.kan-self { background: var(--canvas); color: var(--muted); border-radius: 6px; }
+html[data-theme="dark"] .kan-cell.is-warm { background: #4a3a15; color: #f1cf8b; }
+html[data-theme="dark"] .kan-cell.is-hot { background: #5a2424; color: #f2b3b3; }
+@media (max-width: 640px) { .kan-table th, .kan-table td { padding: 5px 4px; } .kan-cell { min-width: 36px; } }

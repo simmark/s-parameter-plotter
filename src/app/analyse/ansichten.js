@@ -1,6 +1,7 @@
 // analyse/ansichten – Ansichten S-Parameter, Smith-Chart und Impedanz.
 import { cache, createComplex, extractS, rawTrace, withUnits } from './daten.js';
 import { S_FORMATS, Z_EVALUATIONS, Z_FORMATS } from './formate.js';
+import { traceStyle } from './kanaele.js';
 import { getView, modeLabel, modeOptions, traceLabel } from './kurven.js';
 import { chooseMode } from './steuerung.js';
 import { actionButton, esc, help, selectField } from '../basis/dom.js';
@@ -21,9 +22,12 @@ function sView() {
     const family = traceFamily(r, c);
     const ramp = MODE_PALETTE[family];
     const color = ramp ? ramp[(used[family] = (used[family] ?? -1) + 1) % ramp.length] : COLORS[i];
-    const trace = rawTrace('s:' + state.basis + ':' + key, traceLabel(r, c), color, data, state.sFormat);
+    // übernommene Connector-Zuordnung: Kanalname, Kanalfarbe und Linienart je Messgröße statt Sdd21
+    const named = state.basis === 'mm' ? traceStyle(r, c) : null;
+    const trace = rawTrace('s:' + state.basis + ':' + key, named ? named.name : traceLabel(r, c), named ? named.color : color, data, state.sFormat);
     trace.family = family;
-    trace.dash = row === col ? REFLECTION_DASH : null;
+    trace.dash = named ? named.dash : row === col ? REFLECTION_DASH : null;
+    if (named) { trace.kind = named.kind; trace.code = traceLabel(r, c); }
     return trace;
   });
   return {
