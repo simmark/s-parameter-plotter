@@ -40,3 +40,6 @@
 .template-list .icon-button { width: 26px; height: 26px; min-height: 26px; }
 .profile-badge { background: #ecf3ec; color: #2f6b3a; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
+
+/* Verglichene Dateien tragen die Farbe ihres „+“-Knopfs auch am Zeilenrand (gleiche Farbe im Zeitbereich) */
+.session-row[style*="--fc"] .session-open { border-left: 4px solid var(--fc); }

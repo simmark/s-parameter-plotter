@@ -83,7 +83,9 @@ try {
   // ---------- time domain (phase 5) ----------
   await open('line.s2p');
   await page.click('#tab-time'); await page.waitForSelector('#td-form');
-  report.equal('Zeitbereich: Standardkurve ist eine Übertragung (S21)', [await page.inputValue('#td-form select[name=row]'), await page.inputValue('#td-form select[name=col]')], ['P2', 'P1']);
+  report.equal('Zeitbereich: eine neue Datei beginnt mit TDR von P1 → P1', [await page.inputValue('#td-form select[name=row]'), await page.inputValue('#td-form select[name=col]'), await page.inputValue('#td-form select[name=mode]')], ['P1', 'P1', 'tdr']);
+  await page.click('[data-action="td-preset"][data-value="step"]'); await page.waitForTimeout(300);
+  report.equal('Zeitbereich: Voreinstellung Sprungantwort nimmt eine Übertragung (S21)', [await page.inputValue('#td-form select[name=row]'), await page.inputValue('#td-form select[name=col]')], ['P2', 'P1']);
   const facts = await page.textContent('#time-panel .cn-facts');
   report.check('Laufzeit (50 %) 400,0 ps, Endwert 0,8000', /400\.0 ps/.test(facts) && /0\.8000/.test(facts), facts.replace(/\s+/g, ' ').slice(0, 160));
   report.check('Hinweise: logarithmische Abtastung, wenige Punkte, geführte Entfaltung', ['Logarithmische Abtastung', 'Nur 41 Frequenzpunkte', 'Laufzeit-Kontinuität'].every(x => facts !== null) && await page.locator('#time-panel .cn-issues li').count() === 3);
@@ -138,6 +140,7 @@ try {
   await german('Dreileitergruppen', '#config-panel');
   await page.click('#tab-s'); await ready(); await german('Legende 0/α/β', '#trace-panel'); await german('Statuszeile', '#page-context');
   await open('line.s2p'); await page.click('#tab-time'); await page.waitForSelector('#td-form');
+  await page.click('[data-action="td-preset"][data-value="step"]'); await page.waitForSelector('#eye-form');   // the eye needs a transmission; a fresh file starts with TDR
   await german('Zeitbereich', '#time-panel');
   await page.fill('#eye-form input[name=rate]', '2'); await page.click('#eye-form button[type=submit]'); await page.waitForSelector('.eye-img');
   await german('Augendiagramm', '#time-panel');
@@ -153,6 +156,7 @@ try {
   await page.evaluate(() => document.querySelector('.session-open[data-key="line.s2p"]').click());
   await page.waitForFunction(() => document.getElementById('session-files').dataset.current === 'line.s2p'); await ready(); await page.waitForTimeout(300);
   await page.evaluate(() => document.getElementById('tab-time').click()); await page.waitForSelector('#td-form');
+  await page.evaluate(() => document.querySelector('[data-action="td-preset"][data-value="step"]').click()); await page.waitForSelector('#eye-form');
   await page.evaluate(() => { document.querySelector('#eye-form input[name=rate]').value = '2'; document.querySelector('#eye-form').requestSubmit(); }); await page.waitForSelector('.eye-img');
   report.check('Handy (390 px): Zeitbereich mit Auge läuft nicht seitlich über', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1));
   report.equal('Keine JavaScript-Fehler (Handy)', errors, []);

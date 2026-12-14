@@ -25,10 +25,17 @@
 .xy-chart .xy-hline { stroke-width: 1.2; }
 .xy-chart .xy-cross { stroke: var(--sl-faint, #7a8780); stroke-width: 1; stroke-dasharray: 2 3; }
 .xy-chart .xy-box { fill: color-mix(in srgb, var(--sl-accent, #bb5031) 10%, transparent); stroke: var(--sl-accent, #bb5031); stroke-dasharray: 4 3; }
-.xy-chart .xy-marker line { stroke: var(--sl-text, #24302e); stroke-width: 1.2; stroke-dasharray: 5 3; }
+.xy-chart .xy-marker .xy-mline { stroke: var(--mk); stroke-width: 1; }
+.xy-chart .xy-marker.is-active .xy-mline { stroke-width: 1.4; }
 .xy-chart .xy-marker .xy-hit { stroke: transparent; stroke-width: 12; stroke-dasharray: none; cursor: ew-resize; }
-.xy-chart .xy-marker rect { fill: var(--sl-text, #24302e); cursor: ew-resize; }
-.xy-chart .xy-marker text { fill: var(--sl-panel, #fff); font-size: 10px; font-weight: 700; pointer-events: none; }
+.xy-chart .xy-marker .xy-tag { fill: var(--mk); cursor: ew-resize; }
+.xy-chart .xy-marker .xy-halo { fill: var(--mk); opacity: .25; pointer-events: none; }
+.xy-chart .xy-marker .xy-tagtext { fill: #fff; font-size: 10px; font-weight: 700; pointer-events: none; }
+.xy-chart.is-over-marker { cursor: ew-resize; }
+.xy-chart .xy-dot { stroke: #fff; stroke-width: 1; pointer-events: none; }
+.xy-chart .xy-val { pointer-events: none; }
+.xy-chart .xy-val rect { fill: rgba(255, 255, 255, .92); stroke-width: 1; }
+.xy-chart .xy-val text { font-size: 10.5px; font-weight: 600; }
 .xy-readout { position: absolute; z-index: 2; pointer-events: none; display: grid; gap: 2px; padding: 6px 8px; border-radius: 6px; font: 11.5px var(--mono, monospace);
   background: var(--sl-panel, #fff); border: 1px solid var(--sl-line, #d6dacf); box-shadow: var(--sl-shadow, 0 4px 12px rgba(0,0,0,.12)); white-space: nowrap; }
 .xy-readout i { display: inline-block; width: 12px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--c); }
@@ -54,3 +61,35 @@
 .td-beta input { width: 80px; }
 .td-segments td.is-short { color: var(--sl-faint, #7a8780); }
 .td-segments td.is-short b { font-weight: 600; text-decoration: underline dotted; }
+
+/* Voreinstellungen, Dateien, Marker (Stand 14.12.2026) */
+.td-presets, .td-files { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; }
+.td-presets .chip-button, .td-files .chip-button { border: 1px solid var(--line, #e3dfd4); background: var(--sl-panel, #fff); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.td-presets .chip-button:hover:not(:disabled) { border-color: var(--sl-accent, #bb5031); }
+.td-presets .chip-button[aria-pressed="true"] { border-color: var(--sl-accent, #bb5031); color: var(--sl-accent-text, #a3432a); font-weight: 700; }
+.td-presets .chip-button:disabled { opacity: .5; cursor: default; }
+.td-adv { margin: 8px 0 4px; border: 1px solid var(--line, #e3dfd4); border-radius: 8px; padding: 0 10px; }
+.td-adv > summary { cursor: pointer; padding: 7px 0; font-size: 13px; color: var(--muted, #6b6a64); list-style-position: inside; }
+.td-adv[open] > summary { margin-bottom: 4px; }
+.td-adv[open] { padding-bottom: 8px; }
+.td-apply { align-items: center; margin-top: 8px; }
+.td-file-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--c); border-radius: 999px; padding: 2px 4px 2px 3px; font-size: 12.5px; background: var(--sl-panel, #fff); }
+.td-file-chip b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 999px; background: var(--c); color: #fff; font-size: 11px; }
+.td-file-chip:not(:has(button)) { padding-right: 10px; }
+.td-file-chip button { border: 0; background: transparent; cursor: pointer; font: inherit; font-size: 15px; line-height: 1; color: var(--muted, #6b6a64); padding: 0 6px; border-radius: 999px; }
+.td-file-chip button:hover { color: var(--c); }
+.td-file-chip.is-failed { opacity: .7; }
+.td-letter { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 999px; background: var(--c); color: #fff; font-size: 10.5px; }
+.td-dot.is-dashed { background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 8px); }
+.td-curve-x { font-size: 16px; line-height: 1; }
+.td-marker-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 4px; }
+.td-mk { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line, #e3dfd4); border-left: 3px solid var(--mk); border-radius: 6px; padding: 2px 4px 2px 2px; background: var(--sl-panel, #fff); }
+.td-mk.is-active { border-color: var(--mk); box-shadow: 0 0 0 2px color-mix(in srgb, var(--mk) 22%, transparent); }
+.td-mk-name { border: 0; border-radius: 4px; background: var(--mk); color: #fff; font: 700 11px var(--mono, monospace); padding: 3px 7px; cursor: pointer; }
+.td-mk input { width: 84px; height: 28px; }
+.td-mk-unit { font-size: 12px; color: var(--muted, #6b6a64); }
+.td-mk-x { border: 0; background: transparent; cursor: pointer; font-size: 16px; line-height: 1; color: var(--muted, #6b6a64); padding: 0 4px; }
+.td-mk-x:hover { color: var(--mk); }
+.td-marker-bar .peak-buttons { display: inline-flex; gap: 6px; }
+.td-marker-table .is-active-col { font-weight: 700; }
+.td-marker-table .mk-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--mk); margin-right: 6px; }

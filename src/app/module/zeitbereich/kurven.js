@@ -5,7 +5,7 @@
 import { traceLabel } from '../../analyse/kurven.js';
 import { action } from '../../basis/erweiterung.js';
 import { state } from '../../basis/zustand.js';
-import { compareCache, session } from '../../dateien/sitzung.js';
+import { FILE_COLORS, FILE_DASH, compareCache, session, sessionItem } from '../../dateien/sitzung.js';
 
 const SPEC = /^(?:f:([^|]{1,240})\|)?(mm|se)\|(\w+):(\w+)$/;
 const parseSpec = spec => { const m = SPEC.exec(String(spec)); return m ? { file: m[1] ? decodeURIComponent(m[1]) : null, basis: m[2], rk: m[3], ck: m[4] } : null; };
@@ -66,4 +66,23 @@ function otherFiles() {
   return session.items.filter(i => i.id !== session.current).slice(0, 200).map(i => ({ name: i.name, id: i.id, ready: !!compareCache.get(i.id)?.ctx, failed: compareCache.get(i.id) && !compareCache.get(i.id).ctx }));
 }
 
-export { parseSpec, fileSpec, tdCurve, oppositeOf, otherFiles, shortName };
+// Files that the file list compares with the open one (⟨A⟩): the same letters and colours as the buttons in the list ("+" → B, C, …).
+// The Zeitbereich shows the same curve of each of them, so list and chart always agree.
+function compareFiles() {
+  return state.compare.ids.filter(id => id !== session.current).map((id, k) => {
+    const item = sessionItem(id), cached = compareCache.get(id);
+    return item ? { id, name: item.name, letter: 'BCDEFGH'[k] || '?', color: FILE_COLORS[k % FILE_COLORS.length], dash: FILE_DASH[k % FILE_DASH.length], failed: !!cached && !cached.ctx, ready: !!cached?.ctx } : null;
+  }).filter(Boolean);
+}
+// Colour of ⟨A⟩ (the open file): that of its button in the list; without a compared file the plain ink colour of the theme.
+function colorA() {
+  try {
+    const button = document.querySelector('.session-row.is-current .session-compare[aria-pressed="true"]');
+    const own = button && getComputedStyle(button).backgroundColor;
+    if (own && own !== 'rgba(0, 0, 0, 0)') return own;
+    const dark = document.documentElement.dataset.theme === 'dark';
+    return getComputedStyle(document.documentElement).getPropertyValue(dark ? '--select' : '--ink').trim() || '#2b2a27';
+  } catch { return '#2b2a27'; }
+}
+
+export { parseSpec, fileSpec, tdCurve, oppositeOf, otherFiles, shortName, compareFiles, colorA };

@@ -38,6 +38,8 @@ export async function launch(profile, { mobile = false, lang = 'de-DE' } = {}) {
     ...(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
       userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36' } : { viewport: { width: 1360, height: 900 } })
   });
+  // Zeitbereich: the block „Weitere Einstellungen“ remembers whether it was open (localStorage); the tests use it open.
+  await context.addInitScript(() => { try { localStorage.setItem('spa-td-adv', '1'); } catch { /* no storage */ } });
   const page = context.pages()[0] ?? await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(String(error)));
