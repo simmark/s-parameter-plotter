@@ -498,7 +498,7 @@ const Connector = (() => {
     }
     return { paths, unmatched: [...Array(n).keys()].filter(i => !used.has(i)), best };
   }
-  const tokens = name => String(name || '').toUpperCase().replace(/[−–]/g, '-').split(/[^A-Z0-9+\-]+/).filter(Boolean);
+  const tokens = name => String(name || '').toUpperCase().replace(/[−–]/g, '-').split(/[^A-Z0-9+\-]+/).filter(Boolean).map(tok => tok.replace(/^([AB])0+(\d+)$/, '$1$2'));
   // Port names from the file ("Port[k] = …") checked against contact ids and signal names. Returns per port the matching node or null.
   function fromNames(p, dataset) {
     const out = Array.from({ length: dataset.n }, () => null), names = dataset.portNames || [];
@@ -506,6 +506,11 @@ const Connector = (() => {
     const first = names.map(name => String(name || '').split('|')[0].trim().toUpperCase());
     const fieldSides = names.every(name => String(name || '').includes('|')) ? [...new Set(first)] : [];
     const sideOf = fieldSides.length === 2 && fieldSides.every(v => v && first.filter(x => x === v).length === dataset.n / 2) ? v => fieldSides.indexOf(v) + 1 : null;
+    // "P02_A02_TX1p_PCB … P26_A02_TX1p_MATE": a last word with exactly two letter-only values, each on half of the ports, names the sides
+    // in order of first appearance (HFSS exports often end names with the side, e.g. PCB and MATE).
+    const last = names.map(name => tokens(name).at(-1) || '');
+    const endSides = [...new Set(last)];
+    const sideOfEnd = !sideOf && names.length === dataset.n && endSides.length === 2 && endSides.every(v => /^[A-Z]{2,}$/.test(v) && last.filter(x => x === v).length === dataset.n / 2) ? port => endSides.indexOf(last[port]) + 1 : null;
     const byId = new Map(p.contacts.map(c => [c.id.toUpperCase(), c.id]));
     const byName = new Map();
     for (const c of p.contacts) for (const label of [c.normative, c.label]) {
@@ -522,6 +527,7 @@ const Connector = (() => {
       const joined = String(name || '').toUpperCase();
       const m = joined.match(/(?:SIDE|SEITE|S)\s*([12])\b|_([12])$|\b(NEAR|FAR|IN|OUT|L|R|LEFT|RIGHT|LINKS|RECHTS)\b/);
       if (sideOf) side = sideOf(first[port]);
+      else if (sideOfEnd) side = sideOfEnd(port);
       else if (m) side = m[1] ? Number(m[1]) : m[2] ? Number(m[2]) : ['NEAR', 'IN', 'L', 'LEFT', 'LINKS'].includes(m[3]) ? 1 : 2;
       if (contact && (p.measurement.kind !== 'thru' || side)) out[port] = nodeId(contact, p.measurement.kind === 'thru' ? side : null);
     });
@@ -804,6 +810,10 @@ const Connector = (() => {
       if (namesOnly && c.score.thru < 0.9) {
         c.category = 'likely';
         c.conflict = 'Ohne messbaren Durchgang (offen oder nicht verbunden), Zuordnung nur aus den Portnamen: ' + c.score.unconfirmed.join(', ') + '.';
+      } else if (c.id === 'names' && named === n && c.valid && c.score.contradict === 0 && c.score.thru > 0.999 && (c.score.names ?? 0) > 0.999 && (c.score.sides ?? 1) >= 0.8 && (c.score.sides ?? 1) <= 0.9) {
+        // Complete port names agree with every measured thru path; only the near-end/far-end heuristic is weak (often power and ground contacts).
+        c.category = 'likely';
+        c.conflict = 'Die Seiten stimmen nur zu ' + Math.round((c.score.sides ?? 0) * 100) + ' % mit der gemessenen Nahkopplung überein (häufig bei Masse- und Versorgungskontakten); die Zuordnung beruht auf den Portnamen.';
       } else if (!c.valid || c.score.thru < 0.9) c.category = 'unresolved';
       else if (c.score.names !== null && c.score.names > 0.999 && named === n && structural && c.score.thru > 0.999 && (c.score.adjacency ?? 0) >= bestAdj - 0.02 && (c.score.sides ?? 1) >= bestSides - 0.02 && !(c.objectiveGap > 0.003)) c.category = 'certain';
       else if (c.id === 'names' && structural) { c.category = 'likely'; c.conflict = 'Die Portnamen widersprechen teilweise der gemessenen Nachbarkopplung; eine andere Belegung passt besser zu den Daten.'; }
