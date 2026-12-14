@@ -1,20 +1,21 @@
 // © 2026 Simon Mark. Alle Rechte vorbehalten. Proprietäre Software – Kopieren, Verändern und Weitergeben nur mit schriftlicher Zustimmung (LICENSE.txt).
 // module/zeitbereich – Tab „Zeitbereich“: Sprungantwort, TDR und Augendiagramm.
 import { currentModes, traceLabel } from '../../analyse/kurven.js';
-import { mountXY, valueAt } from '../../analyse/xydiagramm.js';
+import { MARKER_COLORS, mountXY, valueAt } from '../../analyse/xydiagramm.js';
 import { $, esc, insertHtml, toast } from '../../basis/dom.js';
-import { hooks, registerActions, registerFileState, registerForms, registerView, slot } from '../../basis/erweiterung.js';
+import { action, hooks, registerActions, registerFileState, registerForms, registerView, slot } from '../../basis/erweiterung.js';
 import { hz } from '../../basis/format.js';
 import { computeCall, computeWorker } from '../../basis/rechnen.js';
 import { lang, tx } from '../../basis/sprache.js';
 import { state } from '../../basis/zustand.js';
 import { persistSettings } from '../../dateien/einstellungen.js';
+import { FILE_DASH, session } from '../../dateien/sitzung.js';
 import { saveBlob } from '../../oberflaeche/export.js';
 import { findSegments, segmentTable } from './abschnitte.js';
-import { fileSpec, oppositeOf, otherFiles, parseSpec, tdCurve } from './kurven.js';
+import { colorA, compareFiles, fileSpec, oppositeOf, otherFiles, parseSpec, shortName, tdCurve } from './kurven.js';
 
 // ---------- Time domain (phase 5) and eye diagram (phase 6) ----------
-const tdBlank = () => ({ row: '', col: '', mode: 'step', window: 'hann', rise: 0, tmax: 0, rate: 1e9, amp: 0.5, order: 7, eye: null, eyeKey: '', extra: [], m1: 0, m2: 0, axis: 'time', eps: 0, zNom: 0, zTol: 10, tr: {}, view: null, seg: true, mirrorT: 0, beta: 6, pro: {} });
+const tdBlank = () => ({ row: '', col: '', mode: 'step', window: 'hann', rise: 0, tmax: 0, rate: 1e9, amp: 0.5, order: 7, eye: null, eyeKey: '', extra: [], m1: 0, m2: 0, m3: 0, m4: 0, am: 0, axis: 'time', eps: 0, zNom: 0, zTol: 10, tr: {}, view: null, seg: true, mirrorT: 0, beta: 6, pro: {} });
 const tdModes = () => currentModes();
 function tdSource() {
   const t = state.time, modes = tdModes(), net = state.network;
@@ -32,7 +33,11 @@ function tdSource() {
 // ---------- Curves, overlays, markers, length axis; slot 'time-eps' under the form: where εeff comes from (Pro: line model) ----------
 // Curves come from module/zeitbereich/kurven.js: the open file ('mm|D1:D1') or other files of the session ('f:<name>|mm|D1:D1').
 // Per curve (key 'main' or its spec): dt = shift [s], mirror = seen from the other end (t → T − t), hidden.
-const OVERLAY_COLORS = ['#2c6fb6', '#2e7d4f', '#8a4fb5', '#b8621b', '#1d8a8a', '#a33b62'];
+// Colours: ⟨A⟩ (open file) and every compared file (list button "+": B, C, …) keep the colour of their button in the file list;
+// further curves of the open file are drawn in its colour, dashed like in the S tab. Markers M1–M4: m1 … m4 (seconds, 0 = off).
+const MK = ['m1', 'm2', 'm3', 'm4'];
+let lastEnd = 1e-9, advOpen = false;
+try { advOpen = localStorage.getItem('spa-td-adv') === '1'; } catch { advOpen = false; }
 const C0 = 299792458;
 const isReflection = src => !!src?.row && src.row.key === src.col.key;
 const responseCache = new Map();
@@ -134,12 +139,56 @@ function resolutionFacts(c, q, t, refl) {
     (Number.isFinite(range) ? '<dt>' + esc(tx('Messbereich', 'Range')) + '</dt><dd data-no-i18n data-td="range">' + esc(tx('ohne Aliasing 1/Δf = ', 'alias-free 1/Δf = ') + tdTime(range) + mm(range, 1) +
       tx(' (Transmission) · Reflexion bis ', ' (transmission) · reflection up to ') + tdTime(range) + mm(range, 2) + tx(' Entfernung', ' distance')) + '</dd>' : '');
 }
+// ---------- Presets: one click sets curve, display and window (a fresh file starts with TDR of the first reflection, e.g. P1 → P1) ----------
+const reflectionKey = basis => {
+  const L = state.network?.layout ?? state.layout, modes = basis === 'mm' ? L?.mmModes : L?.seModes;
+  return (basis === 'mm' ? modes?.find(m => m.type === 'D') : modes?.find(m => tdCurve(basis + '|' + m.key + ':' + m.key)?.values) || modes?.[0])?.key || '';
+};
+const transmissionKey = () => {
+  const keys = (state.sKeys[state.basis] || []).map(k => k.split(':')), modes = tdModes(), has = k => modes.some(m => m.key === k);
+  return keys.find(([r, c]) => r !== c && has(r) && has(c)) || (modes.length > 1 ? [modes[1].key, modes[0].key] : null);
+};
+const lookReset = t => Object.assign(t, { window: 'hann', beta: 6, rise: 0, tmax: 0, view: null, seg: true, mirrorT: 0, zNom: 0, extra: [], tr: {}, cache: null, eye: null });
+const PRESETS = [
+  { id: 'tdr', de: 'TDR-Analyse', en: 'TDR analysis', tip: ['Reflexion der ersten Mode (z. B. P1 → P1) als Impedanz über der Zeit, Hann-Fenster, automatische Achsen', 'Reflection of the first mode (e.g. P1 → P1) as impedance over time, Hann window, automatic axes'],
+    on: t => t.mode === 'tdr' && t.row === t.col, run: t => { const k = reflectionKey(state.basis); if (k) { lookReset(t); Object.assign(t, { row: k, col: k, mode: 'tdr' }); } } },
+  { id: 'tdr-both', de: 'TDR beide Seiten', en: 'TDR both ends', tip: ['TDR der ersten Mode und die Gegenseite gespiegelt darübergelegt', 'TDR of the first mode with the other end mirrored on top'],
+    on: t => t.mode === 'tdr' && (t.extra || []).some(s => t.tr?.[s]?.mirror), run: t => {
+      const k = reflectionKey(state.basis); if (!k) return;
+      lookReset(t); Object.assign(t, { row: k, col: k, mode: 'tdr' });
+      const opposite = oppositeOf(state.basis + '|' + k + ':' + k);
+      if (opposite) { t.extra = [opposite.spec]; t.tr = { [opposite.spec]: { dt: 0, hidden: false, mirror: true } }; }
+    } },
+  { id: 'tdr-diff', de: 'TDR differentiell', en: 'TDR differential', tip: ['Differentielles TDR (Sdd11, Mixed Mode) der ersten Paarmode', 'Differential TDR (Sdd11, mixed mode) of the first pair mode'], needs: () => !!state.layout?.hasMixed,
+    on: t => t.mode === 'tdr' && state.basis === 'mm' && t.row === t.col, run: t => { const k = reflectionKey('mm'); if (k) { lookReset(t); Object.assign(t, { row: k, col: k, mode: 'tdr' }); if (state.basis !== 'mm') action('basis')?.('mm'); } } },
+  { id: 'step', de: 'Sprungantwort', en: 'Step response', tip: ['Sprungantwort der ersten Übertragung (z. B. S21)', 'Step response of the first transmission (e.g. S21)'],
+    on: t => t.mode === 'step' && t.row !== t.col, run: t => { const k = transmissionKey(); if (k) { lookReset(t); Object.assign(t, { row: k[0], col: k[1], mode: 'step' }); } } },
+  { id: 'impulse', de: 'Impulsantwort', en: 'Impulse response', tip: ['Impulsantwort der ersten Übertragung', 'Impulse response of the first transmission'],
+    on: t => t.mode === 'impulse', run: t => { const k = transmissionKey(); if (k) { lookReset(t); Object.assign(t, { row: k[0], col: k[1], mode: 'impulse' }); } } },
+];
+function applyPreset(id) {
+  const t = (state.time ??= tdBlank()), p = PRESETS.find(x => x.id === id);
+  if (!p || (p.needs && !p.needs())) return;
+  p.run(t);
+  persistSettings(); renderTime();
+}
+
 function renderTime() {
   const box = $('time-panel');
   if (!box || state.tab !== 'time') return;
   state.time ??= tdBlank();
-  const t = state.time, modes = tdModes();
+  const t = state.time;
   if (!state.network) { box.innerHTML = '<p class="inline-notice">Das Netzwerk wird berechnet …</p>'; return; }
+  // fresh file (no curve chosen yet): TDR of the first reflection, e.g. P1 → P1
+  if (!t.row && !t.col && state.layout) PRESETS[0].run(t);
+  // overlays of other files are now the compared files of the file list ("+" there): move older settings over
+  const legacy = (t.extra || []).filter(spec => parseSpec(spec)?.file);
+  if (legacy.length) {
+    t.extra = t.extra.filter(spec => !parseSpec(spec)?.file);
+    for (const spec of legacy) { const item = session.items.find(i => i.name === parseSpec(spec).file); if (item && item.id !== session.current && !state.compare.ids.includes(item.id)) action('session-compare')?.(item.id); }
+    persistSettings();
+  }
+  const modes = tdModes();
   let c, failure = '';
   try { c = tdCompute(); } catch (error) { failure = error.message; }
   if (!c && !failure) { box.innerHTML = ''; return; }
@@ -149,23 +198,26 @@ function renderTime() {
   const opt = (list, value) => list.map(([v, l]) => '<option value="' + esc(v) + '"' + (String(v) === String(value) ? ' selected' : '') + '>' + esc(l) + '</option>').join('');
   const modeOpts = modes.map(m => [m.key, m.key]);
   const q = c.sampling || TD.sampling(state.dataset.freq), notes = c.failed ? [] : tdQuality(c);
-  let html = '<section class="config-card"><div class="config-head"><h2>Zeitbereich</h2><p>Aus den Frequenzdaten: Interpolation auf ein gleichmäßiges Raster, Gleichanteil aus dem tiefsten Punkt extrapoliert, Fenster, inverse FFT. Die Quelle ist ein idealer Sprung, auf Wunsch mit Gauß-Flanke. Kurven der aktuellen Portbasis (' + (state.basis === 'mm' ? 'Mixed Mode' : 'Single Ended') + ').</p></div><div class="config-content"><form id="td-form"><div class="preset-row">' +
+  const presetRow = '<div class="td-presets" role="group" aria-label="' + esc(tx('Voreinstellungen', 'Presets')) + '"><span class="segment-label">' + esc(tx('Voreinstellung', 'Preset')) + '</span>' +
+    PRESETS.map(p => { const off = p.needs && !p.needs(); return '<button type="button" class="chip-button" data-action="td-preset" data-value="' + p.id + '" aria-pressed="' + String(!off && p.on(t)) + '"' + (off ? ' disabled' : '') +
+      ' title="' + esc(tx(...p.tip) + (off ? tx(' (erst Paare anlegen)', ' (define pairs first)') : '')) + '" data-no-i18n>' + esc(tx(p.de, p.en)) + '</button>'; }).join('') + '</div>';
+  let html = '<section class="config-card"><div class="config-head"><h2>Zeitbereich</h2><p>Aus den Frequenzdaten: Interpolation auf ein gleichmäßiges Raster, Gleichanteil aus dem tiefsten Punkt extrapoliert, Fenster, inverse FFT. Die Quelle ist ein idealer Sprung, auf Wunsch mit Gauß-Flanke. Kurven der aktuellen Portbasis (' + (state.basis === 'mm' ? 'Mixed Mode' : 'Single Ended') + ').</p></div><div class="config-content">' + presetRow + '<form id="td-form"><div class="preset-row">' +
     '<label class="control"><span>Antwort (Zeile)</span><select name="row" data-no-i18n>' + opt(modeOpts, t.row) + '</select></label>' +
     '<label class="control"><span>Anregung (Spalte)</span><select name="col" data-no-i18n>' + opt(modeOpts, t.col) + '</select></label>' +
     '<label class="control"><span>Darstellung</span><select name="mode">' + opt([['step', 'Sprungantwort'], ['impulse', 'Impulsantwort'], ...(refl ? [['tdr', 'TDR · Impedanz']] : []), ...hooks('time-modes').flatMap(fn => fn(refl) || [])], t.mode) + '</select></label>' +
     '<label class="control"><span>Fenster</span><select name="window">' + opt([['hann', 'Hann'], ['kaiser', 'Kaiser (β)'], ['rect', 'Rechteck (ohne)'], ...hooks('time-windows').flatMap(fn => fn() || [])], t.window) + '</select></label>' +
     (t.window === 'kaiser' ? '<label class="control narrow td-beta" title="' + esc(tx('Kaiser-β: 0 = kein Fenster (steilste Flanke, ≈ 8 % Überschwingen), 6 = normal, 13 = maximal (kein Überschwingen, flachste Flanke)', 'Kaiser β: 0 = no window (steepest edge, ≈ 8 % overshoot), 6 = normal, 13 = maximum (no overshoot, slowest edge)')) + '"><span>Kaiser β</span><input class="field-input mono" name="beta" type="number" min="0" max="13" step="any" value="' + (Number.isFinite(t.beta) ? t.beta : 6) + '"></label>' : '') +
+    '</div><details class="td-adv" id="td-adv"' + (advOpen ? ' open' : '') + '><summary>' + esc(tx('Weitere Einstellungen (Flanke, Zeitbereich, Länge, Toleranz …)', 'More settings (edge, time range, length, tolerance …)')) + '</summary><div class="preset-row">' +
     '<label class="control narrow"><span>Flanke 10–90 % [ps]</span><input class="field-input mono" name="rise" inputmode="decimal" value="' + (t.rise ? +(t.rise * 1e12).toPrecision(6) : '') + '" placeholder="keine"></label>' +
     '<label class="control narrow"><span>Zeit bis [ns]</span><input class="field-input mono" name="tmax" inputmode="decimal" value="' + (t.tmax ? +(t.tmax * 1e9).toPrecision(6) : '') + '" placeholder="auto"></label>' +
     '<label class="control narrow"><span>Achse</span><select name="axis">' + opt([['time', 'Zeit'], ['length', 'Länge (εeff / VF)']], t.axis) + '</select></label>' +
     '<label class="control narrow"><span>εeff</span><input class="field-input mono" name="eps" inputmode="decimal" value="' + (t.eps || '') + '" placeholder="z. B. 3,2"></label>' +
     '<label class="control narrow" title="' + esc(tx('Verkürzungsfaktor VF = v/c = 1/√εeff, aus dem Kabeldatenblatt (z. B. 0,66 für PE, 0,83 für Schaum-PE). Setzt εeff und schaltet die Längenachse ein.', 'Velocity factor VF = v/c = 1/√εeff, from the cable datasheet (e.g. 0.66 for PE, 0.83 for foam PE). Sets εeff and switches on the length axis.')) + '"><span>' + esc(tx('Verkürzungsfaktor', 'Velocity factor')) + '</span><input class="field-input mono" name="vf" inputmode="decimal" value="' + (t.eps ? +(1 / Math.sqrt(t.eps)).toPrecision(4) : '') + '" placeholder="' + esc(tx('z. B. 0,66', 'e.g. 0.66')) + '"></label>' +
-    '<label class="control narrow"><span>Marker 1 [ns]</span><input class="field-input mono" name="m1" inputmode="decimal" value="' + (t.m1 ? +(t.m1 * 1e9).toPrecision(6) : '') + '" placeholder="aus"></label>' +
-    '<label class="control narrow"><span>Marker 2 [ns]</span><input class="field-input mono" name="m2" inputmode="decimal" value="' + (t.m2 ? +(t.m2 * 1e9).toPrecision(6) : '') + '" placeholder="aus"></label>' +
     (t.mode === 'tdr' ? '<label class="control narrow"><span>Toleranz Z [Ω]</span><input class="field-input mono" name="zNom" inputmode="decimal" value="' + (t.zNom || '') + '" placeholder="aus"></label>' +
       '<label class="control narrow"><span>± [%]</span><input class="field-input mono" name="zTol" inputmode="decimal" value="' + (t.zTol || '') + '"></label>' : '') +
     hooks('time-controls').map(fn => fn(t, { refl, opt }) || '').join('') +
-    '<button class="button primary" type="submit">Anwenden</button></div></form>' + slot('time-eps') +
+    '</div></details><div class="preset-row td-apply">' +
+    '<button class="button primary" type="submit">Anwenden</button><span class="note">' + esc(tx('Auswahlfelder wirken sofort, Zahlenfelder mit „Anwenden“.', 'Selections apply at once, number fields with “Apply”.')) + '</span></div></form>' + slot('time-eps') +
     (c.failed ? '<p class="inline-notice">' + esc(failure) + '</p></div></section>' : '<dl class="cn-facts"><dt>Kurve</dt><dd data-no-i18n>' + esc(c.src.label) + '</dd><dt>Abtastung</dt><dd data-no-i18n>' + esc(tx({ linear: 'linear', log: 'logarithmisch', other: 'ungleichmäßig' }[q.kind], { linear: 'linear', log: 'logarithmic', other: 'non-uniform' }[q.kind]) + ' · ' + q.points + tx(' Punkte · ', ' points · ') + hz(q.fmin) + ' … ' + hz(q.fmax)) + '</dd>' +
     '<dt>Zeitschritt</dt><dd data-no-i18n>' + esc(tdTime(c.resp.dt) + tx(' (Auflösung ≈ 1/(2·fmax) = ', ' (resolution ≈ 1/(2·fmax) = ') + tdTime(1 / (2 * q.fmax)) + ')') + '</dd><dt>Zeitfenster</dt><dd data-no-i18n>' + esc(tdTime(c.resp.span) + tx(' (periodisch, 1/Δf)', ' (periodic, 1/Δf)')) + '</dd>' +
     resolutionFacts(c, q, t, refl) +
@@ -173,7 +225,7 @@ function renderTime() {
       (!refl && Number.isFinite(c.edge.t50) ? tx(' · Länge aus der Laufzeit ≈ ', ' · length from the delay ≈ ') + (C0 * c.edge.t50 / Math.sqrt(t.eps) * 1e3).toFixed(1) + ' mm' : '')) + '</dd>' : '') +
     (refl ? '' : '<dt>Laufzeit (50 %)</dt><dd data-no-i18n>' + esc((Number.isFinite(c.edge.t50) ? tdTime(c.edge.t50) : '–') + tx(' · Anstieg 10–90 % ', ' · rise 10–90 % ') + (Number.isFinite(c.edge.rise) ? tdTime(c.edge.rise) : '–') + tx(' · Endwert ', ' · final value ') + c.edge.final.toFixed(4)) + '</dd>') + '</dl>' +
     (notes.length ? '<ul class="cn-issues">' + notes.map(x => '<li class="is-warn">' + esc(x) + '</li>').join('') + '</ul>' : '') + '</div></section>');
-  if (c.failed) { insertHtml(box, html); return; }
+  if (c.failed) { insertHtml(box, html); wireForm(); return; }
   // chart: main curve plus overlays (other curves and other files), per-curve shift and mirror, length axis, markers, sections
   const r = c.resp, half = r.step.length >> 1;
   let end = t.tmax || 0;
@@ -182,15 +234,18 @@ function renderTime() {
   const lengthAxis = t.axis === 'length' && t.eps >= 1;
   const begin = Math.max(r.t0, -0.15 * end);
   const pending = [], skipped = [];
-  const curves = [{ key: 'main', src: { ...c.src, spec: mainSpec() }, resp: r, color: '#c4622d' }];
-  (t.extra || []).forEach((spec, k) => {
+  const files = compareFiles(), colA = colorA(), withTag = files.length > 0;
+  const curves = [{ key: 'main', src: { ...c.src, spec: mainSpec() }, resp: r, color: colA, letter: withTag ? 'A' : '' }];
+  const wanted = [...files.map(f => ({ spec: fileSpec(f.name, state.basis, t.row + ':' + t.col), color: f.color, letter: f.letter, file: f })), ...(t.extra || []).map((spec, k) => ({ spec, color: colA, dash: FILE_DASH[k % FILE_DASH.length], letter: withTag ? 'A' : '' }))];
+  for (const w of wanted) {
+    const spec = w.spec;
     let o;
-    try { o = tdOverlay(spec); } catch (error) { skipped.push(overlayLabel(spec) + ': ' + error.message); return; }
-    if (!o) return;
-    if (o.pending) { pending.push(o.label || spec); return; }
-    if (o.error) { skipped.push((o.label || spec) + ': ' + tx(o.error === 'mode' ? 'diese Mode fehlt in der Datei' : o.error === 'missing' ? 'Datei nicht mehr in der Sitzung' : 'Datei lässt sich nicht rechnen', o.error === 'mode' ? 'this mode is missing in the file' : o.error === 'missing' ? 'file no longer in the session' : 'file cannot be computed')); return; }
-    curves.push({ key: spec, ...o, color: OVERLAY_COLORS[k % OVERLAY_COLORS.length] });
-  });
+    try { o = tdOverlay(spec); } catch (error) { skipped.push(overlayLabel(spec) + ': ' + error.message); continue; }
+    if (!o) continue;
+    if (o.pending) { pending.push(o.label || spec); continue; }
+    if (o.error) { skipped.push((o.label || spec) + ': ' + tx(o.error === 'mode' ? 'diese Mode fehlt in der Datei' : o.error === 'missing' ? 'Datei nicht mehr in der Sitzung' : 'Datei lässt sich nicht rechnen', o.error === 'mode' ? 'this mode is missing in the file' : o.error === 'missing' ? 'file no longer in the session' : 'file cannot be computed')); continue; }
+    curves.push({ key: spec, ...o, color: w.color, dash: w.dash, letter: w.letter, file: w.file });
+  }
   const factor = src => (isReflection(src) ? 2 : 1) * Math.sqrt(t.eps || 1);
   const lenScale = lengthAxis ? (C0 * end / Math.sqrt(t.eps) > 2 ? 1 : 1e3) : 1, unitX = lengthAxis ? (lenScale === 1 ? 'm' : 'mm') : unitT;
   const toX = (time, src) => lengthAxis ? C0 * time / factor(src) * lenScale : time * scaleT;
@@ -215,7 +270,7 @@ function renderTime() {
     if (tr.mirror) { xs.reverse(); ys.reverse(); ts.reverse(); zs.reverse(); }
     const kind = { step: tx('Sprung ', 'Step '), impulse: tx('Impuls ', 'Impulse '), tdr: 'TDR ', bandpass: tx('Bandpass ', 'Band pass ') }[t.mode] || '';
     const extra = (tr.mirror ? tx(' · gespiegelt', ' · mirrored') : '') + (tr.dt ? ' · ' + (tr.dt > 0 ? '+' : '') + tdTime(tr.dt) : '');
-    series.push({ name: kind + cv.src.label + (cv.src.ref && t.mode === 'tdr' ? ' · Z₀ ' + cv.src.ref + ' Ω' : '') + extra, color: cv.color, x: xs, y: ys, hidden: tr.hidden, cv, ts, zs, key: cv.key, mirrorAt });
+    series.push({ name: kind + cv.src.label + (cv.src.ref && t.mode === 'tdr' ? ' · Z₀ ' + cv.src.ref + ' Ω' : '') + extra + (cv.letter ? ' ⟨' + cv.letter + '⟩' : ''), color: cv.color, dash: cv.dash, x: xs, y: ys, hidden: tr.hidden, cv, ts, zs, key: cv.key, mirrorAt });
   }
   const yLabel = t.mode === 'tdr' ? 'Ω' : t.mode === 'impulse' ? '1/' + unitT : t.mode === 'bandpass' ? '|h| (lin)' : 'V/V';
   // tolerance band (TDR only): nominal ± x %, intervals of the main curve outside the band (from t = 0 on)
@@ -241,37 +296,50 @@ function renderTime() {
   const winRes = c.grid && t.mode !== 'bandpass' ? tdResolution(c.grid, t) : null, resolution = winRes ? winRes.rise1090 : Math.max(t.rise || 0, 1 / (2 * q.fmax));
   const segs = t.mode === 'tdr' && t.seg !== false && main && !main.hidden ? findSegments(main.ts, main.zs, winRes ? resolution / 2 : resolution, { from: 0, to: end }) : [];
   const bands = segs.map((s, i) => ({ x0: toX(s.t0, main.cv.src), x1: toX(s.t1, main.cv.src), label: +s.mean.toPrecision(3) + ' Ω', color: i % 2 ? '#2c6fb6' : '#2e7d4f' }));
-  // markers (times of the main curve's axis) and their value table, read from the drawn curves
-  const markers = [t.m1, t.m2].map((m, i) => ({ name: 'M' + (i + 1), time: m, on: !!m }));
+  // markers M1–M4 (times of the main curve's axis): bar below the chart (name, time, remove), value table read from the drawn curves
+  lastEnd = end;
+  const markers = MK.map((k, i) => ({ name: 'M' + (i + 1), time: t[k], on: !!t[k], i, color: MARKER_COLORS[i] }));
   const fmtV = v => Number.isFinite(v) ? +v.toPrecision(5) + (t.mode === 'tdr' ? ' Ω' : '') : '–';
   const lengthText = (time, src) => t.eps >= 1 ? ' · ' + (C0 * Math.abs(time) / factor(src) * 1e3).toFixed(2) + ' mm' : '';
   const on = markers.filter(m => m.on), visible = series.filter(s => !s.hidden);
+  const am = on.some(m => m.i === t.am) ? t.am : on.at(-1)?.i ?? 0, ref = on[0], activeM = on.find(m => m.i === am), showDelta = !!(ref && activeM && activeM.i !== ref.i);
+  const markerBar = '<div class="td-marker-bar" role="group" aria-label="' + esc(tx('Marker', 'Markers')) + '">' +
+    on.map(m => '<span class="td-mk' + (m.i === am ? ' is-active' : '') + '" style="--mk:' + m.color + '"><button type="button" class="td-mk-name" data-action="td-mk-active" data-value="' + m.i + '" aria-pressed="' + String(m.i === am) + '" aria-label="' + esc(tx('Marker ' + (m.i + 1) + ' wählen', 'Select marker ' + (m.i + 1))) + '">' + m.name + '</button>' +
+      '<input class="field-input mono" data-td-mk="' + m.i + '" inputmode="decimal" value="' + +(m.time * 1e9).toPrecision(6) + '" aria-label="' + esc(tx('Zeit ' + m.name + ' in ns', 'Time ' + m.name + ' in ns')) + '" title="' + esc(tx('Zeit in ns (Enter übernimmt); leer entfernt den Marker', 'Time in ns (Enter applies); empty removes the marker')) + '" autocomplete="off"><span class="td-mk-unit">ns</span>' +
+      '<button type="button" class="td-mk-x" data-action="td-mk-remove" data-value="' + m.i + '" title="' + esc(tx('Marker ' + (m.i + 1) + ' entfernen', 'Remove marker ' + (m.i + 1))) + '" aria-label="' + esc(tx('Marker ' + (m.i + 1) + ' entfernen', 'Remove marker ' + (m.i + 1))) + '">×</button></span>').join('') +
+    (on.length < MK.length ? '<button type="button" class="button add-marker" data-action="td-mk-add" title="' + esc(tx('Weiteren Marker setzen (bis M4) · oder ins Diagramm klicken', 'Add another marker (up to M4) · or click into the chart')) + '">+ Marker</button>' : '') +
+    '<span class="peak-buttons" role="group" aria-label="' + esc(tx('Markersuche', 'Marker search')) + '"><button type="button" class="button" data-action="td-mk-peak" data-value="min" title="' + esc(tx('Aktiven Marker auf das Minimum der ersten sichtbaren Kurve setzen', 'Put the active marker on the minimum of the first visible curve')) + '">Min</button>' +
+    '<button type="button" class="button" data-action="td-mk-peak" data-value="max" title="' + esc(tx('Aktiven Marker auf das Maximum der ersten sichtbaren Kurve setzen', 'Put the active marker on the maximum of the first visible curve')) + '">Max</button>' +
+    (on.length ? '<button type="button" class="button" data-action="td-mk-clear">' + esc(tx('Alle löschen', 'Clear all')) + '</button>' : '') + '</span></div>' +
+    (on.length ? '' : '<p class="marker-notice note">' + esc(tx('Kein Marker gesetzt. Ins Diagramm klicken oder „+ Marker“. Marker an der Fahne oder an der Linie ziehen; Pfeiltasten verschieben den aktiven Marker.', 'No marker set. Click into the chart or “+ Marker”. Drag a marker by its flag or line; arrow keys move the active marker.')) + '</p>');
   const markerTable = on.length && visible.length ? '<div class="table-scroll"><table class="td-marker-table"><thead><tr><th>' + esc(tx('Kurve', 'Curve')) + '</th>' +
-    on.map(m => '<th>' + esc(m.name + ' · ' + tdTime(m.time)) + '</th>').join('') + (on.length === 2 ? '<th>Δ M2 − M1</th>' : '') + '</tr></thead><tbody>' +
-    visible.map(s => { const v = on.map(m => valueAt(s, toX(m.time, c.src))); return '<tr><td><i class="td-dot" style="--c:' + s.color + '"></i>' + esc(s.cv.src.label) + '</td>' + v.map(x => '<td class="num">' + esc(fmtV(x)) + '</td>').join('') + (v.length === 2 ? '<td class="num">' + esc(fmtV(v[1] - v[0])) + '</td>' : '') + '</tr>'; }).join('') +
-    '</tbody></table></div>' + (on.length === 2 ? '<p class="note" data-no-i18n>' + esc('Δt = ' + tdTime(t.m2 - t.m1) + lengthText(t.m2 - t.m1, c.src) + (t.eps >= 1 ? ' (εeff = ' + t.eps + (isReflection(c.src) ? tx(', Hin- und Rückweg)', ', round trip)') : ')') : '')) + '</p>' : '') : '';
+    on.map(m => '<th' + (m.i === am ? ' class="is-active-col"' : '') + '><span class="mk-dot" style="--mk:' + m.color + '"></span>' + esc(m.name + ' · ' + tdTime(m.time) + (t.eps >= 1 ? lengthText(m.time, c.src) : '')) + '</th>').join('') + (showDelta ? '<th>' + esc('Δ ' + activeM.name + ' − ' + ref.name) + '</th>' : '') + '</tr></thead><tbody>' +
+    visible.map(s => { const v = on.map(m => valueAt(s, toX(m.time, c.src))), d = showDelta ? v[on.indexOf(activeM)] - v[0] : NaN;
+      return '<tr><td><i class="td-dot" style="--c:' + s.color + '"></i>' + esc(s.cv.src.label) + (s.cv.letter ? ' ⟨' + s.cv.letter + '⟩' : '') + '</td>' + v.map((x, k) => '<td class="num' + (on[k].i === am ? ' is-active-col' : '') + '">' + esc(fmtV(x)) + '</td>').join('') + (showDelta ? '<td class="num">' + esc(fmtV(d)) + '</td>' : '') + '</tr>'; }).join('') +
+    '</tbody></table></div>' + (showDelta ? '<p class="note" data-no-i18n>' + esc('Δt = ' + tdTime(activeM.time - ref.time) + lengthText(activeM.time - ref.time, c.src) + (t.eps >= 1 ? ' (εeff = ' + t.eps + (isReflection(c.src) ? tx(', Hin- und Rückweg)', ', round trip)') : ')') : '')) + '</p>' : '') : '';
   // curve list: show/hide, shift, mirror, remove
   const curveRows = series.concat(curves.filter(cv => !series.some(s => s.key === cv.key)).map(cv => ({ key: cv.key, cv, color: cv.color, skippedRow: true }))).map(s => {
-    const tr = trOf(s.key);
-    return '<tr data-td-curve="' + esc(s.key) + '"><td><label class="check"><input type="checkbox" data-td-tr="hidden" ' + (tr.hidden ? '' : 'checked') + ' aria-label="' + esc(tx('anzeigen', 'show')) + '"><i class="td-dot" style="--c:' + s.color + '"></i></label></td>' +
-      '<td data-no-i18n>' + esc(s.cv.src.label) + (s.cv.src.file ? ' <small class="td-file">' + esc(tx('andere Datei', 'other file')) + '</small>' : '') + '</td>' +
+    const tr = trOf(s.key), cv = s.cv, close = cv.file ? '<button type="button" class="icon-button td-curve-x" data-action="session-compare" data-value="' + esc(cv.file.id) + '" title="' + esc(tx('Aus dem Vergleich nehmen (wie „+“ in der Dateiliste)', 'Remove from the comparison (like “+” in the file list)')) + '" aria-label="' + esc(tx('entfernen', 'remove')) + '">×</button>'
+      : s.key !== 'main' ? '<button type="button" class="icon-button td-curve-x" data-action="td-overlay-remove" data-value="' + esc(s.key) + '" title="' + esc(tx('entfernen', 'remove')) + '" aria-label="' + esc(tx('entfernen', 'remove')) + '">×</button>' : '';
+    return '<tr data-td-curve="' + esc(s.key) + '"><td><label class="check"><input type="checkbox" data-td-tr="hidden" ' + (tr.hidden ? '' : 'checked') + ' aria-label="' + esc(tx('anzeigen', 'show')) + '"><i class="td-dot' + (cv.dash ? ' is-dashed' : '') + '" style="--c:' + s.color + '"></i></label></td>' +
+      '<td data-no-i18n>' + (cv.letter ? '<b class="td-letter" style="--c:' + s.color + '">' + cv.letter + '</b> ' : '') + esc(cv.src.label) + (cv.src.file ? ' <small class="td-file">' + esc(tx('andere Datei', 'other file')) + '</small>' : '') + '</td>' +
       '<td><input class="field-input mono td-dt" data-td-tr="dt" inputmode="decimal" value="' + (tr.dt ? +(tr.dt * 1e12).toPrecision(6) : '') + '" placeholder="0" aria-label="' + esc(tx('Verschiebung in ps', 'Shift in ps')) + '"></td>' +
-      '<td>' + (isReflection(s.cv.src) ? '<label class="check"><input type="checkbox" data-td-tr="mirror" ' + (tr.mirror ? 'checked' : '') + '> ' + esc(tx('von der anderen Seite', 'from the other end')) + '</label>' + (tr.mirror && s.mirrorAt ? ' <small data-no-i18n>' + esc('T = ' + tdTime(s.mirrorAt)) + '</small>' : '') : '') + '</td>' +
-      '</tr>';
+      '<td>' + (isReflection(cv.src) ? '<label class="check"><input type="checkbox" data-td-tr="mirror" ' + (tr.mirror ? 'checked' : '') + '> ' + esc(tx('von der anderen Seite', 'from the other end')) + '</label>' + (tr.mirror && s.mirrorAt ? ' <small data-no-i18n>' + esc('T = ' + tdTime(s.mirrorAt)) + '</small>' : '') : '') + '</td>' +
+      '<td>' + close + '</td></tr>';
   }).join('');
-  const curveTable = '<div class="table-scroll"><table class="td-table td-curves"><thead><tr><th></th><th>' + esc(tx('Kurve', 'Curve')) + '</th><th>' + esc(tx('Verschiebung [ps]', 'Shift [ps]')) + '</th><th>' + esc(tx('Spiegeln', 'Mirror')) + '</th></tr></thead><tbody>' + curveRows + '</tbody></table></div>';
-  // overlay pickers: another curve of this file, the same curve from another file
+  const curveTable = '<div class="table-scroll"><table class="td-table td-curves"><thead><tr><th></th><th>' + esc(tx('Kurve', 'Curve')) + '</th><th>' + esc(tx('Verschiebung [ps]', 'Shift [ps]')) + '</th><th>' + esc(tx('Spiegeln', 'Mirror')) + '</th><th></th></tr></thead><tbody>' + curveRows + '</tbody></table></div>';
+  // files: ⟨A⟩ is the open file, B, C, … are the files switched on with "+" in the file list, in the colour of that button
   const options = overlayOptions().filter(o => !(t.extra || []).includes(o[0]));
-  const files = otherFiles(), here = mainSpec();
-  const fileOpts = files.map(f => [fileSpec(f.name, state.basis, t.row + ':' + t.col), f.name + (f.failed ? tx(' (Fehler)', ' (error)') : '')]).filter(o => !(t.extra || []).includes(o[0]));
+  const here = mainSpec(), spare = otherFiles().length;
+  const fileRow = '<div class="td-files" role="group" aria-label="' + esc(tx('Dateien im Diagramm', 'Files in the chart')) + '"><span class="segment-label">' + esc(tx('Dateien', 'Files')) + '</span>' +
+    '<span class="td-file-chip" style="--c:' + colA + '"><b>A</b>' + esc(shortName(state.dataset.name)) + '</span>' +
+    files.map(f => '<span class="td-file-chip' + (f.failed ? ' is-failed' : '') + '" style="--c:' + f.color + '"><b>' + f.letter + '</b>' + esc(shortName(f.name)) + (f.failed ? ' ⚠' : '') +
+      '<button type="button" data-action="session-compare" data-value="' + esc(f.id) + '" title="' + esc(tx('Aus dem Vergleich nehmen', 'Remove from the comparison')) + '" aria-label="' + esc(shortName(f.name) + ' ' + tx('entfernen', 'remove')) + '">×</button></span>').join('') +
+    (files.length ? '' : '<span class="note">' + esc(spare ? tx('Weitere Dateien links in der Dateiliste mit „+“ zuschalten: Die Kurve erscheint hier in derselben Farbe.', 'Switch on more files with “+” in the file list on the left: the curve appears here in the same colour.') : tx('Weitere Messdateien öffnen und links in der Dateiliste mit „+“ zuschalten.', 'Open more measurement files and switch them on with “+” in the file list.')) + '</span>') + '</div>';
   const overlayForm = '<form id="td-overlay-form" class="config-form td-overlay"><div class="config-row">' +
     '<label class="control"><span>' + esc(tx('Weitere Kurve dieser Datei', 'Another curve of this file')) + '</span><select name="spec" data-no-i18n>' + opt(options, '') + '</select></label>' +
     '<button class="button" type="submit"' + (options.length ? '' : ' disabled') + '>' + esc(tx('Hinzufügen', 'Add')) + '</button>' +
-    (t.extra?.length ? '<span class="td-overlays">' + t.extra.map(spec => '<button type="button" class="chip-button" data-action="td-overlay-remove" data-value="' + esc(spec) + '" title="' + esc(tx('entfernen', 'remove')) + '" data-no-i18n>' + esc(overlayLabel(spec)) + ' ×</button>').join('') + '</span>' : '') + '</div></form>' +
-    '<form id="td-file-form" class="config-form td-overlay"><div class="config-row">' +
-    '<label class="control"><span>' + esc(tx('Gleiche Kurve aus anderer Messung', 'Same curve from another measurement')) + '</span><select name="spec" data-no-i18n>' + opt(fileOpts, '') + '</select></label>' +
-    '<button class="button" type="submit"' + (fileOpts.length ? '' : ' disabled') + '>' + esc(tx('Überlagern', 'Overlay')) + '</button>' +
-    (files.length ? '' : '<span class="note">' + esc(tx('Weitere Messdateien öffnen, um sie hier zu vergleichen.', 'Open more measurement files to compare them here.')) + '</span>') + '</div></form>';
+    (t.extra?.length ? '<span class="td-overlays">' + t.extra.map(spec => '<button type="button" class="chip-button" data-action="td-overlay-remove" data-value="' + esc(spec) + '" title="' + esc(tx('entfernen', 'remove')) + '" data-no-i18n>' + esc(overlayLabel(spec)) + ' ×</button>').join('') + '</span>' : '') + '</div></form>';
   // quick choice for TDR: every reflection of the current basis, and the other end mirrored
   const refls = modes.filter(m => tdCurve(state.basis + '|' + m.key + ':' + m.key)?.values);
   const opposite = refl ? oppositeOf(here) : null;
@@ -298,13 +366,13 @@ function renderTime() {
   const aliasAt = q.kind === 'linear' && q.maxStep > 0 ? 1 / q.maxStep : Infinity;
   const aliasNote = end > aliasAt * 1.001 ? '<p class="inline-notice" role="note" data-td="alias" data-no-i18n>' + esc(tx('Der gezeigte Bereich (bis ' + tdTime(end) + ') reicht über den Messbereich 1/Δf = ' + tdTime(aliasAt) + ' hinaus: dort wiederholt sich die Antwort (Aliasing). Mehr Punkte oder kleinerer Span vergrößern den Bereich.', 'The shown range (up to ' + tdTime(end) + ') exceeds the range 1/Δf = ' + tdTime(aliasAt) + ': the response repeats there (aliasing). More points or a smaller span extend the range.')) + '</p>' : '';
   lastSeries = series; lastAxis = { unitX, yLabel, lengthAxis };
-  chartSpec = { series: [...series.map(({ cv, ts, zs, ...s }) => s), ...tolLegend], bands, hlines, view: v, unitX, yLabel, lengthAxis, markers: markers.map(m => ({ name: m.name, x: m.on ? toX(m.time, c.src) : NaN })), fromX: x => fromX(x, c.src), viewKey: viewKey(t, unitX) };
+  chartSpec = { series: [...series.map(({ cv, ts, zs, ...s }) => s), ...tolLegend], bands, hlines, view: v, unitX, yLabel, lengthAxis, markers: markers.map(m => ({ name: m.name, x: m.on ? toX(m.time, c.src) : NaN })), active: am, fromX: x => fromX(x, c.src), viewKey: viewKey(t, unitX) };
   html += '<section class="config-card"><div class="config-head"><h2>Verlauf</h2><p>' + (t.mode === 'tdr' ? 'Impedanz Z = Z₀·(1+ρ)/(1−ρ) aus der Sprungantwort der Reflexion; Z₀ = Bezugsimpedanz der Mode. Ohne Flanke oder Fenster schwingt die Kurve an Sprüngen über (Gibbs).' : 'Sprung der Höhe 1 am Eingang ab t = 0; vor t = 0 liegt ein Achtel des Zeitfensters, damit ein bandbegrenzter Sprung nicht umklappt.') + '</p></div><div class="config-content">' +
-    quick + overlayForm + (pending.length ? '<p class="inline-notice neutral" role="status" data-no-i18n>' + esc(tx('Wird gerechnet: ', 'Computing: ') + pending.join(', ')) + '</p>' : '') +
+    quick + fileRow + overlayForm + (pending.length ? '<p class="inline-notice neutral" role="status" data-no-i18n>' + esc(tx('Wird gerechnet: ', 'Computing: ') + pending.join(', ')) + '</p>' : '') +
     (skipped.length ? '<p class="inline-notice" role="note" data-no-i18n>' + esc(skipped.join(' · ')) + '</p>' : '') +
     axesForm + aliasNote + '<div id="td-chart"></div>' +
     (lengthAxis ? '<p class="note" data-no-i18n>' + esc(tx('Längenachse mit εeff = ' + t.eps + ': Reflexionen über Hin- und Rückweg (÷ 2), Transmissionen einfach. Gilt nur, wenn εeff entlang der Strecke gleich ist.', 'Length axis with εeff = ' + t.eps + ': reflections over the round trip (÷ 2), transmissions one way. Valid only if εeff is the same along the path.')) + '</p>' : '') +
-    bandNote + markerTable + curveTable +
+    markerBar + bandNote + markerTable + curveTable +
     (t.mode === 'tdr' && t.seg !== false && main ? '<h3 class="td-sub">' + esc(tx('Impedanzabschnitte', 'Impedance sections')) + '</h3>' +
       segmentTable(segs, { fmtT: tdTime, len: t.eps >= 1 ? dt => C0 * dt / factor(main.cv.src) * 1e3 : null, zRef: t.zNom || main.cv.src.ref, label: main.cv.src.label, minDur: 2 * resolution }) +
       '<p class="note">' + esc(tx('Ruhige Abschnitte der Hauptkurve (Median über eine halbe Auflösung, Toleranz 4 % bzw. 1,5 Ω). Spätere Abschnitte sind durch Mehrfachreflexionen und Verluste verfälscht; ohne Peeling ist das eine Lesehilfe, keine Messung.', 'Steady sections of the main curve (median over half a resolution, tolerance 4 % or 1.5 Ω). Later sections are distorted by multiple reflections and loss; without peeling this is a reading aid, not a measurement.')) + '</p>' : '') +
@@ -326,6 +394,7 @@ function renderTime() {
   mountChart();
 }
 let chartSpec = null;
+const chartViewKey = () => chartSpec?.viewKey;
 const viewKey = (t, unitX) => t.mode + '|' + t.axis + '|' + unitX;
 // The interactive chart (analyse/xydiagramm.js): zoom and markers write back into the settings of the file.
 function mountChart() {
@@ -333,7 +402,7 @@ function mountChart() {
   if (!host || !spec) return;
   const fmtX = x => +x.toPrecision(4) + ' ' + spec.unitX;
   mountXY(host, {
-    id: 'td', series: spec.series, bands: spec.bands, hlines: spec.hlines, view: spec.view, markers: spec.markers, height: 360,
+    id: 'td', series: spec.series, bands: spec.bands, hlines: spec.hlines, view: spec.view, markers: spec.markers, active: spec.active, height: 360,
     xFmt: fmtX, yFmt: y => String(+y.toPrecision(4)), yLabel: spec.yLabel, xLabel: spec.lengthAxis ? tx('Länge', 'Length') + ' [' + spec.unitX + ']' : tx('Zeit', 'Time') + ' [' + spec.unitX + ']',
     label: tx('Zeitbereich', 'Time domain'),
     hint: tx('Mausrad: X zoomen (Umschalt: Y) · Ziehen: Ausschnitt · Umschalt+Ziehen: verschieben · Doppelklick: automatisch · Klick: Marker setzen, Marker ziehen', 'Wheel: zoom X (Shift: Y) · drag: zoom box · Shift+drag: pan · double click: automatic · click: place marker, drag markers'),
@@ -343,8 +412,11 @@ function mountChart() {
       if (form) for (const k of ['x0', 'x1', 'y0', 'y1']) form.elements[k].value = view ? +view[k].toPrecision(5) : '';
       persistSettings();
     },
-    onMarker: (i, x) => { t['m' + (i + 1)] = spec.fromX(x) || 1e-15; persistSettings(); renderTime(); },
+    onActive: i => { t.am = i; },
+    onMarker: (i, x, how) => { t[MK[i]] = spec.fromX(x) || 1e-15; t.am = i; t.refocus = !!how?.key; persistSettings(); renderTime(); },
   });
+  if (t.refocus) { t.refocus = false; host.querySelector('svg')?.focus({ preventScroll: true }); }
+  wireForm();
   const box = $('time-panel');
   box.querySelectorAll('[data-td-tr]').forEach(input => input.addEventListener('change', () => {
     const key = input.closest('[data-td-curve]')?.dataset.tdCurve, kind = input.dataset.tdTr;
@@ -357,6 +429,18 @@ function mountChart() {
     persistSettings(); renderTime();
   }));
   box.querySelector('[data-td-seg]')?.addEventListener('change', event => { t.seg = event.target.checked; persistSettings(); renderTime(); });
+}
+// Selections (curve, display, window) apply at once; the details block remembers whether it was open; marker times by hand.
+function wireForm() {
+  const box = $('time-panel'), form = $('td-form'), t = state.time;
+  form?.addEventListener('change', event => { if (event.target.matches('select[name=row], select[name=col], select[name=mode], select[name=window]')) tdApply(form); });
+  box.querySelector('#td-adv')?.addEventListener('toggle', event => { advOpen = event.target.open; try { localStorage.setItem('spa-td-adv', advOpen ? '1' : '0'); } catch { /* session only */ } });
+  box.querySelectorAll('[data-td-mk]').forEach(input => input.addEventListener('change', () => {
+    const i = Number(input.dataset.tdMk), v = Number(String(input.value).replace(',', '.'));
+    if (String(input.value).trim() === '') t[MK[i]] = 0;
+    else if (Number.isFinite(v)) { t[MK[i]] = v * 1e-9 || 1e-15; t.am = i; }
+    persistSettings(); renderTime();
+  }));
 }
 // CSV of the drawn curves (shown range, after shift and mirror), one x column per curve.
 function tdCsv() {
@@ -394,7 +478,7 @@ async function tdEye() {
 function tdApply(form) {
   const t = state.time, d = new FormData(form), num = v => { const x = Number(String(v || '').replace(',', '.')); return Number.isFinite(x) ? x : NaN; };
   t.row = String(d.get('row') || t.row); t.col = String(d.get('col') || t.col); t.mode = String(d.get('mode') || 'step'); t.window = String(d.get('window') || 'hann');
-  const rise = num(d.get('rise')), tmax = num(d.get('tmax')), eps = num(d.get('eps')), m1 = num(d.get('m1')), m2 = num(d.get('m2')), zNom = num(d.get('zNom')), zTol = num(d.get('zTol'));
+  const rise = num(d.get('rise')), tmax = num(d.get('tmax')), eps = num(d.get('eps')), zNom = num(d.get('zNom')), zTol = num(d.get('zTol'));
   if (d.has('zNom')) { t.zNom = zNom > 0 ? zNom : 0; t.zTol = zTol > 0 && zTol < 100 ? zTol : 10; }
   t.rise = rise > 0 ? rise * 1e-12 : 0; t.tmax = tmax > 0 ? tmax * 1e-9 : 0; t.cache = null; t.eye = null;
   if (d.has('beta')) { const b = num(d.get('beta')); t.beta = b >= 0 && b <= 13 ? b : 6; }
@@ -407,7 +491,6 @@ function tdApply(form) {
     else toast(tx('Der Verkürzungsfaktor liegt zwischen 0,1 und 1.', 'The velocity factor lies between 0.1 and 1.'));
   } else if (!epsChanged && d.has('vf') && String(d.get('vf') || '').trim() === '' && t.eps) t.eps = 0;
   else t.eps = eps >= 1 && eps <= 100 ? eps : 0;
-  t.m1 = Number.isFinite(m1) && m1 !== 0 ? m1 * 1e-9 : 0; t.m2 = Number.isFinite(m2) && m2 !== 0 ? m2 * 1e-9 : 0;
   if (t.axis === 'length' && !t.eps) toast(tx('Für die Längenachse εeff ≥ 1 oder einen Verkürzungsfaktor eintragen.', 'Enter εeff ≥ 1 or a velocity factor for the length axis.'));
   persistSettings(); renderTime();
 }
@@ -452,6 +535,30 @@ registerActions({
   'td-both': spec => { const t = state.time; t.extra = [...new Set([...(t.extra || []), spec])].slice(0, 8); t.tr = { ...(t.tr || {}), [spec]: { dt: 0, hidden: false, ...(t.tr?.[spec] || {}), mirror: true } }; persistSettings(); renderTime(); },
   'td-auto': () => { state.time.view = null; persistSettings(); renderTime(); },
   'td-csv': tdCsv,
+  'td-preset': applyPreset,
+  'td-mk-active': i => { state.time.am = Number(i); renderTime(); },
+  'td-mk-remove': i => { const t = state.time; t[MK[Number(i)]] = 0; t.am = Math.max(0, MK.findIndex(k => t[k])); persistSettings(); renderTime(); },
+  'td-mk-clear': () => { const t = state.time; for (const k of MK) t[k] = 0; t.am = 0; persistSettings(); renderTime(); },
+  'td-mk-add': () => {
+    const t = state.time, free = MK.findIndex(k => !t[k]);
+    if (free < 0) return;
+    const last = MK.map((k, i) => t[k] ? i : -1).filter(i => i >= 0).at(-1), at = last === undefined ? 0.25 * lastEnd : Math.min(t[MK[last]] + 0.1 * lastEnd, 0.95 * lastEnd);
+    t[MK[free]] = at || 1e-15; t.am = free; persistSettings(); renderTime();
+  },
+  // active marker → minimum / maximum of the first visible curve within the shown range (from t = 0 on)
+  'td-mk-peak': kind => {
+    const t = state.time, s = lastSeries.find(x => !x.hidden && x.name), v = t.view?.key === chartViewKey() ? t.view : null;
+    if (!s) { toast(tx('Blende zuerst eine Kurve ein.', 'Show a curve first.')); return; }
+    let best = -1;
+    s.x.forEach((x, k) => {
+      const y = s.y[k];
+      if (!Number.isFinite(y) || s.ts[k] < 0 || (v && (x < v.x0 || x > v.x1 || y < v.y0 || y > v.y1))) return;
+      if (best < 0 || (kind === 'max' ? y > s.y[best] : y < s.y[best])) best = k;
+    });
+    if (best < 0) { toast(tx('Im Ausschnitt gibt es keine gültigen Werte.', 'There are no valid values in the view.')); return; }
+    const which = t.am >= 0 && t.am < MK.length ? t.am : 0;
+    t[MK[which]] = s.ts[best] || 1e-15; t.am = which; persistSettings(); renderTime();
+  },
 });
 
 registerForms({
@@ -474,13 +581,13 @@ const loadTr = tr => {
 const loadView = v => v && typeof v === 'object' && ['x0', 'x1', 'y0', 'y1'].every(k => Number.isFinite(v[k])) && v.x1 > v.x0 && v.y1 > v.y0 && typeof v.key === 'string' ? { x0: v.x0, x1: v.x1, y0: v.y0, y1: v.y1, key: v.key } : null;
 registerFileState('time', {
   blank: tdBlank,
-  save: t => ({ row: t.row, col: t.col, mode: t.mode, window: t.window, rise: t.rise, tmax: t.tmax, rate: t.rate, amp: t.amp, order: t.order, extra: t.extra || [], m1: t.m1 || 0, m2: t.m2 || 0, axis: t.axis || 'time', eps: t.eps || 0, zNom: t.zNom || 0, zTol: t.zTol || 10, tr: t.tr || {}, view: t.view || null, seg: t.seg !== false, mirrorT: t.mirrorT || 0, beta: Number.isFinite(t.beta) ? t.beta : 6, pro: t.pro || {} }),
+  save: t => ({ row: t.row, col: t.col, mode: t.mode, window: t.window, rise: t.rise, tmax: t.tmax, rate: t.rate, amp: t.amp, order: t.order, extra: t.extra || [], m1: t.m1 || 0, m2: t.m2 || 0, m3: t.m3 || 0, m4: t.m4 || 0, am: t.am >= 0 && t.am < 4 ? t.am : 0, axis: t.axis || 'time', eps: t.eps || 0, zNom: t.zNom || 0, zTol: t.zTol || 10, tr: t.tr || {}, view: t.view || null, seg: t.seg !== false, mirrorT: t.mirrorT || 0, beta: Number.isFinite(t.beta) ? t.beta : 6, pro: t.pro || {} }),
   load: t => {
     if (typeof t !== 'object') return undefined;
     const num = (v, lo, hi, d) => Number.isFinite(v) && v >= lo && v <= hi ? v : d;
     return { ...tdBlank(), row: typeof t.row === 'string' ? t.row : '', col: typeof t.col === 'string' ? t.col : '', mode: ['step', 'impulse', 'tdr', 'bandpass'].includes(t.mode) ? t.mode : 'step',
       window: ['rect', 'hann', 'kaiser', 'hamming', 'bohman'].includes(t.window) ? t.window : 'hann', rise: num(t.rise, 0, 1e-6, 0), tmax: num(t.tmax, 0, 1, 0), rate: num(t.rate, 1e3, 1e12, 1e9), amp: num(t.amp, 1e-3, 100, 0.5), order: [7, 9, 11].includes(t.order) ? t.order : 7,
-      extra: Array.isArray(t.extra) ? t.extra.filter(s => typeof s === 'string' && !!parseSpec(s)).slice(0, 8) : [], m1: num(t.m1, -1, 1, 0), m2: num(t.m2, -1, 1, 0),
+      extra: Array.isArray(t.extra) ? t.extra.filter(s => typeof s === 'string' && !!parseSpec(s)).slice(0, 8) : [], m1: num(t.m1, -1, 1, 0), m2: num(t.m2, -1, 1, 0), m3: num(t.m3, -1, 1, 0), m4: num(t.m4, -1, 1, 0), am: [0, 1, 2, 3].includes(t.am) ? t.am : 0,
       axis: t.axis === 'length' ? 'length' : 'time', eps: num(t.eps, 1, 100, 0), zNom: num(t.zNom, 0, 1e4, 0), zTol: num(t.zTol, 0.1, 99, 10),
       tr: loadTr(t.tr), view: loadView(t.view), seg: t.seg !== false, mirrorT: num(t.mirrorT, 0, 1, 0), beta: num(t.beta, 0, 13, 6),
       pro: hooks('time-load').length ? hooks('time-load').reduce((v, fn) => fn(v) || {}, t.pro) : {} };

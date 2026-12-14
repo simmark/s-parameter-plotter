@@ -40,19 +40,37 @@ try {
   await until(page, () => document.getElementById('session-files').dataset.count === '3', undefined, 60000);
   await page.click('#session-files [data-action="session-open"]:has-text("Stripline_A")'); await ready();
   await until(page, () => document.getElementById('session-files').dataset.current === 'Stripline_A.s2p');
-  await page.click('#tab-time'); await page.waitForSelector('#td-form');
+  await page.click('#tab-time'); await page.waitForSelector('#td-form'); await page.waitForSelector('#td-chart svg');
   report.check('Portbasis-Umschalter im Zeitbereich sichtbar', await page.isVisible('#basis-control .basis-segment'));
-  await page.click('[data-action="td-quick"][data-value="P1"]'); await page.waitForSelector('#td-chart svg');
+  report.equal('Neue Datei: sofort TDR von P1 → P1 (Voreinstellung TDR-Analyse)', [await page.inputValue('#td-form select[name=row]'), await page.inputValue('#td-form select[name=col]'), await page.inputValue('#td-form select[name=mode]')], ['P1', 'P1', 'tdr']);
+  report.check('Voreinstellungen: fünf Knöpfe, TDR-Analyse ist gedrückt', (await page.$$('[data-action="td-preset"]')).length === 5 && (await page.getAttribute('[data-action="td-preset"][data-value="tdr"]', 'aria-pressed')) === 'true');
+  await page.click('[data-action="td-preset"][data-value="step"]'); await page.waitForSelector('#td-chart svg');
+  report.equal('Voreinstellung Sprungantwort: P2 ← P1, Sprung', [await page.inputValue('#td-form select[name=row]'), await page.inputValue('#td-form select[name=col]'), await page.inputValue('#td-form select[name=mode]')], ['P2', 'P1', 'step']);
+  await page.selectOption('#td-form select[name=row]', 'P1'); await page.selectOption('#td-form select[name=col]', 'P1'); await page.waitForTimeout(300);
+  report.equal('Auswahlfelder wirken sofort (ohne „Anwenden“)', await page.textContent('#td-chart .mini-legend li'), 'Sprung S11 ⟨A⟩'.replace(' ⟨A⟩', ''));
+  await page.click('[data-action="td-preset"][data-value="tdr"]'); await page.waitForSelector('#td-chart svg');
   report.equal('Schnellwahl P1: TDR · Impedanz von S11', [await page.inputValue('#td-form select[name=row]'), await page.inputValue('#td-form select[name=mode]')], ['P1', 'tdr']);
   let z = await segs();
   report.check('Abschnitte: Zuleitung 50 Ω, Leitung 47 Ω, Abschluss 50 Ω', near(z, 50, 1.5) && near(z, 47, 1.2), z.join(', '));
   report.check('Abschnitte: Connector 92 Ω erkannt (bandbegrenzt, ± 6 Ω)', near(z, 92, 6), z.join(', '));
-  await page.selectOption('#td-file-form select[name=spec]', { label: 'Stripline_B.s2p' }); await page.click('#td-file-form button[type=submit]');
+  report.check('Ohne Vergleichsdatei: Hinweis auf das „+“ in der Dateiliste, kein Auswahlfeld mehr', /„\+“/.test(await page.textContent('.td-files')) && !(await page.$('#td-file-form')));
+  await page.click('#session-files .session-row:has(.session-open:has-text("Stripline_B")) .session-compare');
   await page.waitForFunction(() => document.querySelectorAll('.td-curves tbody tr').length === 2 && !document.querySelector('#time-panel .inline-notice.neutral'), null, { timeout: 60000 });
   const legend = await page.$$eval('#td-chart .mini-legend li', l => l.map(x => x.textContent));
-  report.check('Messung B überlagert (Legende mit Dateiname)', legend.some(x => /Stripline_B · S11/.test(x)), legend.join(' | '));
+  report.check('Messung B erscheint, nachdem man links „+“ klickt (Legende mit Dateiname und ⟨B⟩)', legend.some(x => /Stripline_B · S11.*⟨B⟩/.test(x)) && legend.some(x => /⟨A⟩/.test(x)), legend.join(' | '));
+  const colorsOf = await page.evaluate(() => {
+    const css = el => getComputedStyle(el).backgroundColor, button = [...document.querySelectorAll('#session-files .session-compare')].find(b => b.closest('.session-row').textContent.includes('Stripline_B'));
+    const dots = [...document.querySelectorAll('#td-chart .mini-legend li i')].map(css), stroke = [...document.querySelectorAll('#td-chart svg path.series')].map(p => p.getAttribute('stroke'));
+    const probe = document.createElement('i'); document.body.appendChild(probe);
+    const rgb = c => { probe.style.color = c; return getComputedStyle(probe).color; }, strokes = stroke.map(rgb); probe.remove();
+    return { button: css(button), chip: css([...document.querySelectorAll('.td-file-chip')].find(c => c.textContent.includes('Stripline_B')).querySelector('b')), dots, strokes, a: css(document.querySelector('.td-file-chip b')) };
+  });
+  report.check('Farbe von B: Knopf in der Dateiliste = Kurve im Diagramm = Legende = Dateichip', colorsOf.dots[1] === colorsOf.button && colorsOf.strokes[1] === colorsOf.button && colorsOf.chip === colorsOf.button, JSON.stringify(colorsOf));
+  report.check('Farbe von A im Diagramm ≠ Farbe von B (vorher doppelt Orange)', colorsOf.strokes[0] !== colorsOf.strokes[1], JSON.stringify(colorsOf.strokes));
   // markers by clicking into the chart: M1 inside the line section → values of both files differ by ≈ 6 Ω
-  await page.fill('#td-form input[name=m1]', '0.6'); await page.click('#td-form button[type=submit]'); await ready();
+  await page.click('[data-action="td-mk-add"]'); await page.fill('[data-td-mk="0"]', '0.6'); await page.press('[data-td-mk="0"]', 'Enter'); await ready();
+  report.check('Marker: Fahne „M1“ liegt über dem Diagramm (oberhalb der Zeichenfläche)', await page.evaluate(() => { const tag = document.querySelector('#td-chart .xy-marker .xy-tag'), bg = document.querySelector('#td-chart .xy-bg'); return !!tag && tag.getBoundingClientRect().bottom <= bg.getBoundingClientRect().top + 2; }));
+  report.check('Marker: Punkte und Werte an beiden Kurven, aktiver Marker durchgezogen', (await page.$$('#td-chart .xy-dot')).length === 2 && (await page.$$('#td-chart .xy-val')).length === 2 && (await page.getAttribute('#td-chart .xy-marker .xy-mline', 'stroke-dasharray')) === null);
   const row = await page.$$eval('.td-marker-table tbody tr', trs => trs.map(tr => [...tr.cells].map(c => parseFloat(c.textContent))));
   report.check('Marker bei 0,6 ns: A ≈ 47 Ω, B ≈ 53 Ω', Math.abs(row[0][1] - 47) < 1.5 && Math.abs(row[1][1] - 53) < 1.5, JSON.stringify(row));
   await page.click('[data-action="td-both"]'); await ready();
@@ -62,7 +80,7 @@ try {
   const row2 = await page.$$eval('.td-marker-table tbody tr', trs => trs.map(tr => [...tr.cells].map(c => parseFloat(c.textContent))));
   report.check('Gespiegeltes S22 trifft S11 im Leitungsabschnitt (± 1,5 Ω)', Math.abs(row2[2][1] - row2[0][1]) < 1.5, JSON.stringify(row2));
   // shift of a curve
-  await page.fill('[data-td-curve^="f:"] input[data-td-tr="dt"]', '100'); await page.press('[data-td-curve^="f:"] input[data-td-tr="dt"]', 'Enter'); await page.waitForTimeout(300);
+  await page.fill('[data-td-curve="se|P2:P2"] input[data-td-tr="dt"]', '100'); await page.press('[data-td-curve="se|P2:P2"] input[data-td-tr="dt"]', 'Enter'); await page.waitForTimeout(300);
   report.check('Verschiebung +100 ps steht in der Legende', /\+100\.0 ps/.test(await page.textContent('#td-chart .mini-legend')));
   // zoom with the wheel writes the axes; set axes by hand; automatic
   await page.locator('#td-chart svg').scrollIntoViewIfNeeded();
@@ -73,7 +91,20 @@ try {
   const ticks = await page.$$eval('#td-chart text.axis', t => t.map(x => x.textContent));
   report.check('Y-Achse von Hand 40 … 60 Ω', ticks.includes('40') && ticks.includes('60') && !ticks.includes('90'), ticks.join(' '));
   await page.click('#td-chart svg', { position: { x: box.width * 0.6, y: box.height * 0.5 } }); await page.waitForTimeout(700);
-  report.check('Klick ins Diagramm setzt Marker 2', (await page.inputValue('#td-form input[name=m2]')) !== '');
+  report.check('Klick ins Diagramm setzt Marker 2', (await page.inputValue('[data-td-mk="1"]')) !== '');
+  // drag M2 by its flag: the time follows and snaps to a measured point of the first curve
+  const before = await page.inputValue('[data-td-mk="1"]'), tag = await page.locator('#td-chart .xy-marker[data-marker="1"] .xy-tag').boundingBox();
+  await page.mouse.move(tag.x + tag.width / 2, tag.y + tag.height / 2); await page.mouse.down(); await page.mouse.move(tag.x + tag.width / 2 + 90, tag.y + tag.height / 2 + 30, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(700);
+  report.check('Marker an der Fahne ziehen verschiebt M2', (await page.inputValue('[data-td-mk="1"]')) !== before, before + ' → ' + await page.inputValue('[data-td-mk="1"]'));
+  const m2 = Number(await page.inputValue('[data-td-mk="1"]'));
+  await page.focus('#td-chart svg'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(700);
+  report.check('Pfeiltaste → verschiebt den aktiven Marker um einen Messpunkt (6,2 ps)', Math.abs(Number(await page.inputValue('[data-td-mk="1"]')) - m2 - 0.0062) < 0.0015, m2 + ' → ' + await page.inputValue('[data-td-mk="1"]'));
+  report.check('Markertabelle zeigt Δ M2 − M1', /Δ M2 − M1/.test(await page.textContent('.td-marker-table thead')), (await page.textContent('.td-marker-table thead')) + ' | ' + (await page.$$eval('.td-mk', i => i.map(x => x.className + ':' + x.querySelector('input').value).join(','))));
+  await page.click('[data-action="td-auto"]'); await ready();
+  await page.click('[data-action="td-mk-peak"][data-value="max"]'); await page.waitForTimeout(500);
+  report.check('Max setzt den aktiven Marker auf das Maximum der ersten Kurve (Connector ≈ 91 Ω)', (r => r.some(x => x > 85 && x < 95))(await page.$$eval('.td-marker-table tbody tr:first-child td.num', c => c.map(x => parseFloat(x.textContent)))));
+  await page.click('[data-action="td-mk-remove"][data-value="1"]'); await page.waitForTimeout(400);
+  report.check('Marker entfernen (×) lässt M1 stehen', (await page.$$('[data-td-mk]')).length === 1);
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-action="td-csv"]')]);
   report.check('CSV der gezeigten Kurven', /Zeitbereich\.csv$/.test(download.suggestedFilename()), download.suggestedFilename());
   // window: Kaiser β, resolution of the window (20 GHz span: β 0 → 0,46/span = 23 ps, β 13 → 1,47/span = 74 ps), range 1/Δf = 80 ns
@@ -112,8 +143,8 @@ try {
   await page.reload(); await ready();
   await page.click('#session-files [data-action="session-open"]:has-text("Stripline_A")').catch(() => {}); await ready();
   await page.click('#tab-time'); await page.waitForSelector('#td-chart svg');
-  await page.waitForFunction(() => document.querySelectorAll('.td-curves tbody tr').length === 3, null, { timeout: 60000 });
-  report.check('Neuladen: drei Kurven, Verschiebung und Achsen bleiben bei der Datei', (await page.inputValue('#td-axes-form input[name=y0]')) === '40' && (await page.inputValue('[data-td-curve^="f:"] input[data-td-tr="dt"]')) === '100');
+  await page.waitForFunction(() => document.querySelectorAll('.td-curves tbody tr').length === 2, null, { timeout: 60000 });
+  report.check('Neuladen: Kurve und gespiegelte Gegenseite, Verschiebung und Achsen bleiben bei der Datei; der Vergleich der Dateiliste beginnt neu', (await page.inputValue('#td-axes-form input[name=y0]')) === '40' && (await page.inputValue('[data-td-curve="se|P2:P2"] input[data-td-tr="dt"]')) === '100' && (await page.$$('.td-file-chip')).length === 1);
   report.equal('Keine JavaScript-Fehler', errors, []);
 } catch (error) {
   report.check('Ablauf ohne Ausnahme', false, error.message.split('\n')[0]);
