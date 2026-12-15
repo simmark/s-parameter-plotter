@@ -4,6 +4,7 @@ import { registerActions } from '../basis/erweiterung.js';
 import { persistSettings, rememberCurrent } from './einstellungen.js';
 import { ingest, newBag } from './import.js';
 import { MAX_SESSION, TOUCHSTONE_NAME, ZIP_NAME, dropItems, fileDesc, handleDesc, session, sessionItem } from './sitzung.js';
+import { isSignatureName } from './signatur-import.js';
 import { renderSession } from './sitzungsliste.js';
 
 // ---- Sources: folders (picker, drag & drop, fallback input) and ZIP archives. ----
@@ -15,12 +16,12 @@ async function addZip(file, bag, prefix = '') {
     let bytes = 0;
     for (const entry of zip.entries) {
       if (/(^|\/)__MACOSX(\/|$)/.test(entry.raw.replace(/\\/g, '/')) || /^\._|^\.DS_Store$|^Thumbs\.db$/i.test(entry.name)) continue;
-      if (!TOUCHSTONE_NAME.test(entry.name)) { bag.unsupported++; continue; }
+      if (!TOUCHSTONE_NAME.test(entry.name) && !isSignatureName(entry.name)) { bag.unsupported++; continue; }
       bytes += entry.size;
       found.push({ path: root + (entry.dir ? '/' + entry.dir : ''), name: entry.name, size: entry.size, problem: entry.problem, read: entry.read });
     }
     if (bytes > Zip.LIMITS.totalBytes) throw new Error('Das Archiv würde entpackt mehr als 2 GiB belegen und wird nicht geladen.');
-    if (!found.length) throw new Error('Das Archiv enthält keine Touchstone- oder SPICE-Dateien.');
+    if (!found.length) throw new Error('Das Archiv enthält keine Touchstone-, SPICE- oder Signatur-Dateien.');
     bag.files.push(...found);
     bag.packs.push(file.name);
   } catch (error) {
@@ -32,7 +33,7 @@ async function walkDirectory(dir, path, bag, depth = 0) {
   for await (const [name, handle] of dir.entries()) {
     if (bag.files.length >= MAX_SESSION) return;
     if (handle.kind === 'file') {
-      if (TOUCHSTONE_NAME.test(name)) bag.files.push(handleDesc(handle, path));
+      if (TOUCHSTONE_NAME.test(name) || isSignatureName(name)) bag.files.push(handleDesc(handle, path));
     } else if (depth < 8) await walkDirectory(handle, path + '/' + name, bag, depth + 1);
   }
 }
@@ -41,7 +42,7 @@ async function walkEntry(entry, path, bag, top = false) {
   if (bag.files.length >= MAX_SESSION) return;
   if (entry.isFile) {
     const zip = ZIP_NAME.test(entry.name);
-    if (!TOUCHSTONE_NAME.test(entry.name) && !(top && zip)) { if (top) bag.unsupported++; return; }
+    if (!TOUCHSTONE_NAME.test(entry.name) && !isSignatureName(entry.name) && !(top && zip)) { if (top) bag.unsupported++; return; }
     const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
     if (zip) await addZip(file, bag, path);
     else bag.files.push(fileDesc(file, path));
@@ -60,7 +61,7 @@ async function expandFiles(files, strict = false) {
   for (const file of files) {
     const rel = file.webkitRelativePath || '';
     if (ZIP_NAME.test(file.name) && !strict) await addZip(file, bag);
-    else if (!strict || TOUCHSTONE_NAME.test(file.name)) bag.files.push(fileDesc(file, rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : ''));
+    else if (!strict || TOUCHSTONE_NAME.test(file.name) || isSignatureName(file.name)) bag.files.push(fileDesc(file, rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : ''));
   }
   return bag;
 }

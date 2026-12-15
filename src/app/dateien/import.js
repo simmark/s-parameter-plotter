@@ -3,6 +3,7 @@ import { $, actionButton, esc, insertHtml, openDialog, toast } from '../basis/do
 import { registerActions } from '../basis/erweiterung.js';
 import { LOCALE } from '../basis/sprache.js';
 import { renderShelf } from './bibliothek.js';
+import { expandSignatures } from './signatur-import.js';
 import { MAX_SESSION, descKey, entrySource, openSources, session, volatileSource } from './sitzung.js';
 import { renderSession, renderStorageNotice } from './sitzungsliste.js';
 import { backupImport } from './speicher.js';
@@ -124,6 +125,7 @@ function ingest(bag, options = {}) {
 
 async function runIngest(bag, { name = '', kind = '', open = true } = {}) {
   for (const backup of bag.backups) await backupImport(backup);
+  await expandSignatures(bag);
   if (!bag.files.length) {
     if (!bag.backups.length) toast(bag.errors[0] || 'Keine Touchstone-Dateien gefunden.');
     return null;

@@ -112,7 +112,7 @@ try {
   r = await run('KeinZip.zip', Buffer.from('Das ist kein ZIP, nur Text. '.repeat(40)));
   report.check('Datei ist gar kein ZIP: verständliche Meldung', !r.result && /Kein lesbares ZIP-Archiv/.test(r.toast), r.toast);
   r = await run('Leer.zip', makeZip([{ name: 'nur.txt', data: 'x' }]));
-  report.check('ZIP ohne unterstützte Dateien: verständliche Meldung', !r.result && /keine Touchstone- oder SPICE-Dateien/.test(r.toast), r.toast);
+  report.check('ZIP ohne unterstützte Dateien: verständliche Meldung', !r.result && /keine Touchstone-, SPICE- oder Signatur-Dateien/.test(r.toast), r.toast);
 
   // name conflicts: same path, different content
   const v1 = [{ name: 'k.s2p', data: ts(2, 500) }, { name: 'gleich.s2p', data: ts(2, 501) }], v2 = [{ name: 'k.s2p', data: ts(2, 599) }, { name: 'gleich.s2p', data: ts(2, 501) }];

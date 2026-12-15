@@ -12,11 +12,11 @@ let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log((ok ? '  ok    ' : '  FAIL  ') + name + (detail ? ' · ' + detail : '')); };
 
 // Globale Namen, die Module benutzen dürfen: Rechenkerne und Bibliotheken der Seite sowie die Browser-Umgebung.
-const PAGE = ['RF', 'Spice', 'Magnetic', 'TD', 'Connector', 'Store', 'Plot', 'Zip', 'Theme'];
+const PAGE = ['RF', 'Spice', 'Magnetic', 'TD', 'Connector', 'Store', 'Plot', 'Zip', 'Theme', 'SBCore'];
 const BROWSER = `AbortController Array ArrayBuffer Blob Boolean CSS CustomEvent Date DOMParser Error Event File FileReader Float32Array
   Float64Array FormData Infinity Int32Array Int8Array Intl JSON Map Math MouseEvent NaN Number Object Promise Proxy RangeError Reflect
-  RegExp Set String Symbol TextDecoder TextEncoder TypeError URL URLSearchParams Uint8Array Uint16Array Uint32Array WeakMap WeakSet
-  Worker atob btoa caches cancelAnimationFrame clearInterval clearTimeout console crypto decodeURIComponent encodeURIComponent
+  RegExp Set String Symbol TextDecoder TextEncoder TypeError URL URLSearchParams Uint8Array Uint8ClampedArray ImageData Uint16Array Uint32Array WeakMap WeakSet
+  Worker createImageBitmap atob btoa caches cancelAnimationFrame clearInterval clearTimeout console crypto decodeURIComponent encodeURIComponent
   document fetch getComputedStyle history indexedDB isFinite isNaN localStorage location matchMedia navigator parseFloat parseInt
   Netlist performance queueMicrotask sessionStorage requestAnimationFrame requestIdleCallback setInterval setTimeout structuredClone undefined window`.split(/\s+/);
 const allowed = new Set([...PAGE, ...BROWSER]);
