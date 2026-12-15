@@ -9,6 +9,7 @@ import { openItem, session } from '../../dateien/sitzung.js';
 import { receiveCard, stopCamera } from './empfang.js';
 import { drawFingerprint } from './fingerabdruck.js';
 import { channelSet, current, defaultStereo, defaultTracks, isSnp, measurement, pairsText, setupOf, snpItems } from './messung.js';
+import { refreshProfileNote } from './profil.js';
 import { exportCard, sendCard, setSource, stopSend } from './senden.js';
 import { drawWave, pointer } from './welle.js';
 
@@ -104,7 +105,7 @@ function renderSignatur() {
   }
   ui.shell = '';
   const key = item.id + '|' + item.name + '|' + (item.entryId ?? '');
-  if (ui.loaded?.key === key) { if ($('sig-wave')) paint(); else page(); return; }
+  if (ui.loaded?.key === key) { if ($('sig-wave')) { paint(); refreshProfileNote(item); } else page(); return; }
   if (ui.pending === key) return;
   ui.pending = key;
   const token = ++ui.token;

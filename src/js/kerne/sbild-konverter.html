@@ -100,7 +100,7 @@ td.ok{color:var(--ok)}td.bad{color:var(--err)}
       <h2>Optisch senden</h2>
       <p class="hint">Zeigt eine Ausgabedatei als laufende Folge farbiger Rahmen. Ein Handy mit dem Empfänger (Analyzer, Tab Signatur, oder unten) liest sie mit der Kamera. In der Simulation geprüft, nicht mit echtem Handy.</p>
       <div class="row"><label for="sboSrc">Datei</label><select id="sboSrc"><option value="">erst umwandeln</option></select></div>
-      <div class="row"><label for="sboMode">Raster · Stufen</label><select id="sboMode"><option value="1" selected>64 × 64 · 4 (robust)</option><option value="0">96 × 96 · 4 (schneller)</option><option value="3">64 × 64 · 3</option><option value="5">48 × 48 · 2</option></select></div>
+      <div class="row"><label for="sboMode">Raster · Stufen</label><select id="sboMode"><option value="7" selected>64 × 64 · 3 (stark geschützt, empfohlen)</option><option value="8">48 × 48 · 2 (stark geschützt, sehr robust)</option><option value="1">64 × 64 · 4</option><option value="0">96 × 96 · 4 (schneller, empfindlich)</option><option value="3">64 × 64 · 3</option><option value="5">48 × 48 · 2</option></select></div>
       <div class="row"><label for="sboFps">Rahmen/s</label><select id="sboFps"><option>3</option><option>4</option><option selected>6</option><option>8</option><option>10</option></select></div>
       <div class="btnrow"><button type="button" class="primary" id="sboGo" disabled>Senden starten</button><button type="button" id="sboFull" disabled>Vollbild</button></div>
       <div id="sboStage" style="display:none;background:#101614;padding:10px;border-radius:8px;text-align:center"><canvas id="sboCv" style="width:min(100%,460px);aspect-ratio:1;image-rendering:pixelated;background:#fff"></canvas></div>

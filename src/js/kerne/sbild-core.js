@@ -282,7 +282,7 @@ SB.decodePng = async function (buf) {
   var f = SB.gridDecode(meta.grid, n), pairs = meta.domain === 'mm' ? meta.pairs : null, items = [];
   for (var k = 0; k < M; k++) {
     var S = fromRows(rows, k, N, n, meta.domain, pairs), it = md && md.items && md.items[k] ? md.items[k] : {name: meta.name};
-    var m = itemFrom(it, N, f, meta.z0); m.re = S.re; m.im = S.im; m.fromImage = 'png'; m.bits = bits; m.domain = meta.domain; if (origs[k]) m.origDeflated = origs[k]; items.push(m);
+    var m = itemFrom(it, N, f, meta.z0); m.re = S.re; m.im = S.im; m.fromImage = 'png'; m.bits = bits; m.domain = meta.domain; if (origs[k]) m.origDeflated = origs[k]; if (md && md.settings) m.settings = md.settings; items.push(m);
   }
   return {items: items, meta: meta, md: md};
 };
@@ -319,7 +319,7 @@ SB.decodeSbz = async function (buf) {
     rows.push({re: r, im: c});
   }
   var f = SB.gridDecode(md.grid, n), items = [];
-  for (var k = 0; k < M; k++) { var S = fromRows(rows, k, N, n, md.domain, md.domain === 'mm' ? md.pairs : null), m = itemFrom(md.items[k], N, f, md.z0); m.re = S.re; m.im = S.im; m.fromImage = 'sbz'; m.domain = md.domain; items.push(m); }
+  for (var k = 0; k < M; k++) { var S = fromRows(rows, k, N, n, md.domain, md.domain === 'mm' ? md.pairs : null), m = itemFrom(md.items[k], N, f, md.z0); m.re = S.re; m.im = S.im; m.fromImage = 'sbz'; m.domain = md.domain; if (md.settings) m.settings = md.settings; items.push(m); }
   return {items: items, meta: md, md: md};
 };
 /* ---------- ZIP (speichern und lesen; ohne ZIP64) ---------- */
@@ -446,14 +446,14 @@ SB.toWav = function (m, o) {
     for (var n2 = 0; n2 < Ns; n2++) { var a = Math.abs(x[n2]); if (a > peak) peak = a; } sig.push(x);
   });
   var g = 0.9 / peak, pcm = sig.map(function (x) { var out = new Int16Array(x.length); for (var n = 0; n < x.length; n++) out[n] = clamp(Math.round(x[n] * g * 32767), -32768, 32767); return out; });
-  var meta = {fmt: 'SBWAV', v: 2, ports: N, z0: m.z0, K: K, T: T, fs: fs, gain: g, fa0: SND.fa0, fa1: SND.fa1, floorDb: SND.floorDb, f0: f0, f1: f1, tones: grid.tone, names: sel.map(function (i) { return names[i]; }), domain: mode === 'matrix' ? domain : 'free', pairs: domain === 'mm' ? pairs : null, item: itemMeta(m, 0, N * N)};
+  var meta = {fmt: 'SBWAV', v: 2, ports: N, z0: m.z0, K: K, T: T, fs: fs, gain: g, fa0: SND.fa0, fa1: SND.fa1, floorDb: SND.floorDb, f0: f0, f1: f1, tones: grid.tone, names: sel.map(function (i) { return names[i]; }), domain: mode === 'matrix' ? domain : 'free', pairs: domain === 'mm' ? pairs : null, item: itemMeta(m, 0, N * N), settings: o.settings || undefined};
   return {bytes: wavWrite(pcm, fs, meta), pcm: pcm, fs: fs, meta: meta, mode: mode};
 };
 SB.fromWav = async function (u8) {
   var w = wavRead(u8), meta = w.meta; if (!meta || meta.fmt !== 'SBWAV') throw new Error('Diese WAV stammt nicht von der Signatur-Funktion (SBWAV-Block fehlt).');
   var N = meta.ports, NN = N * N; if (meta.domain === 'free' || w.ch.length !== NN) throw new Error('Diese WAV enthält nur ' + w.ch.length + ' Kanäle und lässt sich nicht als Messung laden. Nur Matrix-WAV mit allen ' + NN + ' Kanälen geht.');
   var an = analyse(w.ch, w.fmt.fs, meta.tones, meta.gain), K = meta.K, f = new Float64Array(toneGrid(meta.f0, meta.f1, K, meta.T).src), rows = an.map(function (a) { var r = new Float64Array(K), c = new Float64Array(K); for (var k = 0; k < K; k++) { r[k] = a.amp[k] * Math.cos(a.ph[k]); c[k] = a.amp[k] * Math.sin(a.ph[k]); } return {re: r, im: c}; });
-  var S = fromRows(rows, 0, N, K, meta.domain, meta.domain === 'mm' ? meta.pairs : null), m = itemFrom(meta.item || {name: 'Klang'}, N, f, meta.z0); m.re = S.re; m.im = S.im; m.fromImage = 'wav'; m.domain = meta.domain;
+  var S = fromRows(rows, 0, N, K, meta.domain, meta.domain === 'mm' ? meta.pairs : null), m = itemFrom(meta.item || {name: 'Klang'}, N, f, meta.z0); m.re = S.re; m.im = S.im; m.fromImage = 'wav'; m.domain = meta.domain; if (meta.settings) m.settings = meta.settings;
   return {items: [m], meta: meta};
 };
 /* ---------- SBO: optischer Rahmen (Sender) ---------- */
@@ -465,7 +465,8 @@ function gfmul(a, b) { return a && b ? GF_EXP[GF_LOG[a] + GF_LOG[b]] : 0; }
 var RSG = {};
 function rsGen(nsym) { if (RSG[nsym]) return RSG[nsym]; var g = [1]; for (var i = 0; i < nsym; i++) { var r = GF_EXP[i], ng = new Array(g.length + 1).fill(0); for (var j = 0; j < g.length; j++) { ng[j] ^= g[j]; ng[j + 1] ^= gfmul(g[j], r); } g = ng; } RSG[nsym] = g; return g; }
 function rsEncode(msg, nsym) { var g = rsGen(nsym), out = new Uint8Array(msg.length + nsym); out.set(msg); for (var i = 0; i < msg.length; i++) { var c = out[i]; if (c) for (var j = 1; j < g.length; j++) out[i + j] ^= gfmul(g[j], c); } out.set(msg); return out; }
-var MODES = {0: [96, 4], 1: [64, 4], 2: [96, 3], 3: [64, 3], 4: [96, 6], 5: [48, 2]};
+// Modus: [Raster, Stufen je Farbe, Paritätssymbole je 255-Byte-Block]. Modus 0–5 mit 32 (bis 16 Fehler je Block); 6–8 mit 64 (bis 32), etwas weniger Nutzlast.
+var MODES = {0: [96, 4], 1: [64, 4], 2: [96, 3], 3: [64, 3], 4: [96, 6], 5: [48, 2], 6: [64, 4, 64], 7: [64, 3, 64], 8: [48, 2, 64]};
 function layout(G) {
   var res = [], pil = [], data = [], r, c; for (r = 0; r < G; r++) res.push(new Uint8Array(G));
   [[0, 0], [0, G - MK], [G - MK, 0], [G - MK, G - MK]].forEach(function (q) { for (r = 0; r < MK; r++) for (c = 0; c < MK; c++) res[q[0] + r][q[1] + c] = 1; });
@@ -476,8 +477,8 @@ function layout(G) {
 }
 function grouping(L) { var best = null; for (var g = 1; g <= 8; g++) { var nb = Math.floor(g * Math.log2(L)); if (Math.pow(L, g) < Math.pow(2, nb)) nb--; var r = nb / g; if (!best || r > best[0] + 1e-9) best = [r, g, nb]; } return {g: best[1], nb: best[2]}; }
 function sboFormat(mode) {
-  var G = MODES[mode][0], L = MODES[mode][1], lay = layout(G), gr = grouping(L), f = {mode: mode, G: G, L: L, pil: lay.pil, data: lay.data, g: gr.g, nb: gr.nb};
-  f.ndig = f.data.length * 3; f.groups = Math.floor(f.ndig / f.g); f.nbytes = Math.floor(f.groups * f.nb / 8); f.ncw = Math.floor((f.nbytes - (HLEN + SR_HSYM)) / 255); f.B = f.ncw * (255 - SR_NSYM);
+  var G = MODES[mode][0], L = MODES[mode][1], lay = layout(G), gr = grouping(L), f = {mode: mode, G: G, L: L, nsym: MODES[mode][2] || SR_NSYM, pil: lay.pil, data: lay.data, g: gr.g, nb: gr.nb};
+  f.ndig = f.data.length * 3; f.groups = Math.floor(f.ndig / f.g); f.nbytes = Math.floor(f.groups * f.nb / 8); f.ncw = Math.floor((f.nbytes - (HLEN + SR_HSYM)) / 255); f.B = f.ncw * (255 - f.nsym);
   f.levels = []; for (var i = 0; i < L; i++) f.levels.push(Math.round(255 * i / (L - 1)));
   f.cols = []; f.levels.forEach(function (a) { f.levels.forEach(function (b) { f.levels.forEach(function (c) { f.cols.push([a, b, c]); }); }); });
   f.bitsPerCell = 3 * f.nb / f.g; return f;
@@ -490,7 +491,7 @@ function bytesToDigits(f, bs) {
 }
 function packFrame(f, hdr, payload) {
   var inter = new Uint8Array(f.ncw * 255), i, j;
-  for (i = 0; i < f.ncw; i++) { var cw = rsEncode(payload.subarray(i * (255 - SR_NSYM), (i + 1) * (255 - SR_NSYM)), SR_NSYM); for (j = 0; j < 255; j++) inter[j * f.ncw + i] = cw[j]; }
+  for (i = 0; i < f.ncw; i++) { var cw = rsEncode(payload.subarray(i * (255 - f.nsym), (i + 1) * (255 - f.nsym)), f.nsym); for (j = 0; j < 255; j++) inter[j * f.ncw + i] = cw[j]; }
   var out = new Uint8Array(f.nbytes); out.set(rsEncode(hdr, SR_HSYM), 0); out.set(inter, HLEN + SR_HSYM); return out;
 }
 function renderRGBA(f, digits, px) {
@@ -566,8 +567,8 @@ function digitsToBytes(f, dig) {
 }
 function unpackFrame(f, raw) {
   var hdr = rsDecode(raw.subarray(0, HLEN + SR_HSYM), SR_HSYM); if (!hdr) return null;
-  var inter = raw.subarray(HLEN + SR_HSYM), out = new Uint8Array(f.ncw * (255 - SR_NSYM)), i, j;
-  for (i = 0; i < f.ncw; i++) { var cw = new Uint8Array(255); for (j = 0; j < 255; j++) cw[j] = inter[j * f.ncw + i]; var d = rsDecode(cw, SR_NSYM); if (!d) return null; out.set(d, i * (255 - SR_NSYM)); }
+  var inter = raw.subarray(HLEN + SR_HSYM), out = new Uint8Array(f.ncw * (255 - f.nsym)), i, j;
+  for (i = 0; i < f.ncw; i++) { var cw = new Uint8Array(255); for (j = 0; j < 255; j++) cw[j] = inter[j * f.ncw + i]; var d = rsDecode(cw, f.nsym); if (!d) return null; out.set(d, i * (255 - f.nsym)); }
   var dv = new DataView(hdr.buffer, hdr.byteOffset, 12);
   return {seed: dv.getUint16(0, true), K: dv.getUint16(2, true), flen: dv.getUint32(4, true), fcrc: dv.getUint32(8, true), payload: out};
 }
@@ -602,7 +603,7 @@ function rot90(bits) { var o = new Array(36); for (var r = 0; r < 6; r++) for (v
 var MK_REF = null;
 function markerRef() {
   if (MK_REF) return MK_REF; MK_REF = [];
-  [0, 1, 2, 3, 4, 5, 10, 11, 12].forEach(function (id) { var b = []; for (var i = 0; i < 36; i++) b.push(MARKERS[id][i] === '1' ? 1 : 0); for (var k = 0; k < 4; k++) { MK_REF.push({id: id, rot: k, bits: b.slice()}); b = rot90(b); } });
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12].forEach(function (id) { var b = []; for (var i = 0; i < 36; i++) b.push(MARKERS[id][i] === '1' ? 1 : 0); for (var k = 0; k < 4; k++) { MK_REF.push({id: id, rot: k, bits: b.slice()}); b = rot90(b); } });
   return MK_REF;
 }
 function toGray(rgba, w, h, step) {          // verkleinert um ganzzahligen Faktor (Mittelwert), Grau = Rec.601
@@ -697,7 +698,7 @@ function decodeImage(rgba, w, h) {
   for (ti = 0; ti < tries.length && !found; ti++) {
     var quads = findQuads(Gy, Math.max(3, Math.round(tries[ti][0] / (step > 1 ? 1 : 1))), tries[ti][1]), ids = {};
     quads.forEach(function (q) { var m = readMarker(Gy, q); if (m && !ids[m.id]) ids[m.id] = m.corners; });
-    var mode = [0, 1, 2, 3, 4, 5].filter(function (k) { return ids[k]; })[0];
+    var mode = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(function (k) { return ids[k]; })[0];
     if (mode !== undefined && ids[10] && ids[11] && ids[12]) found = {mode: mode, ids: ids};
   }
   if (!found) return {ok: false, why: 'marker'};
