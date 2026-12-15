@@ -1,0 +1,11 @@
+/* Aufbereiten: Glätten und Messpunkte reduzieren */
+#aufbereitung-panel .sig-bar label { flex-wrap: wrap; max-width: 100%; }
+#aufbereitung-panel select { max-width: 100%; min-width: 0; }
+#aufbereitung-panel .sig-note { overflow-wrap: anywhere; }
+.prep-table { overflow-x: auto; margin: 8px 0; }
+.prep-table table { border-collapse: collapse; font: 500 11.5px var(--mono); min-width: 100%; }
+.prep-table th { text-align: left; font-weight: 600; color: var(--muted); padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); }
+.prep-table td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.prep-table tr[data-prep-show] { cursor: pointer; }
+.prep-table tr.on td { color: var(--accent); }
+.prep-plot { display: block; width: 100%; margin: 6px 0 2px; }

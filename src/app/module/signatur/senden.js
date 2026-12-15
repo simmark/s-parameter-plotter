@@ -73,7 +73,7 @@ const send = { timer: 0, seed: 0, stream: null, mode: 7, fps: 6, what: 'sbz', by
 async function payload(kind) {
   const s = source();
   if (!s) throw new Error(tx('Keine Messung geöffnet.', 'No measurement open.'));
-  if (kind === 'orig') return withProfile(await original(s.item), s.item);
+  if (kind === 'orig') return SBCore.sbo.packFile(s.meas.name || s.item.name, withProfile(await original(s.item), s.item));
   return (await SBCore.encodeSbz([s.meas], { domain: s.setup.domain, pairs: s.setup.pairs, q: 0.1, settings: settingsFor(s.item) })).bytes;
 }
 function stopSend() {

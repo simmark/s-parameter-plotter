@@ -107,6 +107,24 @@ try {
   const got = await p2.evaluate(async () => (await Store.entries('session')).map(e => e.name));
   report.check('Empfangene Datei ist in der Sitzung', got.includes('frames4.s4p'), got.join(', '));
 
+  // ---------- Empfang der Originaldatei: Name und Portzahl müssen ankommen ----------
+  const orig = await p2.evaluate(async text => {
+    const data = new TextEncoder().encode(text), zip = await SBCore.sbo.packFile('orig4.s4p', data);
+    const st = SBCore.sbo.stream(zip, 7), out = [], c = document.createElement('canvas');
+    for (let s = 0; s < st.K + 3; s++) { st.draw(s, c, 8); out.push(c.toDataURL('image/png').split(',')[1]); }
+    return { out, K: st.K, zip: zip.length, raw: data.length, oldName: SBCore.sbo.nameFor(data), zipName: SBCore.sbo.nameFor(zip) };
+  }, original);
+  report.check('Ältere Sender (Original ohne Namen): Portzahl wird am Inhalt erkannt (.s4p statt .s2p)', orig.oldName === 'Kamera-Empfang.s4p', orig.oldName);
+  report.check('Original wird mit Namen als ZIP gesendet und ist kleiner (' + orig.zip + ' statt ' + orig.raw + ' B)', orig.zipName === 'Kamera-Empfang.zip' && orig.zip < orig.raw);
+  await p2.goto(srv.url); await ready(p2);
+  await p2.click('#tab-signatur'); await p2.waitForSelector('#sig-rx-photos', { state: 'attached' });
+  await p2.setInputFiles('#sig-rx-photos', orig.out.map((b64, i) => ({ name: 'orig_' + String(i).padStart(3, '0') + '.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') })));
+  await p2.waitForFunction(() => /Empfangen und importiert|abgelehnt|fehlgeschlagen/.test(document.getElementById('sig-rx-state')?.textContent || ''), null, { timeout: 90000 });
+  const rxState = await p2.evaluate(() => document.getElementById('sig-rx-state').textContent);
+  await until(p2, async () => (await Store.entries('session')).some(e => e.name === 'orig4.s4p'), undefined, 60000);
+  const origText = await p2.evaluate(async () => { const e = (await Store.entries('session')).find(x => x.name === 'orig4.s4p'); return e ? await (await Store.fileOf(e)).text() : ''; });
+  report.check('Originaldatei kommt mit ihrem Namen an, Byte für Byte gleich, Status „importiert“', origText === original && /Empfangen und importiert/.test(rxState), rxState);
+
   // ---------- Porteinstellungen reisen mit ----------
   // Profil 1: Portpaare setzen (die Datei bringt keine mit), dann SBZ mit Einstellungen speichern und ohne Einstellungen.
   await page.click('#tab-ports');

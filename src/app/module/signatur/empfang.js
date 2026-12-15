@@ -7,7 +7,9 @@ import { tx } from '../../basis/sprache.js';
 
 const rx = { receiver: null, stream: null, running: false, canvas: null, last: null, frames: 0, found: 0 };
 const secure = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
-const say = text => { const el = $('sig-rx-state'); if (el) el.textContent = text; };
+// Letzter Status bleibt erhalten, auch wenn der Tab nach dem Import neu aufgebaut wird.
+let lastSay = '';
+const say = text => { lastSay = text; const el = $('sig-rx-state'); if (el) el.textContent = text; };
 
 function statusText(s) {
   if (!s) return '';
@@ -23,9 +25,13 @@ async function finish() {
   const bytes = rx.receiver.result();
   await stopCamera();
   if (!bytes) { toast(tx('Empfang unvollständig.', 'Reception incomplete.')); return; }
-  const name = (/^SBZ1/.test(new TextDecoder().decode(bytes.subarray(0, 4))) ? 'Kamera-Empfang.sbz' : 'Kamera-Empfang.s2p');
+  const name = SBCore.sbo.nameFor(bytes);
   say(tx('Fertig: ' + bytes.length + ' Bytes, Prüfsumme stimmt. Wird importiert …', 'Done: ' + bytes.length + ' bytes, checksum matches. Importing …'));
-  await ingest(await expandFiles([new File([bytes], name)]));
+  let done = null;
+  try { done = await ingest(await expandFiles([new File([bytes], name)])); } catch (error) { say(tx('Empfang vollständig, Import fehlgeschlagen: ', 'Received completely, import failed: ') + (error?.message || error)); return; }
+  say(done === null
+    ? tx('Empfang vollständig (' + bytes.length + ' Bytes), aber der Import hat die Datei abgelehnt; Meldung siehe Hinweis.', 'Received completely (' + bytes.length + ' bytes), but the import rejected the file; see the notice.')
+    : tx('Empfangen und importiert (' + bytes.length + ' Bytes).', 'Received and imported (' + bytes.length + ' bytes).'));
 }
 
 // Ein Bild (ImageData) in den Empfänger geben. Gibt true zurück, wenn die Datei komplett ist.
@@ -99,7 +105,7 @@ function receiveCard() {
     '<div class="sig-bar">' + actionButton(tx('Kamera starten', 'Start camera'), 'sig-rx', '', 'button primary', '', ' id="sig-rx-go"' + (ok ? '' : ' disabled')) +
     '<label class="button sig-file">' + esc(tx('Fotos der Folge laden …', 'Load photos of the stream …')) + '<input type="file" id="sig-rx-photos" accept="image/*" multiple hidden></label></div>' +
     '<div class="sig-stage sig-video"><video id="sig-rx-video" playsinline muted></video></div>' +
-    '<div class="sig-progress" aria-hidden="true"><span id="sig-rx-bar"></span></div><p class="sig-note" id="sig-rx-state">' + tx('Nicht gestartet.', 'Not started.') + '</p></div></section>';
+    '<div class="sig-progress" aria-hidden="true"><span id="sig-rx-bar"></span></div><p class="sig-note" id="sig-rx-state">' + esc(lastSay || tx('Nicht gestartet.', 'Not started.')) + '</p></div></section>';
 }
 
 registerActions({ 'sig-rx': () => startCamera() });
