@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="S-Parameter Konverter: Touchstone-Dateien (s1p bis s8p), ganze Messreihen und ZIP-Dateien in S-Bilder (PNG) und kompakte SBZ-Dateien umwandeln, mit Dateinamen, Header und Einstellungen; Rückwandlung in Touchstone">
+<title>Signatur-Konverter – Touchstone ↔ S-Bild (Prototyp)</title>
+<style>
+:root{--bg:#F4F1E9;--panel:#FFFEFA;--text:#24302E;--muted:#56645E;--line:#D6DACF;--accent:#BB5031;--ok:#2F6F4F;--warn:#8A6A12;--err:#A33A2A;--info:#2C5E8A;--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--serif:"Source Serif 4",Georgia,"Times New Roman",serif;--mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+[data-theme=dark]{--bg:#121A18;--panel:#1A2522;--text:#E8EDE8;--muted:#9AA9A2;--line:#2C3A36;--accent:#E48764;--ok:#7CC39B;--warn:#D9B45A;--err:#E88C7C;--info:#7FB0DC}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--text);font:14px/1.5 var(--sans)}
+.bar{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.brand{font:600 12px var(--mono);letter-spacing:.18em;color:var(--accent)}
+.bar h1{font:600 20px var(--serif);margin:0}
+.sub{font:11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.chip{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid #8a6fc0;color:#8a6fc0;border-radius:999px;padding:1px 9px}
+[data-theme=dark] .chip{color:#b8a0e8;border-color:#b8a0e8}
+.sp{flex:1}
+button,.btn{font:13px var(--sans);color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover,.btn:hover{border-color:var(--accent)}button:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}
+.ws{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr) minmax(280px,380px);gap:14px;padding:14px 18px}
+@media(max-width:1100px){.ws{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.panel h2{margin:0 0 10px;font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;display:block}
+.drop.over,.drop:hover{border-color:var(--accent);color:var(--text)}
+.row{display:flex;align-items:center;gap:8px;margin:8px 0}.row label{flex:0 0 84px;color:var(--muted);font-size:13px}
+select,input[type=text]{flex:1;min-width:0;font:13px var(--sans);color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.chk{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:13px}.chk input{margin-top:3px}
+.hint{color:var(--muted);font-size:12px;margin:6px 0 0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sel td{background:color-mix(in srgb,var(--accent) 10%,transparent)}tr.clk{cursor:pointer}
+.nm{word-break:break-all}.tw{overflow-x:auto}
+.thumb{display:block;border-radius:3px;background:#000}
+.note{border-left:3px solid var(--info);background:color-mix(in srgb,var(--info) 8%,transparent);padding:8px 10px;border-radius:0 8px 8px 0;font-size:12.5px;margin:8px 0}
+.note.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 9%,transparent)}.note.err{border-color:var(--err);background:color-mix(in srgb,var(--err) 9%,transparent)}.note.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,transparent)}
+pre{font:11.5px/1.45 var(--mono);white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:220px;overflow:auto;margin:6px 0}
+.st{border-top:1px solid var(--line);padding:6px 18px;font:11px var(--mono);color:var(--muted)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#fpwrap{position:relative}#fp{width:100%;height:auto;display:block;border-radius:6px;background:#000;image-rendering:pixelated}
+#fpTip{font:11px var(--mono);color:var(--muted);min-height:16px;margin-top:4px}
+details summary{cursor:pointer;color:var(--muted);font-size:12.5px;margin:6px 0}
+td.ok{color:var(--ok)}td.bad{color:var(--err)}
+</style>
+</head>
+<body>
+<header class="bar">
+  <span class="brand">SIMONLATION</span><h1>Signatur-Konverter</h1><span class="sub">Touchstone ↔ S-Bild ↔ SBZ</span><span class="chip">Prototyp</span><span class="sp"></span>
+  <button id="themeBtn" type="button">Hell / Dunkel</button>
+</header>
+<main class="ws">
+  <section class="col" aria-label="Eingabe und Einstellungen">
+    <div class="panel">
+      <h2>Dateien</h2>
+      <label class="drop" id="drop" for="fin" tabindex="0">Touchstone (.s1p … .s8p), ZIP, S-Bild (.png), .sbz oder Klang-WAV<br>hier ablegen oder klicken<input id="fin" type="file" multiple hidden></label>
+      <div class="btnrow"><button id="clr" type="button">Alles entfernen</button></div>
+      <div id="warn"></div>
+    </div>
+    <div class="panel">
+      <h2>Umwandlung</h2>
+      <div class="row"><label for="oFmt">Ausgabe</label><select id="oFmt"><option value="png" selected>S-Bild (PNG)</option><option value="sbz">SBZ kompakt (Binärdatei)</option><option value="both">Beides</option></select></div>
+      <div class="row"><label for="oBits">PNG-Tiefe</label><select id="oBits"><option value="16" selected>16 Bit (kaum Verlust)</option><option value="8">8 Bit (klein, gröber)</option></select></div>
+      <div class="row"><label for="oQ">SBZ-Schritt</label><select id="oQ"><option value="0.2">0,2 dB (klein)</option><option value="0.1" selected>0,1 dB</option><option value="0.05">0,05 dB (genauer)</option></select></div>
+      <div class="row"><label for="oDom">Zeilen</label><select id="oDom"><option value="mm" selected>Differenzpaare (Mixed-Mode)</option><option value="se">Single-Ended</option></select></div>
+      <div class="row"><label for="oPairs">Paare</label><input id="oPairs" type="text" placeholder="automatisch, z. B. 1-3, 2-4"></div>
+      <div class="row"><label for="oGroup">Messreihe</label><select id="oGroup"><option value="one" selected>Ein Bild je Messung</option><option value="coll">Sammelbild je Gruppe</option></select></div>
+      <div class="row"><label for="oLabel">Reihenname</label><input id="oLabel" type="text" placeholder="optional, z. B. Gleichstromvorlast"></div>
+      <label class="chk"><input id="oOrig" type="checkbox"><span>Originaltext verlustfrei einbetten (macht die PNG-Datei groß)</span></label>
+      <label class="chk"><input id="oPrev" type="checkbox" checked><span>Fingerabdruck-Vorschau als PNG beilegen</span></label>
+      <div class="btnrow"><button id="go" class="primary" type="button" disabled>Umwandeln</button></div>
+      <p class="hint">Mixed-Mode speichert Differenz- und Gleichtaktwerte getrennt. Damit bleiben kleine Werte wie Scc21 auch bei 8 Bit oder SBZ brauchbar. Single-Ended gibt die Messung 1:1 wieder.</p>
+    </div>
+  </section>
+  <section class="col" aria-label="Listen">
+    <div class="panel">
+      <h2>Eingang <span id="inCnt"></span></h2>
+      <div class="tw"><table><thead><tr><th>Vorschau</th><th>Name</th><th>Ports</th><th>Punkte</th><th>Bereich</th><th>Quelle</th></tr></thead><tbody id="inBody"></tbody></table></div>
+      <div id="inEmpty" class="hint">Noch nichts geladen.</div>
+    </div>
+    <div class="panel">
+      <h2>Ausgang <span id="outCnt"></span></h2>
+      <div id="outNote"></div>
+      <div class="tw"><table><thead><tr><th>Datei</th><th>Größe</th><th>Prüfung</th><th></th></tr></thead><tbody id="outBody"></tbody></table></div>
+      <div class="btnrow"><button id="zipAll" type="button" disabled>Alles als ZIP speichern</button><button id="toTs" type="button" disabled>Eingang als Touchstone speichern</button></div>
+      <label class="chk"><input id="oRest" type="checkbox" checked><span>Beim Rückwandeln eingebettetes Original verwenden, wenn vorhanden</span></label>
+      <p class="hint" id="saveHint"></p>
+    </div>
+  </section>
+  <section class="col" aria-label="Inspektor">
+    <div class="panel">
+      <h2>Fingerabdruck</h2>
+      <div id="fpwrap"><canvas id="fp" width="480" height="40"></canvas></div><div id="fpTip">Auswahl in der Eingangsliste treffen.</div>
+      <p class="hint">Jeder Streifen ist ein Parameter, von links (niedrige Frequenz) nach rechts. Helligkeit = Betrag, Farbe = Phase.</p>
+    </div>
+    <div class="panel" id="sboPanel">
+      <h2>Optisch senden</h2>
+      <p class="hint">Zeigt eine Ausgabedatei als laufende Folge farbiger Rahmen. Ein Handy mit dem Empfänger (Analyzer, Tab Signatur, oder unten) liest sie mit der Kamera. In der Simulation geprüft, nicht mit echtem Handy.</p>
+      <div class="row"><label for="sboSrc">Datei</label><select id="sboSrc"><option value="">erst umwandeln</option></select></div>
+      <div class="row"><label for="sboMode">Raster · Stufen</label><select id="sboMode"><option value="1" selected>64 × 64 · 4 (robust)</option><option value="0">96 × 96 · 4 (schneller)</option><option value="3">64 × 64 · 3</option><option value="5">48 × 48 · 2</option></select></div>
+      <div class="row"><label for="sboFps">Rahmen/s</label><select id="sboFps"><option>3</option><option>4</option><option selected>6</option><option>8</option><option>10</option></select></div>
+      <div class="btnrow"><button type="button" class="primary" id="sboGo" disabled>Senden starten</button><button type="button" id="sboFull" disabled>Vollbild</button></div>
+      <div id="sboStage" style="display:none;background:#101614;padding:10px;border-radius:8px;text-align:center"><canvas id="sboCv" style="width:min(100%,460px);aspect-ratio:1;image-rendering:pixelated;background:#fff"></canvas></div>
+      <div id="sboInfo" class="hint"></div>
+    </div>
+    <div class="panel" id="rxPanel">
+      <h2>Empfangen</h2>
+      <p class="hint">Liest die Sendefolge eines anderen Bildschirms und legt die Datei in die Eingangsliste. Die Kamera geht nur über https oder localhost; Fotos der Folge lassen sich immer laden.</p>
+      <div class="btnrow"><button type="button" class="primary" id="rxGo">Kamera starten</button><label class="btn">Fotos der Folge laden …<input type="file" id="rxPhotos" accept="image/*" multiple hidden></label></div>
+      <video id="rxVideo" playsinline muted style="display:none;width:min(100%,460px);background:#000;border-radius:6px"></video>
+      <div id="rxInfo" class="hint">Nicht gestartet.</div>
+    </div>
+    <div class="panel">
+      <h2>Mitgespeichert</h2>
+      <div id="meta" class="hint">Hier erscheinen Dateiname, Einstellungen und Header der ausgewählten Messung.</div>
+    </div>
+  </section>
+</main>
+<div class="st">Lokal berechnet · keine Fremdanfragen · Kern 0.1 · Prototyp</div>
+<\script>
+/*CORE*/
+<\/script>
+<\script>
+(function(){
+'use strict';
+var SB=window.SBCore,$=function(s){return document.querySelector(s);};
+var st={ins:[],outs:[],sel:-1,dl:null};
+try{var th=localStorage.getItem('sl-theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}
+$('#themeBtn').addEventListener('click',function(){var d=document.documentElement,n=d.getAttribute('data-theme')==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('sl-theme',n);}catch(e){}});
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function fmtB(b){return b>=1e6?(b/1e6).toFixed(2)+' MB':b>=1e3?(b/1e3).toFixed(1)+' kB':b+' B';}
+function fmtF(f){return f>=1e9?(f/1e9).toPrecision(3)+' GHz':f>=1e6?(f/1e6).toPrecision(3)+' MHz':f>=1e3?(f/1e3).toPrecision(3)+' kHz':f.toPrecision(3)+' Hz';}
+function note(el,kind,txt){var d=document.createElement('div');d.className='note '+(kind||'');d.textContent=txt;el.appendChild(d);}
+/* ---------- Speichern ---------- */
+function saveFile(name,bytes,mime){
+  if(st.dl)return st.dl.save({filename:name,data:new Blob([bytes],{type:mime||'application/octet-stream'})}).then(function(){return true;},function(e){if(e&&e.code==='declined')return false;throw e;});
+  var a=document.createElement('a'),u=URL.createObjectURL(new Blob([bytes],{type:mime||'application/octet-stream'}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},4000);return Promise.resolve(true);
+}
+if(window.claude&&window.claude.use){window.claude.use('downloads').then(function(d){if(d){st.dl=d;}hint();}).catch(function(){});}
+function hint(){$('#saveHint').textContent=st.dl?'Speichern fragt dich zur Bestätigung. In der veröffentlichten Seite können manche Dateiendungen abgelehnt werden. Dann hilft die lokale HTML-Datei.':'';}
+/* ---------- Laden ---------- */
+function readBuf(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(new Uint8Array(r.result));};r.onerror=function(){rej(r.error);};r.readAsArrayBuffer(f);});}
+async function addFiles(files){
+  var W=$('#warn');W.textContent='';
+  for(var i=0;i<files.length;i++){
+    var f=files[i];
+    try{var u8=await readBuf(f),r=await SB.readAny(f.name,u8);
+      r.list.forEach(function(x){st.ins.push({path:x.path,meas:x.meas,via:x.via,size:x.meas.bytes||u8.length});});
+      r.warn.forEach(function(w){note(W,'warn',w);});
+    }catch(e){note(W,'err',f.name+': '+e.message);}
+  }
+  renderIns();if(st.sel<0&&st.ins.length)select(0);
+}
+$('#fin').addEventListener('change',function(){addFiles(Array.prototype.slice.call(this.files));this.value='';});
+var drop=$('#drop');
+['dragenter','dragover'].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('over');});});
+['dragleave','drop'].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('over');});});
+document.addEventListener('drop',function(e){if(e.dataTransfer&&e.dataTransfer.files.length)addFiles(Array.prototype.slice.call(e.dataTransfer.files));});
+$('#clr').addEventListener('click',function(){st.ins=[];st.outs=[];st.sel=-1;$('#warn').textContent='';renderIns();renderOuts();clearView();});
+function renderIns(){
+  var tb=$('#inBody');tb.textContent='';
+  st.ins.forEach(function(x,k){
+    var m=x.meas,tr=document.createElement('tr');tr.className='clk'+(k===st.sel?' sel':'');tr.tabIndex=0;
+    var c0=document.createElement('td'),cv=document.createElement('canvas');cv.className='thumb';
+    try{var fp=SB.fingerprint(m,{width:120,strip:2,pairs:pairsFor(m)});cv.width=fp.w;cv.height=fp.h;cv.getContext('2d').putImageData(new ImageData(fp.data,fp.w,fp.h),0,0);cv.style.width='90px';cv.style.height=Math.min(54,fp.h*0.75)+'px';}catch(e){}
+    c0.appendChild(cv);tr.appendChild(c0);
+    function td(t,c){var d=document.createElement('td');d.textContent=t;if(c)d.className=c;tr.appendChild(d);return d;}
+    td(m.name,'nm');td(m.N,'n');td(m.f.length,'n');td(fmtF(m.f[0])+' … '+fmtF(m.f[m.f.length-1]),'n');td(x.via+(m.fromImage?' · '+(m.bits?m.bits+' Bit':''):''));
+    tr.addEventListener('click',function(){select(k);});tr.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();select(k);}});
+    tb.appendChild(tr);
+  });
+  $('#inEmpty').hidden=st.ins.length>0;$('#inCnt').textContent=st.ins.length?'('+st.ins.length+')':'';
+  $('#go').disabled=!st.ins.length;$('#toTs').disabled=!st.ins.length;
+}
+/* ---------- Auswahl, Vorschau, Metadaten ---------- */
+function parsePairs(txt,N){
+  if(!txt||!txt.trim())return null;var out=[],used={},ok=true;
+  txt.split(/[,;]/).forEach(function(p){var m=/^\s*(\d+)\s*[-–]\s*(\d+)\s*$/.exec(p);if(!m){ok=false;return;}var a=+m[1]-1,b=+m[2]-1;if(a<0||b<0||a>=N||b>=N||a===b||used[a]||used[b]){ok=false;return;}used[a]=used[b]=1;out.push([a,b]);});
+  return ok&&out.length?out:null;
+}
+function pairsFor(m){return parsePairs($('#oPairs').value,m.N)||SB.defaultPairs(m.N);}
+function clearView(){var c=$('#fp');c.width=480;c.height=40;c.getContext('2d').clearRect(0,0,480,40);$('#meta').textContent='Hier erscheinen Dateiname, Einstellungen und Header der ausgewählten Messung.';}
+var curFp=null;
+function select(k){
+  st.sel=k;renderIns();var x=st.ins[k];if(!x)return;var m=x.meas,pairs=pairsFor(m);
+  var fp=SB.fingerprint(m,{width:480,strip:7,pairs:pairs});curFp=fp;$('#fpTip').textContent='';var c=$('#fp');c.width=fp.w;c.height=fp.h;c.getContext('2d').putImageData(new ImageData(fp.data,fp.w,fp.h),0,0);
+  var M=$('#meta');M.textContent='';
+  var dl=document.createElement('div');
+  function line(a,b){var d=document.createElement('div');var s=document.createElement('span');s.style.color='var(--muted)';s.textContent=a+': ';d.appendChild(s);d.appendChild(document.createTextNode(b));dl.appendChild(d);}
+  line('Name',m.name);line('Pfad',x.path);line('Ports',m.N+' (Bezugswiderstand '+m.z0+' Ω)');line('Punkte',m.f.length+', '+fmtF(m.f[0])+' bis '+fmtF(m.f[m.f.length-1]));
+  line('Optionszeile',(m.optLine||'').trim());if(m.dc)line('Gleichstromsatz','vorhanden (f = 0)');if(m.noise)line('Rauschdaten','vorhanden, '+m.noise.split('\n').length+' Zeilen');
+  if(m.bytes)line('Original',fmtB(m.bytes)+', CRC32 '+(m.crc>>>0).toString(16).padStart(8,'0'));
+  M.appendChild(dl);
+  if(m.header&&m.header.length){var d=document.createElement('details');var s=document.createElement('summary');s.textContent='Header ('+m.header.length+' Zeilen)';d.appendChild(s);var pre=document.createElement('pre');pre.textContent=m.header.join('\n');d.appendChild(pre);M.appendChild(d);}
+}
+$('#fp').addEventListener('mousemove',function(e){if(!curFp)return;var r=this.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*curFp.h,i=Math.floor(y/(curFp.strip+curFp.gap));$('#fpTip').textContent=curFp.names[i]?curFp.names[i]:'';});
+$('#oPairs').addEventListener('change',function(){renderIns();if(st.sel>=0)select(st.sel);});
+/* ---------- Umwandeln ---------- */
+function stem(n){return n.replace(/^.*[\\/]/,'').replace(/[^\p{L}\p{N} ._-]+/gu,'_');}
+function stats(s){return 'Median '+s.relMed.toFixed(0)+' dB, schlechtester '+s.relMax.toFixed(0)+' dB';}
+async function convert(){
+  var O=$('#outNote');O.textContent='';st.outs=[];renderOuts();$('#go').disabled=true;
+  var fmt=$('#oFmt').value,bits=parseInt($('#oBits').value,10),q=parseFloat($('#oQ').value),domSel=$('#oDom').value,grouping=$('#oGroup').value,label=$('#oLabel').value.trim(),emb=$('#oOrig').checked,prev=$('#oPrev').checked;
+  var items=st.ins.map(function(x){return x.meas;}),groups=[];
+  items.forEach(function(m){var g=null;for(var i=0;i<groups.length;i++)if(SB.sameGrid(groups[i][0],m)){g=groups[i];break;}if(!g){g=[];groups.push(g);}g.push(m);});
+  var serId=Date.now().toString(36),jobs=[];
+  groups.forEach(function(g){
+    if(grouping==='coll'){for(var i=0;i<g.length;i+=60)jobs.push(g.slice(i,i+60));}else g.forEach(function(m){jobs.push([m]);});
+  });
+  var notes=0;
+  try{
+    for(var j=0;j<jobs.length;j++){
+      var job=jobs[j],first=job[0],pairs=pairsFor(first),dom=(domSel==='mm'&&first.N>=4&&pairs.length)?'mm':'se';
+      if(domSel==='mm'&&dom==='se'){note(O,'info',first.name+': '+first.N+' Ports, Zeilen als Single-Ended gespeichert (für Mixed-Mode braucht es mindestens 4 Ports).');}
+      if(parsePairs($('#oPairs').value,first.N)===null&&$('#oPairs').value.trim())note(O,'warn',first.name+': Paare passen nicht zu '+first.N+' Ports, Standard verwendet.');
+      var series=(job.length>1||label)?{id:serId,label:label||null,count:job.length}:null;
+      var base=job.length>1?('Sammelbild '+(label?label+' ':'')+first.N+'-Port '+job.length+'x'+(jobs.length>1?' '+(j+1):'')):first.name;
+      base=stem(base);
+      var o={bits:bits,q:q,domain:dom,pairs:pairs,embedOriginal:emb,series:series,settings:{bits:bits,q:q,domain:dom,source:'Signatur-Konverter'}};
+      if(fmt==='png'||fmt==='both'){
+        var e=await SB.encodePng(job,o),d=await SB.decodePng(e.bytes),sMM=[],worst=null;
+        job.forEach(function(m,k){var s=SB.compareIn(m,d.items[k],dom,dom==='mm'?pairs:null);sMM.push(s);if(!worst||s.relMax>worst.relMax)worst=s;});
+        st.outs.push({name:base+'.sbild.png',bytes:e.bytes,mime:'image/png',check:'Rundlauf '+(dom==='mm'?'Mixed-Mode':'Single-Ended')+': '+stats(worst),ok:worst.relMax<-25,files:job.length});
+      }
+      if(fmt==='sbz'||fmt==='both'){
+        var z=await SB.encodeSbz(job,o),dz=await SB.decodeSbz(z.bytes),w2=null;
+        job.forEach(function(m,k){var s=SB.compareIn(m,dz.items[k],dom,dom==='mm'?pairs:null);if(!w2||s.relMax>w2.relMax)w2=s;});
+        st.outs.push({name:base+'.sbz',bytes:z.bytes,mime:'application/octet-stream',check:'Rundlauf '+(dom==='mm'?'Mixed-Mode':'Single-Ended')+': '+stats(w2),ok:w2.relMax<-25,files:job.length});
+      }
+      if(prev&&job.length===1){var fp=SB.fingerprint(first,{width:640,strip:8,pairs:pairs,domain:dom}),cv=document.createElement('canvas');cv.width=fp.w;cv.height=fp.h;cv.getContext('2d').putImageData(new ImageData(fp.data,fp.w,fp.h),0,0);
+        var blob=await new Promise(function(r){cv.toBlob(r,'image/png');});st.outs.push({name:base+'.fingerabdruck.png',bytes:new Uint8Array(await blob.arrayBuffer()),mime:'image/png',check:'Vorschau, keine Daten',ok:true,files:1,preview:true});}
+      renderOuts();
+    }
+    note(O,'ok',jobs.length+(jobs.length>1?' Aufträge':' Auftrag')+' erledigt. „Prüfung“ rechnet das Bild zurück und vergleicht mit dem Original in der gespeicherten Zeilenart (Werte über −80 dB).');
+  }catch(e){note(O,'err','Fehler: '+e.message);}
+  $('#go').disabled=!st.ins.length;
+}
+$('#go').addEventListener('click',convert);
+function renderOuts(){
+  var tb=$('#outBody');tb.textContent='';
+  st.outs.forEach(function(o,k){
+    var tr=document.createElement('tr');function td(t,c){var d=document.createElement('td');d.textContent=t;if(c)d.className=c;tr.appendChild(d);return d;}
+    td(o.name,'nm');td(fmtB(o.bytes.length),'n');var c=td(o.check);c.className=o.ok?'ok':'bad';
+    var a=document.createElement('td'),b=document.createElement('button');b.type='button';b.textContent='Speichern';b.addEventListener('click',function(){saveFile(o.name,o.bytes,o.mime).catch(function(e){note($('#outNote'),'err','Speichern nicht möglich: '+(e&&(e.code||e.message)));});});a.appendChild(b);tr.appendChild(a);tb.appendChild(tr);
+  });
+  $('#outCnt').textContent=st.outs.length?'('+st.outs.length+')':'';$('#zipAll').disabled=!st.outs.length;if(typeof sboFill==='function')sboFill();
+}
+async function manifest(){
+  var ins=[],outs=[],i;
+  for(i=0;i<st.ins.length;i++){var x=st.ins[i],m=x.meas;ins.push({name:m.name,path:x.path,via:x.via,ports:m.N,z0:m.z0,points:m.f.length,fmin:m.f[0],fmax:m.f[m.f.length-1],bytes:m.bytes||null,sha256:m.origBytes?await SB.util.sha256(m.origBytes):null,headerLines:(m.header||[]).length});}
+  for(i=0;i<st.outs.length;i++){var o=st.outs[i];outs.push({name:o.name,bytes:o.bytes.length,sha256:await SB.util.sha256(o.bytes),files:o.files,check:o.check});}
+  return {schema:'simonlation.messpaket/0.1',app:'SIMONLATION Signatur-Konverter (Kern '+SB.version+')',created:new Date().toISOString(),inputs:ins,outputs:outs};
+}
+$('#zipAll').addEventListener('click',async function(){
+  try{var files=st.outs.map(function(o){return {name:o.name,data:o.bytes};});files.push({name:'manifest.json',data:new TextEncoder().encode(JSON.stringify(await manifest(),null,1))});
+    var z=await SB.zipWrite(files,{compress:true});await saveFile('Signatur-Ausgabe '+new Date().toISOString().slice(0,10)+'.zip',z,'application/zip');}
+  catch(e){note($('#outNote'),'err','Speichern nicht möglich: '+(e&&(e.code||e.message)));}
+});
+/* ---------- Zurück zu Touchstone ---------- */
+$('#toTs').addEventListener('click',async function(){
+  var O=$('#outNote');O.textContent='';
+  try{var files=[],useOrig=$('#oRest').checked,seen={};
+    for(var i=0;i<st.ins.length;i++){var m=st.ins[i].meas,data,how;
+      if(useOrig&&m.origBytes){data=m.origBytes;how='Original';}
+      else if(useOrig&&m.origDeflated){data=await SB.util.inflate(m.origDeflated);how='Original aus Bild';}
+      else{data=new TextEncoder().encode(SB.toTouchstone(m));how='neu berechnet';}
+      var nm=m.name.replace(/^.*[\\/]/,'');if(!/\.s\d+p$/i.test(nm))nm+='.s'+m.N+'p';var k=nm,c=1;while(seen[k]){k=nm.replace(/(\.s\d+p)$/i,'_'+(++c)+'$1');}seen[k]=1;files.push({name:k,data:data});note(O,'info',k+': '+how);}
+    if(files.length===1)await saveFile(files[0].name,files[0].data,'text/plain');
+    else await saveFile('Touchstone-Dateien '+new Date().toISOString().slice(0,10)+'.zip',await SB.zipWrite(files,{compress:true}),'application/zip');
+  }catch(e){note(O,'err','Fehler: '+(e&&(e.code||e.message)));}
+});
+
+/* ---------- Optisch senden und empfangen ---------- */
+var sbo={timer:0,seed:0,stream:null};
+function sboFill(){var sel=$('#sboSrc'),keep=sel.value;sel.textContent='';
+  if(!st.outs.length){var o0=document.createElement('option');o0.value='';o0.textContent='erst umwandeln';sel.appendChild(o0);}
+  st.outs.forEach(function(o,k){var e=document.createElement('option');e.value=String(k);e.textContent=o.name+' ('+fmtB(o.bytes.length)+')';if(/\.sbz$/i.test(o.name)&&!keep)e.selected=true;sel.appendChild(e);});
+  if(keep&&sel.querySelector('option[value="'+keep+'"]'))sel.value=keep;
+  $('#sboGo').disabled=!st.outs.length;$('#sboFull').disabled=!st.outs.length;}
+function sboStop(){clearInterval(sbo.timer);sbo.timer=0;$('#sboGo').textContent='Senden starten';}
+function sboFrame(){var cv=$('#sboCv');sbo.stream.draw(sbo.seed,cv,8);$('#sboInfo').textContent='Rahmen '+sbo.seed+' · '+sbo.stream.K+' Blöcke nötig';sbo.seed=(sbo.seed+1)&0xffff;}
+$('#sboGo').addEventListener('click',function(){
+  if(sbo.timer){sboStop();return;}
+  var o=st.outs[Number($('#sboSrc').value)];if(!o)return;
+  var mode=Number($('#sboMode').value),fps=Number($('#sboFps').value);
+  sbo.stream=SB.sbo.stream(o.bytes,mode);sbo.seed=0;$('#sboStage').style.display='block';sboFrame();
+  sbo.timer=setInterval(sboFrame,1000/fps);$('#sboGo').textContent='Senden stoppen';
+  var e=SB.sbo.estimate(o.bytes.length,mode,fps,0.1);
+  $('#sboInfo').textContent=fmtB(o.bytes.length)+' in '+e.K+' Blöcken, etwa '+e.frames+' Rahmen bis alles da ist, bei '+fps+' Rahmen/s ungefähr '+e.seconds.toFixed(1)+' s (Rechnung, nicht gemessen).';
+});
+$('#sboFull').addEventListener('click',function(){$('#sboStage').style.display='block';var c=$('#sboCv');if(!sbo.stream&&!sbo.timer)$('#sboGo').click();if(c.requestFullscreen)c.requestFullscreen().catch(function(){});});
+var rx={r:null,run:false,stream:null,cv:null};
+function rxSay(t){$('#rxInfo').textContent=t;}
+function rxFeed(img){var r=rx.r.feed(img.data,img.width,img.height),s=rx.r.status();
+  rxSay((s.K?s.rank+' von '+s.K+' Blöcken':'noch kein Rahmen erkannt')+' · '+s.read+' von '+s.frames+' Rahmen gelesen'+(r.ok?'':' · Rahmen nicht lesbar ('+(r.why||'?')+')'));return rx.r.done();}
+async function rxDone(){var b=rx.r.result();await rxStop();if(!b){rxSay('Empfang unvollständig.');return;}
+  var name=(String.fromCharCode(b[0],b[1],b[2],b[3])==='SBZ1')?'Kamera-Empfang.sbz':'Kamera-Empfang.bin';
+  rxSay('Fertig: '+b.length+' Bytes, Prüfsumme stimmt. Liegt in der Eingangsliste.');await addFiles([new File([b],name)]);}
+async function rxStop(){rx.run=false;if(rx.stream){rx.stream.getTracks().forEach(function(t){t.stop();});rx.stream=null;}var v=$('#rxVideo');v.srcObject=null;v.style.display='none';$('#rxGo').textContent='Kamera starten';}
+$('#rxGo').addEventListener('click',async function(){
+  if(rx.run){await rxStop();return;}
+  if(!(window.isSecureContext&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){rxSay('Die Kamera ist hier gesperrt (nur https oder localhost). Fotos der Folge laden geht trotzdem.');return;}
+  try{rx.r=SB.sbo.receiver();rx.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
+    var v=$('#rxVideo');v.srcObject=rx.stream;v.style.display='block';await v.play();rx.run=true;$('#rxGo').textContent='Kamera aus';rxSay('Kamera läuft. Das ganze Sendebild ins Bild nehmen, ruhig halten.');
+    while(rx.run){if(v.readyState>=2&&v.videoWidth){var k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));rx.cv=rx.cv||document.createElement('canvas');rx.cv.width=Math.round(v.videoWidth*k);rx.cv.height=Math.round(v.videoHeight*k);
+        var cx=rx.cv.getContext('2d',{willReadFrequently:true});cx.drawImage(v,0,0,rx.cv.width,rx.cv.height);if(rxFeed(cx.getImageData(0,0,rx.cv.width,rx.cv.height))){await rxDone();return;}}
+      await new Promise(function(r){setTimeout(r,60);});}
+  }catch(e){rxSay('Kamera nicht verfügbar: '+(e&&e.message));await rxStop();}
+});
+$('#rxPhotos').addEventListener('change',async function(ev){
+  var files=Array.prototype.slice.call(ev.target.files).sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true});});ev.target.value='';
+  rx.r=SB.sbo.receiver();
+  for(var i=0;i<files.length;i++){var bm;try{bm=await createImageBitmap(files[i]);}catch(e){continue;}
+    var cv=document.createElement('canvas'),k=Math.min(1,1920/Math.max(bm.width,bm.height));cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);
+    var cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(bm,0,0,cv.width,cv.height);if(rxFeed(cx.getImageData(0,0,cv.width,cv.height))){await rxDone();return;}
+    await new Promise(function(r){setTimeout(r,0);});}
+  rxSay($('#rxInfo').textContent+' · Die Fotos reichen nicht für die ganze Datei.');
+});
+window.__conv={st:st,addFiles:addFiles,convert:convert,SB:SB,select:select};
+renderIns();
+})();
+<\/script>
+</body>
+</html>

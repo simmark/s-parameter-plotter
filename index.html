@@ -1020,6 +1020,34 @@ html[data-theme="dark"] .src-shell {--src-term0:#263c57;--src-term1:#513826;--sr
 .src-map td button[aria-pressed="true"],.src-map td button:focus-visible {border-color:var(--accent);border-radius:4px;background:var(--surface);}
 .src-map-detail {display:flex;flex-wrap:wrap;align-items:center;gap:.55rem 1rem;padding:.65rem .85rem;overflow-wrap:anywhere;}
 .src-map-detail code {font-family:var(--mono);}
+/* Signatur: Fingerabdruck, Wave-Signature, Senden und Empfangen */
+.sig-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 10px; font-size: 12px; }
+.sig-bar label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.sig-bar select, .sig-bar input[type="text"] { font: 600 12px var(--mono); color: var(--ink); background: var(--surface); border: 1px solid var(--line-dark); border-radius: 6px; padding: 4px 6px; }
+.sig-file { cursor: pointer; display: inline-flex; align-items: center; }
+.sig-note { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.sig-h { margin: 14px 0 6px; font-size: 12px; font-weight: 650; color: var(--muted); }
+.sig-wrap { position: relative; width: 100%; min-width: 0; }
+.sig-wrap canvas { display: block; width: 100%; }
+.sig-ov { position: absolute; inset: 0; touch-action: pan-y; }
+.sig-read { margin: 8px 0 0; font: 500 11.5px/1.5 var(--mono); color: var(--ink); min-height: 1.5em; overflow-wrap: anywhere; }
+.sig-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 2px 10px; font: 500 11.5px var(--mono); padding: 4px 0 8px; }
+.sig-checks label { display: flex; gap: 5px; align-items: center; }
+.sig-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.sig-thumb { display: grid; gap: 4px; text-align: left; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; min-width: 0; }
+.sig-thumb:hover { border-color: var(--accent); }
+.sig-thumb.is-bad { opacity: .5; }
+.sig-tw canvas { display: block; width: 100%; }
+.sig-tn { font: 500 10.5px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sig-stage { display: grid; place-items: center; background: #101614; border-radius: 8px; padding: 10px; margin: 6px 0; }
+.sig-stage canvas { width: min(100%, 520px); aspect-ratio: 1; image-rendering: pixelated; background: #fff; }
+.sig-stage:has(canvas:not([data-live])) { display: none; }
+.sig-video:not(.on) { display: none; }
+.sig-stage canvas:fullscreen { width: min(100vw, 100vh); }
+.sig-video video { width: min(100%, 520px); background: #000; border-radius: 4px; }
+.sig-progress { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 8px; }
+.sig-progress span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+.sig-bar .button { white-space: normal; max-width: 100%; text-align: left; }
 /* Kleines Liniendiagramm (analyse/minidiagramm.js) */
 .mini-chart { width: 100%; height: auto; display: block; font: 11px var(--mono); }
 .mini-chart .grid { stroke: var(--line, #e8e5dc); stroke-width: 1; }
@@ -1940,6 +1968,8 @@ window.I18N = (() => {
   try { lang = localStorage.getItem('spa-lang') || ((navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en'); } catch { /* default */ }
   const EXACT = new Map(Object.entries({
     "Microstrip 100 Ω diff": "Microstrip 100 Ω diff",
+    "Fingerabdruck und Wave-Signature der Messung, als Bild oder Klang speichern, optisch senden und empfangen": "Fingerprint and wave signature of the measurement; save as image or sound, send optically and receive",
+    "Signatur": "Signature",
     "Steckverbinder: Kanäle, Einfügedämpfung, Rückfluss, NEXT und FEXT auf einen Blick": "Connector: channels, insertion loss, return loss, NEXT and FEXT at a glance",
     "TDR-Beispiel: Microstrip 50 Ω mit Steckerübergängen": "TDR example: microstrip 50 Ω with connector transitions",
     "TDR-Beispiel: differentielle Microstrip 100 Ω mit Steckerübergängen": "TDR example: differential microstrip 100 Ω with connector transitions",
@@ -2504,7 +2534,7 @@ window.I18N = (() => {
     'Betrag (dB)': 'Magnitude (dB)', 'Winkel (°)': 'Angle (°)',
     "Automatisch · ": "Automatic · ", " · sicher erkannt": " · detected with confidence", " · wahrscheinlich": " · probable", " · nicht eindeutig": " · not conclusive", "Automatisch erkannt: ": "Detected automatically: ", " · Fixture Serie": " · series fixture", " · Fixture Shunt": " · shunt fixture", " · Fixture Eintor": " · one-port fixture", "kapazitiv": "capacitive", "induktiv": "inductive", "Die Formel gilt für eine Eintor-Messung gegen Masse. Weit weg von Z₀ sinkt die Messgenauigkeit eines VNA deutlich. ": "The formula holds for a one-port measurement to ground. Far from Z₀ the accuracy of a VNA drops considerably. ",
     " · Y-Skala: Mausrad und Ziehen": " · Y scale: wheel and drag",
-    "Kein lesbares ZIP-Archiv. Das Ende des Archivs fehlt, die Datei ist vermutlich unvollständig.": "Not a readable ZIP archive. The end of the archive is missing; the file is probably incomplete.", "Kein lesbares ZIP-Archiv.": "Not a readable ZIP archive.", "Mehrteilige ZIP-Archive werden nicht unterstützt.": "Multi-part ZIP archives are not supported.", "Das ZIP64-Archiv ist beschädigt.": "The ZIP64 archive is damaged.", "Das ZIP-Archiv enthält ungültige Größenangaben.": "The ZIP archive contains invalid sizes.", "Das Inhaltsverzeichnis des ZIP-Archivs ist beschädigt.": "The directory of the ZIP archive is damaged.", "Unsicherer oder ungültiger Pfad im Archiv.": "Unsafe or invalid path in the archive.", "Verschlüsselte ZIP-Einträge werden nicht unterstützt.": "Encrypted ZIP entries are not supported.", "Dieser Browser kann komprimierte ZIP-Einträge nicht entpacken.": "This browser cannot unpack compressed ZIP entries.", "Die Datei überschreitet 100 MiB.": "The file exceeds 100 MiB.", "Der Eintrag ist beschädigt und lässt sich nicht entpacken.": "The entry is damaged and cannot be unpacked.", "Der Eintrag ist beschädigt (Länge weicht ab).": "The entry is damaged (length differs).", "Der Eintrag ist beschädigt (Prüfsumme weicht ab).": "The entry is damaged (checksum differs).", "Der Eintrag ist beschädigt.": "The entry is damaged.", "Der Eintrag ist abgeschnitten.": "The entry is truncated.", "Der Eintrag ist größer als im Archiv angegeben.": "The entry is larger than the archive states.", "Die Sicherung überschreitet 4 GiB und kann nicht als eine ZIP-Datei geschrieben werden.": "The backup exceeds 4 GiB and cannot be written as one ZIP file.", "Der Browserspeicher ist nicht verfügbar.": "Browser storage is not available.", "Der Schreibvorgang wurde abgebrochen.": "The write was aborted.", "Die Datenbank wird von einem anderen Tab mit einer älteren Version blockiert. Schließe die anderen Tabs der App und lade neu.": "The database is blocked by another tab running an older version. Close the other tabs of the app and reload.", "Der Speicherplatz des Browsers reicht für diesen Import nicht aus.": "The browser storage is too small for this import.", "Der Speicherplatz des Browsers reicht nicht aus.": "The browser storage is full.", "Die Datei konnte nicht gespeichert werden: ": "The file could not be saved: ", "Die gespeicherte Datei fehlt im Browserspeicher. Bitte erneut importieren.": "The stored file is missing from browser storage. Please import it again.", "Die gespeicherte Datei fehlt.": "The stored file is missing.", "Die gespeicherte Datei hat eine andere Länge.": "The stored file has a different length.", "Die gespeicherte Datei weicht vom Original ab.": "The stored file differs from the original.", "Die Datei ist leer.": "The file is empty.", "Gib einen Namen für die Bibliothek ein.": "Enter a name for the library.", "Eine Bibliothek mit diesem Namen gibt es schon.": "A library with this name already exists.", "Die Sicherung ist beschädigt (Inhaltsverzeichnis nicht lesbar).": "The backup is damaged (manifest unreadable).", "Die Datei ist keine Sicherung des S-Parameter Analyzers.": "The file is not a backup of S-Parameter Analyzer.", "Unsicherer oder ungültiger Pfad in der Sicherung.": "Unsafe or invalid path in the backup.", "Der Dateiinhalt fehlt in der Sicherung.": "The file content is missing from the backup.", "Der Dateiinhalt in der Sicherung ist beschädigt.": "The file content in the backup is damaged.", "Das Archiv würde entpackt mehr als 2 GiB belegen und wird nicht geladen.": "Unpacked, the archive would take more than 2 GiB and is not loaded.", "Das Archiv enthält keine Touchstone- oder SPICE-Dateien.": "The archive contains no Touchstone or SPICE files.", "Die Sitzung konnte nicht vollständig bereinigt werden: ": "The session could not be cleaned up completely: ", "Die gespeicherte Kopie konnte nicht aktualisiert werden: ": "The stored copy could not be updated: ", "Die Bibliothek lässt sich nicht lesen: ": "The library cannot be read: ", "Dauerhafter Speicher ist hier nicht verfügbar: ": "Permanent storage is not available here: ", "Sicherung fehlgeschlagen: ": "Backup failed: ", " ist keine Sicherung des S-Parameter Analyzers.": " is not a backup of S-Parameter Analyzer.", " fehlt im Browserspeicher. Die Sicherung wurde nicht erstellt.": " is missing from browser storage. The backup was not created.",
+    "Kein lesbares ZIP-Archiv. Das Ende des Archivs fehlt, die Datei ist vermutlich unvollständig.": "Not a readable ZIP archive. The end of the archive is missing; the file is probably incomplete.", "Kein lesbares ZIP-Archiv.": "Not a readable ZIP archive.", "Mehrteilige ZIP-Archive werden nicht unterstützt.": "Multi-part ZIP archives are not supported.", "Das ZIP64-Archiv ist beschädigt.": "The ZIP64 archive is damaged.", "Das ZIP-Archiv enthält ungültige Größenangaben.": "The ZIP archive contains invalid sizes.", "Das Inhaltsverzeichnis des ZIP-Archivs ist beschädigt.": "The directory of the ZIP archive is damaged.", "Unsicherer oder ungültiger Pfad im Archiv.": "Unsafe or invalid path in the archive.", "Verschlüsselte ZIP-Einträge werden nicht unterstützt.": "Encrypted ZIP entries are not supported.", "Dieser Browser kann komprimierte ZIP-Einträge nicht entpacken.": "This browser cannot unpack compressed ZIP entries.", "Die Datei überschreitet 100 MiB.": "The file exceeds 100 MiB.", "Der Eintrag ist beschädigt und lässt sich nicht entpacken.": "The entry is damaged and cannot be unpacked.", "Der Eintrag ist beschädigt (Länge weicht ab).": "The entry is damaged (length differs).", "Der Eintrag ist beschädigt (Prüfsumme weicht ab).": "The entry is damaged (checksum differs).", "Der Eintrag ist beschädigt.": "The entry is damaged.", "Der Eintrag ist abgeschnitten.": "The entry is truncated.", "Der Eintrag ist größer als im Archiv angegeben.": "The entry is larger than the archive states.", "Die Sicherung überschreitet 4 GiB und kann nicht als eine ZIP-Datei geschrieben werden.": "The backup exceeds 4 GiB and cannot be written as one ZIP file.", "Der Browserspeicher ist nicht verfügbar.": "Browser storage is not available.", "Der Schreibvorgang wurde abgebrochen.": "The write was aborted.", "Die Datenbank wird von einem anderen Tab mit einer älteren Version blockiert. Schließe die anderen Tabs der App und lade neu.": "The database is blocked by another tab running an older version. Close the other tabs of the app and reload.", "Der Speicherplatz des Browsers reicht für diesen Import nicht aus.": "The browser storage is too small for this import.", "Der Speicherplatz des Browsers reicht nicht aus.": "The browser storage is full.", "Die Datei konnte nicht gespeichert werden: ": "The file could not be saved: ", "Die gespeicherte Datei fehlt im Browserspeicher. Bitte erneut importieren.": "The stored file is missing from browser storage. Please import it again.", "Die gespeicherte Datei fehlt.": "The stored file is missing.", "Die gespeicherte Datei hat eine andere Länge.": "The stored file has a different length.", "Die gespeicherte Datei weicht vom Original ab.": "The stored file differs from the original.", "Die Datei ist leer.": "The file is empty.", "Gib einen Namen für die Bibliothek ein.": "Enter a name for the library.", "Eine Bibliothek mit diesem Namen gibt es schon.": "A library with this name already exists.", "Die Sicherung ist beschädigt (Inhaltsverzeichnis nicht lesbar).": "The backup is damaged (manifest unreadable).", "Die Datei ist keine Sicherung des S-Parameter Analyzers.": "The file is not a backup of S-Parameter Analyzer.", "Unsicherer oder ungültiger Pfad in der Sicherung.": "Unsafe or invalid path in the backup.", "Der Dateiinhalt fehlt in der Sicherung.": "The file content is missing from the backup.", "Der Dateiinhalt in der Sicherung ist beschädigt.": "The file content in the backup is damaged.", "Das Archiv würde entpackt mehr als 2 GiB belegen und wird nicht geladen.": "Unpacked, the archive would take more than 2 GiB and is not loaded.", "Das Archiv enthält keine Touchstone-, SPICE- oder Signatur-Dateien.": "The archive contains no Touchstone, SPICE or signature files.", "Die Sitzung konnte nicht vollständig bereinigt werden: ": "The session could not be cleaned up completely: ", "Die gespeicherte Kopie konnte nicht aktualisiert werden: ": "The stored copy could not be updated: ", "Die Bibliothek lässt sich nicht lesen: ": "The library cannot be read: ", "Dauerhafter Speicher ist hier nicht verfügbar: ": "Permanent storage is not available here: ", "Sicherung fehlgeschlagen: ": "Backup failed: ", " ist keine Sicherung des S-Parameter Analyzers.": " is not a backup of S-Parameter Analyzer.", " fehlt im Browserspeicher. Die Sicherung wurde nicht erstellt.": " is missing from browser storage. The backup was not created.",
     'Zeile = Antwort · Spalte = Anregung': 'Row = response · column = stimulus',
     ' in der Bibliothek abgelegt.': ' stored in the library.', ' fehlgeschlagen.': ' failed.',
     ' · Fit bis ': ' · fit up to ', ' · Abweichung ': ' · deviation ', 'Verbinden mit ': 'Tie to ', 'Kurzgeschlossen mit ': 'Shorted with ', ' · gemeinsamer Knoten': ' · common node',
@@ -11990,6 +12020,1095 @@ const Connector = (() => {
     register, customProfiles, fromSidecar, checkChannels, crosstalk, directedPaths, pairKey };
 })();
 </script>
+<script id="sbild-core">
+/*! SIMONLATION Signatur-Kern 0.1 – ohne Abhängigkeiten, nur Browser-APIs (CompressionStream, Canvas optional).
+ *  Enthält: Touchstone lesen/schreiben, Mixed-Mode, S-Bild (PNG, v2 mehrere Messungen), SBZ (kompakt), ZIP,
+ *  Fingerabdruck, Klang (WAV) und den optischen Rahmen (SBO) als Sender. */
+(function (root) {
+'use strict';
+var SB = {version: '0.1'};
+var te = new TextEncoder(), td = new TextDecoder('utf-8');
+function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+/* ---------- Bytes, CRC, Deflate ---------- */
+var CRCT = (function () { var t = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRCT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function concat(list) { var len = 0, i; for (i = 0; i < list.length; i++) len += list[i].length; var o = new Uint8Array(len), p = 0; for (i = 0; i < list.length; i++) { o.set(list[i], p); p += list[i].length; } return o; }
+async function pipe(u8, stream) { var w = stream.writable.getWriter(); w.write(u8); w.close(); return new Uint8Array(await new Response(stream.readable).arrayBuffer()); }
+function deflate(u8, fmt) { return pipe(u8, new CompressionStream(fmt || 'deflate')); }
+function inflate(u8, fmt) { return pipe(u8, new DecompressionStream(fmt || 'deflate')); }
+function u32be(n) { return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]; }
+function b64enc(u8) { var s = '', i; for (i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); }
+function b64dec(s) { var r = atob(s), u = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return u; }
+async function sha256hex(u8) { if (!(root.crypto && root.crypto.subtle)) return null; var d = new Uint8Array(await root.crypto.subtle.digest('SHA-256', u8)), s = ''; for (var i = 0; i < d.length; i++) s += ('0' + d[i].toString(16)).slice(-2); return s; }
+SB.util = {sha256: sha256hex, crc32: crc32, concat: concat, deflate: deflate, inflate: inflate, b64enc: b64enc, b64dec: b64dec};
+
+/* ---------- Messung (Datenmodell) ----------
+ * {name, N, z0, f:Float64Array(n), re,im:Float64Array(n*N*N) (Index pt*N*N+i*N+j),
+ *  header:[Kommentarzeilen vor den Daten], optLine, unit, fmt, noise:Text, dc:{re[],im[]}|null, trailer:[], bytes, crc} */
+var UNITS = {HZ: 1, KHZ: 1e3, MHZ: 1e6, GHZ: 1e9};
+SB.parseTouchstone = function (text, name) {
+  var lines = text.replace(/^﻿/, '').split(/\r?\n/), header = [], trailer = [], opt = null, optLine = '', i, nums = [], noiseLines = [], N = 0;
+  var m = /\.s(\d+)p$/i.exec(name || ''); if (m) N = parseInt(m[1], 10);
+  if (/\[Version\]|\[Number of Ports\]/i.test(text)) throw new Error('Touchstone 2.0 (Schlüsselwörter in eckigen Klammern) wird noch nicht gelesen.');
+  var dataLines = [], seenData = false;
+  for (i = 0; i < lines.length; i++) {
+    var raw = lines[i], t = raw.trim();
+    if (!t) continue;
+    if (t[0] === '!') { (seenData ? trailer : header).push(raw); continue; }
+    if (t[0] === '#') { if (!opt) { optLine = raw; opt = t; } continue; }
+    seenData = true; dataLines.push(t.split('!')[0].trim());
+  }
+  var unit = 'GHZ', fmt = 'MA', z0 = 50, parts;
+  if (opt) {
+    parts = opt.slice(1).trim().split(/\s+/);
+    for (i = 0; i < parts.length; i++) {
+      var u = parts[i].toUpperCase();
+      if (UNITS[u]) unit = u; else if (u === 'S') { } else if (u === 'RI' || u === 'MA' || u === 'DB') fmt = u;
+      else if (u === 'R') z0 = parseFloat(parts[++i]);
+      else if (u === 'Y' || u === 'Z' || u === 'G' || u === 'H') throw new Error('Nur S-Parameter werden gelesen (Optionszeile nennt ' + u + ').');
+    }
+  } else optLine = '# GHz S MA R 50';
+  var rows = dataLines.map(function (l) { return l.split(/\s+/).map(parseFloat); });
+  var flat = [];
+  if (N === 2 || !N) {
+    // 2-Port: Zeile mit 9 Zahlen ist ein Datensatz, Zeile mit 5 Zahlen gehört zu den Rauschdaten
+    var is2 = rows.every(function (r) { return r.length === 9 || r.length === 5; }) && rows.some(function (r) { return r.length === 9; });
+    if (is2) {
+      N = 2;
+      rows.forEach(function (r, k) { if (r.length === 9 && !noiseLines.length) flat.push.apply(flat, r); else noiseLines.push(dataLines[k]); });
+    }
+  }
+  if (!flat.length) { rows.forEach(function (r) { flat.push.apply(flat, r); }); }
+  if (!N) {
+    // Port-Zahl aus der Zahl der Werte: 1+2*N*N pro Satz; über die Zeilen mit Frequenz (erste Spalte) bestimmen
+    var first = rows[0].length;
+    if (first === 3) N = 1; else if (first === 9) N = 2;
+    else {
+      var cnt = 0; for (i = 1; i < rows.length; i++) { if (rows[i].length > 1 && rows[i][0] > rows[0][0] && false) break; }
+      for (var nn = 3; nn < 33; nn++) if (flat.length % (1 + 2 * nn * nn) === 0 && flat.length / (1 + 2 * nn * nn) >= 3) { N = nn; break; }
+    }
+  }
+  if (!N) throw new Error('Portzahl nicht erkennbar. Endung .sNp erwartet.');
+  var rec = 1 + 2 * N * N;
+  if (flat.length % rec !== 0) throw new Error('Datenmenge passt nicht zu ' + N + ' Ports (' + flat.length + ' Zahlen, ' + rec + ' je Frequenz).');
+  var nAll = flat.length / rec, NN = N * N, sc = UNITS[unit], recs = [], dc = null, k, p;
+  var f = new Float64Array(nAll), re = new Float64Array(nAll * NN), im = new Float64Array(nAll * NN);
+  for (k = 0; k < nAll; k++) {
+    f[k] = flat[k * rec] * sc;
+    for (p = 0; p < NN; p++) {
+      var a = flat[k * rec + 1 + 2 * p], b = flat[k * rec + 2 + 2 * p], r0, i0;
+      if (fmt === 'RI') { r0 = a; i0 = b; }
+      else { var mg = fmt === 'DB' ? Math.pow(10, a / 20) : a, ph = b * Math.PI / 180; r0 = mg * Math.cos(ph); i0 = mg * Math.sin(ph); }
+      var pp = p; if (N === 2) pp = [0, 2, 1, 3][p];   // Touchstone-2-Port-Reihenfolge S11 S21 S12 S22
+      re[k * NN + pp] = r0; im[k * NN + pp] = i0;
+    }
+  }
+  // Satz mit f<=0 (Gleichstrom-Platzhalter) abtrennen
+  var keep = []; for (k = 0; k < nAll; k++) if (f[k] > 0) keep.push(k);
+  if (keep.length !== nAll) {
+    dc = {f: [], re: [], im: []};
+    for (k = 0; k < nAll; k++) if (!(f[k] > 0)) { dc.f.push(f[k]); dc.re.push(Array.prototype.slice.call(re, k * NN, (k + 1) * NN)); dc.im.push(Array.prototype.slice.call(im, k * NN, (k + 1) * NN)); }
+  }
+  var n = keep.length, f2 = new Float64Array(n), re2 = new Float64Array(n * NN), im2 = new Float64Array(n * NN);
+  for (k = 0; k < n; k++) { f2[k] = f[keep[k]]; re2.set(re.subarray(keep[k] * NN, (keep[k] + 1) * NN), k * NN); im2.set(im.subarray(keep[k] * NN, (keep[k] + 1) * NN), k * NN); }
+  for (k = 1; k < n; k++) if (!(f2[k] > f2[k - 1])) throw new Error('Frequenzen nicht aufsteigend bei Punkt ' + (k + 1) + '.');
+  return {name: name || 'Messung', N: N, z0: z0, f: f2, re: re2, im: im2, header: header, optLine: optLine, unit: unit, fmt: fmt,
+          noise: noiseLines.join('\n'), dc: dc, trailer: trailer};
+};
+SB.toTouchstone = function (m, opts) {
+  opts = opts || {}; var N = m.N, NN = N * N, n = m.f.length, unit = opts.unit || m.unit || 'HZ', fmt = opts.fmt || m.fmt || 'RI', sc = UNITS[unit], out = [], k, i, j;
+  (opts.header || m.header || []).forEach(function (l) { out.push(l); });
+  out.push('# ' + (unit === 'HZ' ? 'Hz' : unit === 'KHZ' ? 'kHz' : unit === 'MHZ' ? 'MHz' : 'GHz') + ' S ' + fmt + ' R ' + m.z0);
+  function nf(x) { return (+x.toPrecision(9)).toString(); }
+  function pair(re, im) {
+    if (fmt === 'RI') return nf(re) + ' ' + nf(im);
+    var mg = Math.hypot(re, im), ph = Math.atan2(im, re) * 180 / Math.PI;
+    return fmt === 'DB' ? nf(20 * Math.log10(Math.max(mg, 1e-12))) + ' ' + nf(ph) : nf(mg) + ' ' + nf(ph);
+  }
+  function rec(f, r, c) {
+    var ff = nf(f / sc);
+    if (N === 1) { out.push(ff + ' ' + pair(r[0], c[0])); return; }
+    if (N === 2) { out.push(ff + ' ' + [pair(r[0], c[0]), pair(r[2], c[2]), pair(r[1], c[1]), pair(r[3], c[3])].join(' ')); return; }
+    for (i = 0; i < N; i++) {
+      var pr = []; for (j = 0; j < N; j++) pr.push(pair(r[i * N + j], c[i * N + j]));
+      for (var q = 0; q < pr.length; q += 4) out.push((i === 0 && q === 0 ? ff + ' ' : '  ') + pr.slice(q, q + 4).join(' '));
+    }
+  }
+  if (m.dc) for (k = 0; k < m.dc.f.length; k++) rec(m.dc.f[k], m.dc.re[k], m.dc.im[k]);
+  for (k = 0; k < n; k++) rec(m.f[k], m.re.subarray(k * NN, (k + 1) * NN), m.im.subarray(k * NN, (k + 1) * NN));
+  if (m.noise) { out.push('! Rauschdaten'); out.push(m.noise); }
+  (m.trailer || []).forEach(function (l) { out.push(l); });
+  return out.join('\n') + '\n';
+};
+/* ---------- Mixed-Mode ---------- */
+SB.defaultPairs = function (N) { return N === 4 ? [[0, 2], [1, 3]] : N === 6 ? [[0, 2], [5, 3]] : N >= 8 ? [[0, 2], [1, 3], [4, 6], [5, 7]] : []; };
+SB.mmSetup = function (N, pairs) {
+  var used = {}, singles = [], i; pairs.forEach(function (q) { used[q[0]] = 1; used[q[1]] = 1; });
+  for (i = 0; i < N; i++) if (!used[i]) singles.push(i);
+  var K = pairs.length, r = Math.SQRT1_2, M = [], types = [], idx = [];
+  for (i = 0; i < N; i++) M.push(new Array(N).fill(0));
+  pairs.forEach(function (q, kk) { M[kk][q[0]] = r; M[kk][q[1]] = -r; types[kk] = 'd'; idx[kk] = kk + 1; M[K + kk][q[0]] = r; M[K + kk][q[1]] = r; types[K + kk] = 'c'; idx[K + kk] = kk + 1; });
+  singles.forEach(function (s, m) { M[2 * K + m][s] = 1; types[2 * K + m] = 's'; idx[2 * K + m] = m + 1; });
+  return {M: M, types: types, idx: idx, K: K};
+};
+SB.paramNames = function (N, domain, pairs) {
+  var out = [], i, j;
+  if (domain === 'mm') { var s = SB.mmSetup(N, pairs); for (i = 0; i < N; i++) for (j = 0; j < N; j++) out.push('S' + s.types[i] + s.types[j] + s.idx[i] + s.idx[j]); }
+  else for (i = 0; i < N; i++) for (j = 0; j < N; j++) out.push('S' + (i + 1) + (j + 1));
+  return out;
+};
+function mmApply(re, im, N, n, M, inverse) { // X = M S M^T, bei inverse S = M^T X M
+  var NN = N * N, ore = new Float64Array(n * NN), oim = new Float64Array(n * NN), Tr = new Float64Array(NN), Ti = new Float64Array(NN), x, i, j, k, a, b;
+  for (x = 0; x < n; x++) {
+    var o = x * NN;
+    for (i = 0; i < N; i++) for (j = 0; j < N; j++) { a = 0; b = 0; for (k = 0; k < N; k++) { var m1 = inverse ? M[k][i] : M[i][k]; if (m1) { a += m1 * re[o + k * N + j]; b += m1 * im[o + k * N + j]; } } Tr[i * N + j] = a; Ti[i * N + j] = b; }
+    for (i = 0; i < N; i++) for (j = 0; j < N; j++) { a = 0; b = 0; for (k = 0; k < N; k++) { var m2 = inverse ? M[k][j] : M[j][k]; if (m2) { a += Tr[i * N + k] * m2; b += Ti[i * N + k] * m2; } } ore[o + i * N + j] = a; oim[o + i * N + j] = b; }
+  }
+  return {re: ore, im: oim};
+}
+SB.toMixedMode = function (m, pairs) { return mmApply(m.re, m.im, m.N, m.f.length, SB.mmSetup(m.N, pairs).M, false); };
+SB.fromMixedMode = function (re, im, N, n, pairs) { return mmApply(re, im, N, n, SB.mmSetup(N, pairs).M, true); };
+SB.sameGrid = function (a, b) {
+  if (a.N !== b.N || a.f.length !== b.f.length) return false;
+  for (var k = 0; k < a.f.length; k++) if (Math.abs(a.f[k] / b.f[k] - 1) > 1e-7) return false;
+  return true;
+};
+SB.compare = function (a, b, floorDb) { // Fehler im S-Bereich, nur Werte über dem Boden
+  floorDb = floorDb == null ? -80 : floorDb; var eDb = [], ePh = [], eRel = [], k;
+  for (k = 0; k < a.re.length; k++) {
+    var ma = Math.hypot(a.re[k], a.im[k]), db = 20 * Math.log10(Math.max(ma, 1e-12)); if (db <= floorDb) continue;
+    var br = b.re[k], bi = b.im[k]; eDb.push(Math.abs(20 * Math.log10(Math.max(Math.hypot(br, bi), 1e-12)) - db));
+    ePh.push(Math.abs(Math.atan2(a.re[k] * bi - a.im[k] * br, a.re[k] * br + a.im[k] * bi)) * 180 / Math.PI);
+    eRel.push(20 * Math.log10(Math.max(Math.hypot(br - a.re[k], bi - a.im[k]) / ma, 1e-15)));
+  }
+  function med(v) { var s = v.slice().sort(function (x, y) { return x - y; }); return s.length ? s[s.length >> 1] : NaN; }
+  function mx(v) { var o = -1e9; for (var i = 0; i < v.length; i++) if (v[i] > o) o = v[i]; return o; }
+  return {n: eDb.length, dbMed: med(eDb), dbMax: mx(eDb), phMed: med(ePh), phMax: mx(ePh), relMed: med(eRel), relMax: mx(eRel)};
+};
+SB.compareIn = function (a, b, domain, pairs, floorDb) { // Fehler in der gespeicherten Domäne (Mixed-Mode oder Single-Ended)
+  if (domain !== 'mm') return SB.compare(a, b, floorDb);
+  var A = SB.toMixedMode(a, pairs), B = SB.toMixedMode(b, pairs); return SB.compare({re: A.re, im: A.im}, {re: B.re, im: B.im}, floorDb);
+};
+SB.gridOf = function (f) {
+  var n = f.length, r = Math.pow(f[n - 1] / f[0], 1 / (n - 1)), ok = true, k;
+  for (k = 0; k < n; k++) if (Math.abs(f[0] * Math.pow(r, k) / f[k] - 1) > 1e-6) { ok = false; break; }
+  if (ok) return {kind: 'log', f0: f[0], f1: f[n - 1]};
+  ok = true; for (k = 0; k < n; k++) if (Math.abs((f[0] + (f[n - 1] - f[0]) * k / (n - 1)) / f[k] - 1) > 1e-6) { ok = false; break; }
+  if (ok) return {kind: 'lin', f0: f[0], f1: f[n - 1]};
+  var f32 = new Float32Array(n); for (k = 0; k < n; k++) f32[k] = f[k];
+  return {kind: 'list', b64: b64enc(new Uint8Array(f32.buffer))};
+};
+SB.gridDecode = function (g, n) {
+  var f = new Float64Array(n), k;
+  if (g.kind === 'log') for (k = 0; k < n; k++) f[k] = g.f0 * Math.pow(g.f1 / g.f0, k / (n - 1));
+  else if (g.kind === 'lin') for (k = 0; k < n; k++) f[k] = g.f0 + (g.f1 - g.f0) * k / (n - 1);
+  else { var u = b64dec(g.b64), f32 = new Float32Array(u.buffer, u.byteOffset, n); for (k = 0; k < n; k++) f[k] = f32[k]; }
+  return f;
+};
+/* Zeilen einer oder mehrerer Messungen (gleiche Ports und Frequenzen) als dB und Phase je Zeile p = k*N*N + i*N+j */
+function rowsOf(list, domain, pairs) {
+  var N = list[0].N, n = list[0].f.length, NN = N * N, rows = [];
+  list.forEach(function (m) {
+    var X = domain === 'mm' ? SB.toMixedMode(m, pairs) : {re: m.re, im: m.im};
+    for (var p = 0; p < NN; p++) { var r = new Float64Array(n), c = new Float64Array(n); for (var x = 0; x < n; x++) { r[x] = X.re[x * NN + p]; c[x] = X.im[x * NN + p]; } rows.push({re: r, im: c}); }
+  });
+  return rows;
+}
+function fromRows(rows, k0, N, n, domain, pairs) { // k0 = Index der Messung
+  var NN = N * N, re = new Float64Array(n * NN), im = new Float64Array(n * NN), p, x;
+  for (p = 0; p < NN; p++) { var r = rows[k0 * NN + p]; for (x = 0; x < n; x++) { re[x * NN + p] = r.re[x]; im[x * NN + p] = r.im[x]; } }
+  return domain === 'mm' ? SB.fromMixedMode(re, im, N, n, pairs) : {re: re, im: im};
+}
+SB._int = {rowsOf: rowsOf, fromRows: fromRows, clamp: clamp, te: te, td: td, u32be: u32be};
+
+/* ---------- PNG-Bausteine ---------- */
+function chunk(type, data) { var len = data.length, o = new Uint8Array(12 + len); o.set(u32be(len), 0); for (var i = 0; i < 4; i++) o[4 + i] = type.charCodeAt(i); o.set(data, 8); o.set(u32be(crc32(o.subarray(4, 8 + len))), 8 + len); return o; }
+function filterRows(raw, w, h, bpp) {
+  var stride = w * bpp, out = new Uint8Array((stride + 1) * h), zero = new Uint8Array(stride);
+  for (var y = 0; y < h; y++) {
+    var cur = raw.subarray(y * stride, (y + 1) * stride), prev = y ? raw.subarray((y - 1) * stride, y * stride) : zero, s0 = 0, s1 = 0, s2 = 0, i, v;
+    for (i = 0; i < stride; i++) { s0 += Math.abs((cur[i] << 24) >> 24); v = (cur[i] - (i >= bpp ? cur[i - bpp] : 0)) & 255; s1 += Math.abs((v << 24) >> 24); v = (cur[i] - prev[i]) & 255; s2 += Math.abs((v << 24) >> 24); }
+    var ft = s0 <= s1 && s0 <= s2 ? 0 : (s1 <= s2 ? 1 : 2), o = y * (stride + 1); out[o] = ft;
+    for (i = 0; i < stride; i++) { var a = i >= bpp ? cur[i - bpp] : 0; out[o + 1 + i] = ft === 0 ? cur[i] : ft === 1 ? (cur[i] - a) & 255 : (cur[i] - prev[i]) & 255; }
+  }
+  return out;
+}
+function unfilter(data, w, h, bpp) {
+  var stride = w * bpp, out = new Uint8Array(stride * h), pos = 0;
+  for (var y = 0; y < h; y++) {
+    var ft = data[pos++];
+    for (var x = 0; x < stride; x++) {
+      var rw = data[pos++], a = x >= bpp ? out[y * stride + x - bpp] : 0, b = y ? out[(y - 1) * stride + x] : 0, c = (x >= bpp && y) ? out[(y - 1) * stride + x - bpp] : 0, v;
+      if (ft === 0) v = rw; else if (ft === 1) v = rw + a; else if (ft === 2) v = rw + b; else if (ft === 3) v = rw + ((a + b) >> 1);
+      else { var pp = a + b - c, pa = Math.abs(pp - a), pb = Math.abs(pp - b), pc = Math.abs(pp - c); v = rw + (pa <= pb && pa <= pc ? a : (pb <= pc ? b : c)); }
+      out[y * stride + x] = v & 255;
+    }
+  }
+  return out;
+}
+function asciiJson(o) { return JSON.stringify(o).replace(/[\u0080-￿]/g, function (c) { return '\\u' + ('0000' + c.charCodeAt(0).toString(16)).slice(-4); }); }
+function itemMeta(m, k, NN) { return {name: m.name, rowStart: k * NN, z0: m.z0, header: m.header || [], optLine: m.optLine || '', unit: m.unit || 'HZ', fmt: m.fmt || 'RI', noise: m.noise || '', dc: m.dc || null, trailer: m.trailer || [], bytes: m.bytes || 0, crc: m.crc || 0}; }
+function itemFrom(it, N, f, z0) { return {name: it.name, N: N, z0: it.z0 != null ? it.z0 : z0, f: f, header: it.header || [], optLine: it.optLine || '', unit: it.unit || 'HZ', fmt: it.fmt || 'RI', noise: it.noise || '', dc: it.dc || null, trailer: it.trailer || [], bytes: it.bytes || 0, crc: it.crc || 0}; }
+function prep(list, o) {
+  if (!list.length) throw new Error('Keine Messung.');
+  var N = list[0].N, i; for (i = 1; i < list.length; i++) if (!SB.sameGrid(list[0], list[i])) throw new Error('Messungen haben unterschiedliche Ports oder Frequenzpunkte und gehören in getrennte Bilder.');
+  var pairs = o.pairs || SB.defaultPairs(N), domain = o.domain || (pairs.length ? 'mm' : 'se'); if (domain === 'mm' && !pairs.length) domain = 'se';
+  return {N: N, n: list[0].f.length, NN: N * N, domain: domain, pairs: domain === 'mm' ? pairs : null};
+}
+/* ---------- S-Bild: PNG, Version 2 (mehrere Messungen übereinander) ---------- */
+SB.encodePng = async function (list, o) {
+  o = o || {}; var P = prep(list, o), bits = o.bits === 8 ? 8 : 16, rows = rowsOf(list, P.domain, P.pairs), H = rows.length, W = P.n, bpp = 3 * bits / 8, q = bits === 16 ? 65535 : 255, p, x, minDb = 0, maxDb = -999;
+  var dbs = rows.map(function (r) { var d = new Float64Array(W); for (var x2 = 0; x2 < W; x2++) { d[x2] = 20 * Math.log10(Math.max(Math.hypot(r.re[x2], r.im[x2]), 1e-12)); if (d[x2] < minDb) minDb = d[x2]; if (d[x2] > maxDb) maxDb = d[x2]; } return d; });
+  var dbmin = Math.max(-140, Math.min(-40, Math.floor(minDb / 10) * 10)), dbmax = Math.max(6, Math.ceil(maxDb)), raw = new Uint8Array(W * H * bpp);
+  for (p = 0; p < H; p++) for (x = 0; x < W; x++) {
+    var vals = [clamp((dbs[p][x] - dbmin) / (dbmax - dbmin), 0, 1), (Math.atan2(rows[p].im[x], rows[p].re[x]) + Math.PI) / (2 * Math.PI), H > 1 ? p / (H - 1) : 0], off = (p * W + x) * bpp;
+    for (var c = 0; c < 3; c++) { var iv = Math.round(vals[c] * q); if (bits === 16) { raw[off + c * 2] = iv >> 8; raw[off + c * 2 + 1] = iv & 255; } else raw[off + c] = iv; }
+  }
+  var first = list[0], grid = SB.gridOf(first.f);
+  var meta = {fmt: 'SBILD', v: 2, ports: P.N, pts: W, z0: first.z0, bits: bits, dbmin: dbmin, dbmax: dbmax, order: 'rowmajor', domain: P.domain, pairs: P.pairs || undefined,
+    rows: P.domain === 'mm' ? 'mixed-mode X(i,j), p=i*N+j, order d1..dK c1..cK s1..' : 'S(i,j) i=row j=col, p=i*N+j', chan: 'R=mag dB, G=phase, B=row index', grid: grid,
+    name: (first.name || '').replace(/[^\x20-\x7e]/g, '_'), files: list.length};
+  var md = {v: 2, app: 'SIMONLATION Signatur-Kern ' + SB.version, created: new Date().toISOString(), domain: P.domain, pairs: P.pairs, items: list.map(function (m, k) { return itemMeta(m, k, P.NN); }), series: o.series || null, settings: o.settings || null};
+  var tx = te.encode('SBILD'), js = te.encode(asciiJson(meta)), txt = new Uint8Array(tx.length + 1 + js.length); txt.set(tx, 0); txt.set(js, tx.length + 1);
+  var ihdr = new Uint8Array(13); ihdr.set(u32be(W), 0); ihdr.set(u32be(H), 4); ihdr[8] = bits; ihdr[9] = 2;
+  var idat = await deflate(filterRows(raw, W, H, bpp));
+  var parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('tEXt', txt), chunk('sbMd', await deflate(te.encode(JSON.stringify(md))))];
+  if (o.embedOriginal) for (var k = 0; k < list.length; k++) if (list[k].origBytes) parts.push(chunk('sbOr', concat([new Uint8Array([k >> 8, k & 255]), await deflate(list[k].origBytes)])));
+  parts.push(chunk('IDAT', idat), chunk('IEND', new Uint8Array(0)));
+  return {bytes: concat(parts), w: W, h: H, meta: meta, md: md};
+};
+SB.decodePng = async function (buf) {
+  var u = buf instanceof Uint8Array ? buf : new Uint8Array(buf), sig = [137, 80, 78, 71, 13, 10, 26, 10], i;
+  for (i = 0; i < 8; i++) if (u[i] !== sig[i]) throw new Error('Keine PNG-Datei.');
+  var pos = 8, W = 0, H = 0, bits = 0, ct = 0, il = 0, idats = [], meta = null, md = null, origs = {}, dv = new DataView(u.buffer, u.byteOffset, u.byteLength);
+  while (pos + 12 <= u.length) {
+    var len = dv.getUint32(pos), type = String.fromCharCode(u[pos + 4], u[pos + 5], u[pos + 6], u[pos + 7]), d = u.subarray(pos + 8, pos + 8 + len);
+    if (type === 'IHDR') { W = dv.getUint32(pos + 8); H = dv.getUint32(pos + 12); bits = u[pos + 16]; ct = u[pos + 17]; il = u[pos + 20]; }
+    else if (type === 'tEXt') { var z = d.indexOf(0); if (td.decode(d.subarray(0, z)) === 'SBILD') meta = JSON.parse(td.decode(d.subarray(z + 1))); }
+    else if (type === 'sbMd') md = JSON.parse(td.decode(await inflate(d)));
+    else if (type === 'sbOr') origs[(d[0] << 8) | d[1]] = d.slice(2);
+    else if (type === 'IDAT') idats.push(d);
+    pos += 12 + len;
+  }
+  if (!meta || meta.fmt !== 'SBILD') throw new Error('PNG ist kein S-Bild (SBILD-Metadaten fehlen).');
+  if (il !== 0) throw new Error('Interlaced PNG wird nicht unterstützt.');
+  var spp = ct === 2 ? 3 : ct === 6 ? 4 : 0; if (!spp || (bits !== 8 && bits !== 16)) throw new Error('PNG-Format nicht unterstützt (erwartet RGB mit 8 oder 16 Bit).');
+  var px = unfilter(await inflate(concat(idats)), W, H, spp * bits / 8), N = meta.ports, n = meta.pts, NN = N * N, M = meta.files || 1;
+  if (W !== n || H !== M * NN) throw new Error('Bildgröße passt nicht zu den Metadaten.');
+  var bpp = spp * bits / 8, q = bits === 16 ? 65535 : 255, rows = [], p, x;
+  function val(o, c) { return bits === 16 ? ((px[o + c * 2] << 8) | px[o + c * 2 + 1]) : px[o + c]; }
+  for (p = 0; p < H; p++) {
+    var r = new Float64Array(n), c2 = new Float64Array(n);
+    for (x = 0; x < n; x++) { var o2 = (p * W + x) * bpp, db = meta.dbmin + val(o2, 0) / q * (meta.dbmax - meta.dbmin), mag = Math.pow(10, db / 20), ph = val(o2, 1) / q * 2 * Math.PI - Math.PI; r[x] = mag * Math.cos(ph); c2[x] = mag * Math.sin(ph); }
+    rows.push({re: r, im: c2});
+  }
+  var f = SB.gridDecode(meta.grid, n), pairs = meta.domain === 'mm' ? meta.pairs : null, items = [];
+  for (var k = 0; k < M; k++) {
+    var S = fromRows(rows, k, N, n, meta.domain, pairs), it = md && md.items && md.items[k] ? md.items[k] : {name: meta.name};
+    var m = itemFrom(it, N, f, meta.z0); m.re = S.re; m.im = S.im; m.fromImage = 'png'; m.bits = bits; m.domain = meta.domain; if (origs[k]) m.origDeflated = origs[k]; items.push(m);
+  }
+  return {items: items, meta: meta, md: md};
+};
+/* ---------- SBZ: kompakte Binärform ---------- */
+function zz(k) { return k >= 0 ? k * 2 : -k * 2 - 1; }
+function pushVar(arr, v) { while (v >= 128) { arr.push((v & 127) | 128); v = Math.floor(v / 128); } arr.push(v); }
+SB.encodeSbz = async function (list, o) {
+  o = o || {}; var P = prep(list, o), q = o.q || 0.1, floorDb = o.floorDb == null ? -80 : o.floorDb, qd = q, qp = q * 0.11513, rows = rowsOf(list, P.domain, P.pairs), n = P.n, A = [], B = [];
+  rows.forEach(function (r) {
+    var db = new Float64Array(n), ph = new Float64Array(n), lo = new Uint8Array(n), x, off = 0, prev = 0, last = 0;
+    for (x = 0; x < n; x++) { var d = 20 * Math.log10(Math.max(Math.hypot(r.re[x], r.im[x]), 1e-12)); lo[x] = d < floorDb ? 1 : 0; db[x] = Math.max(d, floorDb); }
+    for (x = 0; x < n; x++) { var a = Math.atan2(r.im[x], r.re[x]); if (x) { var dd = a + off - prev; if (dd > Math.PI) off -= 2 * Math.PI; else if (dd < -Math.PI) off += 2 * Math.PI; } ph[x] = a + off; prev = ph[x]; }
+    for (x = 0; x < n; x++) { if (lo[x]) ph[x] = last; else last = ph[x]; }
+    var pd = 0, pp = 0;
+    for (x = 0; x < n; x++) {
+      var kd = Math.round((db[x] - pd) / qd), kp = Math.round((ph[x] - pp) / qp); pd += kd * qd; pp += kp * qp; pushVar(A, zz(kd)); pushVar(B, zz(kp));
+    }
+  });
+  var raw = new Uint8Array(A.length + B.length); raw.set(A, 0); raw.set(B, A.length);
+  var first = list[0], md = {fmt: 'SBZ', v: 1, app: 'SIMONLATION Signatur-Kern ' + SB.version, created: new Date().toISOString(), ports: P.N, pts: n, z0: first.z0, grid: SB.gridOf(first.f), domain: P.domain, pairs: P.pairs, q: q, floorDb: floorDb, aLen: A.length,
+    items: list.map(function (m, k) { return itemMeta(m, k, P.NN); }), series: o.series || null, settings: o.settings || null};
+  var mz = await deflate(te.encode(JSON.stringify(md))), dz = await deflate(raw);
+  return {bytes: concat([te.encode('SBZ1'), new Uint8Array(u32be(mz.length)), mz, new Uint8Array(u32be(dz.length)), dz]), md: md, rawBytes: raw.length};
+};
+SB.decodeSbz = async function (buf) {
+  var u = buf instanceof Uint8Array ? buf : new Uint8Array(buf); if (td.decode(u.subarray(0, 4)) !== 'SBZ1') throw new Error('Keine SBZ-Datei.');
+  var dv = new DataView(u.buffer, u.byteOffset, u.byteLength), ml = dv.getUint32(4), md = JSON.parse(td.decode(await inflate(u.subarray(8, 8 + ml)))), dl = dv.getUint32(8 + ml), raw = await inflate(u.subarray(12 + ml, 12 + ml + dl));
+  var N = md.ports, n = md.pts, NN = N * N, M = md.items.length, qd = md.q, qp = md.q * 0.11513, pa = 0, pb = md.aLen, rows = [], p, x;
+  function rd(which) { var v = 0, mul = 1, b; for (;;) { b = raw[which === 0 ? pa++ : pb++]; v += (b & 127) * mul; if (b < 128) break; mul *= 128; } return v; }
+  function un(z) { return z % 2 === 0 ? z / 2 : -(z + 1) / 2; }
+  for (p = 0; p < M * NN; p++) {
+    var r = new Float64Array(n), c = new Float64Array(n), pd = 0, pp = 0;
+    for (x = 0; x < n; x++) { pd += un(rd(0)) * qd; pp += un(rd(1)) * qp; var mag = Math.pow(10, pd / 20); r[x] = mag * Math.cos(pp); c[x] = mag * Math.sin(pp); }
+    rows.push({re: r, im: c});
+  }
+  var f = SB.gridDecode(md.grid, n), items = [];
+  for (var k = 0; k < M; k++) { var S = fromRows(rows, k, N, n, md.domain, md.domain === 'mm' ? md.pairs : null), m = itemFrom(md.items[k], N, f, md.z0); m.re = S.re; m.im = S.im; m.fromImage = 'sbz'; m.domain = md.domain; items.push(m); }
+  return {items: items, meta: md, md: md};
+};
+/* ---------- ZIP (speichern und lesen; ohne ZIP64) ---------- */
+function dosTime(d) { return {t: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), d: ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()}; }
+SB.zipWrite = async function (files, o) {
+  o = o || {}; var parts = [], cd = [], off = 0, dt = dosTime(new Date());
+  function le16(n) { return [n & 255, (n >> 8) & 255]; } function le32(n) { return [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]; }
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i], nm = te.encode(f.name), data = f.data, crc = crc32(data), method = 0, comp = data;
+    if (o.compress && data.length > 64) { var z = await deflate(data, 'deflate-raw'); if (z.length < data.length) { comp = z; method = 8; } }
+    var lh = new Uint8Array([0x50, 0x4b, 3, 4].concat([20, 0], le16(0x0800), le16(method), le16(dt.t), le16(dt.d), le32(crc), le32(comp.length), le32(data.length), le16(nm.length), le16(0)));
+    parts.push(lh, nm, comp);
+    cd.push(concat([new Uint8Array([0x50, 0x4b, 1, 2].concat([20, 0, 20, 0], le16(0x0800), le16(method), le16(dt.t), le16(dt.d), le32(crc), le32(comp.length), le32(data.length), le16(nm.length), le16(0), le16(0), le16(0), le16(0), le32(0), le32(off))), nm]));
+    off += lh.length + nm.length + comp.length;
+  }
+  var cdb = concat(cd);
+  parts.push(cdb, new Uint8Array([0x50, 0x4b, 5, 6].concat(le16(0), le16(0), le16(files.length), le16(files.length), le32(cdb.length), le32(off), le16(0))));
+  return concat(parts);
+};
+SB.zipRead = async function (buf) {
+  var u = buf instanceof Uint8Array ? buf : new Uint8Array(buf), dv = new DataView(u.buffer, u.byteOffset, u.byteLength), e = -1, i;
+  for (i = u.length - 22; i >= Math.max(0, u.length - 65600); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('ZIP-Verzeichnis nicht gefunden.');
+  var cnt = dv.getUint16(e + 10, true), cdOff = dv.getUint32(e + 16, true), pos = cdOff, out = [];
+  if (cdOff === 0xFFFFFFFF || cnt === 0xFFFF) throw new Error('ZIP64 wird nicht unterstützt.');
+  for (i = 0; i < cnt; i++) {
+    if (dv.getUint32(pos, true) !== 0x02014b50) throw new Error('ZIP beschädigt.');
+    var flags = dv.getUint16(pos + 8, true), method = dv.getUint16(pos + 10, true), cs = dv.getUint32(pos + 20, true), us = dv.getUint32(pos + 24, true), nl = dv.getUint16(pos + 28, true), xl = dv.getUint16(pos + 30, true), cl = dv.getUint16(pos + 32, true), lo = dv.getUint32(pos + 42, true);
+    var nb = u.subarray(pos + 46, pos + 46 + nl), name = (flags & 0x0800) ? td.decode(nb) : new TextDecoder('latin1').decode(nb);
+    pos += 46 + nl + xl + cl;
+    if (name.slice(-1) === '/' || /^__MACOSX\//.test(name)) continue;
+    var lnl = dv.getUint16(lo + 26, true), lxl = dv.getUint16(lo + 28, true), ds = lo + 30 + lnl + lxl, comp = u.subarray(ds, ds + cs), data;
+    if (method === 0) data = comp.slice(); else if (method === 8) data = await inflate(comp, 'deflate-raw'); else throw new Error('ZIP-Methode ' + method + ' wird nicht unterstützt (' + name + ').');
+    if (data.length !== us) throw new Error('ZIP: Größe stimmt nicht (' + name + ').');
+    out.push({name: name, data: data});
+  }
+  return out;
+};
+/* ---------- Alles lesen: erkennt Text, PNG, SBZ, ZIP, WAV ---------- */
+SB.readAny = async function (name, u8, depth) {
+  depth = depth || 0; var out = [], warn = [], base = name.replace(/^.*[\\/]/, '');
+  if (u8[0] === 137 && u8[1] === 80 && u8[2] === 78 && u8[3] === 71) {
+    var r = await SB.decodePng(u8); r.items.forEach(function (m) { out.push({path: name, meas: m, via: 'S-Bild'}); }); return {list: out, warn: warn};
+  }
+  if (td.decode(u8.subarray(0, 4)) === 'SBZ1') { var z = await SB.decodeSbz(u8); z.items.forEach(function (m) { out.push({path: name, meas: m, via: 'SBZ'}); }); return {list: out, warn: warn}; }
+  if (u8[0] === 0x50 && u8[1] === 0x4b && u8[2] === 3 && u8[3] === 4) {
+    if (depth > 2) throw new Error('ZIP zu tief verschachtelt.');
+    var files = await SB.zipRead(u8);
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i], ext = (/\.([A-Za-z0-9]+)$/.exec(f.name) || [])[1]; ext = ext ? ext.toLowerCase() : '';
+      if (!/^(s\d+p|png|sbz|zip|wav)$/.test(ext)) { if (!/\.(json|txt|csv|md)$/i.test(f.name)) warn.push('übersprungen: ' + f.name); continue; }
+      try { var sub = await SB.readAny(name + '/' + f.name, f.data, depth + 1); sub.list.forEach(function (x) { out.push(x); }); sub.warn.forEach(function (w) { warn.push(w); }); }
+      catch (e) { warn.push(f.name + ': ' + e.message); }
+    }
+    return {list: out, warn: warn};
+  }
+  if (u8[0] === 82 && u8[1] === 73 && u8[2] === 70 && u8[3] === 70) { var w = await SB.fromWav(u8); w.items.forEach(function (m) { out.push({path: name, meas: m, via: 'Klang'}); }); return {list: out, warn: warn}; }
+  var m2 = SB.parseTouchstone(td.decode(u8), base); m2.origBytes = u8; m2.bytes = u8.length; m2.crc = crc32(u8); out.push({path: name, meas: m2, via: 'Touchstone'});
+  return {list: out, warn: warn};
+};
+
+/* ---------- Fingerabdruck: ein Farbstreifen je Parameter ---------- */
+function oklch(L, C, h) {
+  var a = C * Math.cos(h), b = C * Math.sin(h), l_ = L + 0.3963377774 * a + 0.2158037573 * b, m_ = L - 0.1055613458 * a - 0.0638541728 * b, s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+  var l = l_ * l_ * l_, m = m_ * m_ * m_, s = s_ * s_ * s_, rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+  return rgb.map(function (v) { v = clamp(v, 0, 1); return Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)); });
+}
+var FPL = null;
+function fpLUT() {
+  if (FPL) return FPL; FPL = [];
+  for (var hd = 0; hd < 360; hd++) { var row = []; for (var t = 0; t < 64; t++) { var x = t / 63; row.push(oklch(0.22 + 0.66 * Math.pow(x, 0.9), 0.13 * Math.min(1, x * 4), (38 + hd) * Math.PI / 180)); } FPL.push(row); }
+  return FPL;
+}
+SB.fingerprint = function (m, o) {
+  o = o || {}; var N = m.N, pairs = o.pairs || SB.defaultPairs(N), domain = o.domain || (pairs.length ? 'mm' : 'se'); if (domain === 'mm' && !pairs.length) domain = 'se';
+  var rows = rowsOf([m], domain, domain === 'mm' ? pairs : null), W = o.width || 480, sh = o.strip || 6, gap = 1, H = rows.length * (sh + gap) - gap, data = new Uint8ClampedArray(W * H * 4), n = m.f.length, L = fpLUT(), floorDb = o.floorDb == null ? -80 : o.floorDb;
+  for (var p = 0; p < rows.length; p++) for (var x = 0; x < W; x++) {
+    var k = Math.min(n - 1, Math.floor(x * n / W)), db = 20 * Math.log10(Math.max(Math.hypot(rows[p].re[k], rows[p].im[k]), 1e-12)), t = clamp((db - floorDb) / -floorDb, 0, 1), ph = Math.atan2(rows[p].im[k], rows[p].re[k]) * 180 / Math.PI, hd = ((Math.round(ph) % 360) + 360) % 360, c = L[hd][Math.round(t * 63)];
+    for (var y = 0; y < sh; y++) { var off = ((p * (sh + gap) + y) * W + x) * 4; data[off] = c[0]; data[off + 1] = c[1]; data[off + 2] = c[2]; data[off + 3] = 255; }
+  }
+  for (var q = 0; q < rows.length - 1; q++) for (var xx = 0; xx < W; xx++) { var o2 = ((q * (sh + gap) + sh) * W + xx) * 4; data[o2 + 3] = 0; }
+  return {w: W, h: H, data: data, names: SB.paramNames(N, domain, domain === 'mm' ? pairs : null), strip: sh, gap: gap};
+};
+/* ---------- Klang: Messung als Töne (WAV, 16 Bit) ---------- */
+var SND = {fa0: 300, fa1: 12000, floorDb: -80};
+function unwrapPh(c) { var n = c.re.length, u = new Float64Array(n), prev = 0, off = 0; for (var i = 0; i < n; i++) { var p = Math.atan2(c.im[i], c.re[i]); if (i) { var d = p + off - prev; if (d > Math.PI) off -= 2 * Math.PI; else if (d < -Math.PI) off += 2 * Math.PI; } u[i] = p + off; prev = u[i]; } return u; }
+function interpCh(f, c, fq) {
+  var u = unwrapPh(c), n = f.length, db = new Float64Array(n), k, outDb = [], outPh = [], i = 0;
+  for (k = 0; k < n; k++) db[k] = 20 * Math.log10(Math.max(Math.hypot(c.re[k], c.im[k]), 1e-12));
+  for (var q = 0; q < fq.length; q++) { var x = fq[q]; while (i < n - 2 && f[i + 1] < x) i++; var w = clamp((Math.log(x) - Math.log(f[i])) / (Math.log(f[i + 1]) - Math.log(f[i])), 0, 1); outDb.push(db[i] + (db[i + 1] - db[i]) * w); outPh.push(u[i] + (u[i + 1] - u[i]) * w); }
+  return {db: outDb, ph: outPh};
+}
+function toneGrid(f0, f1, K, T) { var src = [], tone = []; for (var k = 0; k < K; k++) { var r = k / (K - 1); src.push(f0 * Math.pow(f1 / f0, r)); tone.push(Math.round(SND.fa0 * Math.pow(SND.fa1 / SND.fa0, r) * T) / T); } return {src: src, tone: tone}; }
+function wavWrite(ch, fs, meta) {
+  var nch = ch.length, N = ch[0].length, mb = te.encode(JSON.stringify(meta)), pad = mb.length & 1, dataLen = N * nch * 2, total = 12 + 24 + 8 + mb.length + pad + 8 + dataLen, buf = new ArrayBuffer(total), dv = new DataView(buf), o = 0;
+  function s4(s) { for (var i = 0; i < 4; i++) dv.setUint8(o++, s.charCodeAt(i)); }
+  s4('RIFF'); dv.setUint32(o, total - 8, true); o += 4; s4('WAVE'); s4('fmt '); dv.setUint32(o, 16, true); o += 4; dv.setUint16(o, 1, true); o += 2; dv.setUint16(o, nch, true); o += 2; dv.setUint32(o, fs, true); o += 4; dv.setUint32(o, fs * nch * 2, true); o += 4; dv.setUint16(o, nch * 2, true); o += 2; dv.setUint16(o, 16, true); o += 2;
+  s4('SBMD'); dv.setUint32(o, mb.length, true); o += 4; new Uint8Array(buf, o, mb.length).set(mb); o += mb.length + pad; s4('data'); dv.setUint32(o, dataLen, true); o += 4;
+  for (var n = 0; n < N; n++) for (var c = 0; c < nch; c++) { dv.setInt16(o, ch[c][n], true); o += 2; }
+  return new Uint8Array(buf);
+}
+function wavRead(u8) {
+  var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), o = 12, fmt = null, meta = null, data = null;
+  function s4(p) { return String.fromCharCode(u8[p], u8[p + 1], u8[p + 2], u8[p + 3]); }
+  if (s4(0) !== 'RIFF' || s4(8) !== 'WAVE') throw new Error('Keine WAV-Datei.');
+  while (o + 8 <= u8.length) { var id = s4(o), len = dv.getUint32(o + 4, true), b = o + 8; if (id === 'fmt ') fmt = {tag: dv.getUint16(b, true), nch: dv.getUint16(b + 2, true), fs: dv.getUint32(b + 4, true), bits: dv.getUint16(b + 14, true)}; else if (id === 'SBMD') meta = JSON.parse(td.decode(u8.subarray(b, b + len))); else if (id === 'data') data = {b: b, len: Math.min(len, u8.length - b)}; o = b + len + (len & 1); }
+  if (!fmt || !data) throw new Error('WAV unvollständig.'); if (fmt.bits !== 16 || fmt.tag !== 1) throw new Error('Nur 16-Bit-PCM wird gelesen.');
+  var nch = fmt.nch, N = Math.floor(data.len / (2 * nch)), ch = [], c, n, p; for (c = 0; c < nch; c++) ch.push(new Float64Array(N));
+  for (n = 0, p = data.b; n < N; n++) for (c = 0; c < nch; c++, p += 2) ch[c][n] = dv.getInt16(p, true) / 32768;
+  return {fmt: fmt, meta: meta, ch: ch, N: N};
+}
+function analyse(ch, fs, tones, gain) {
+  return ch.map(function (x) { var amp = [], ph = [], N = x.length; tones.forEach(function (ft) { var w = 2 * Math.PI * ft / fs, cs = Math.cos(w), sn = Math.sin(w), re = 1, im = 0, sr = 0, si = 0; for (var n = 0; n < N; n++) { sr += x[n] * re; si -= x[n] * im; var t1 = re * cs - im * sn; im = re * sn + im * cs; re = t1; } amp.push(2 * Math.hypot(sr, si) / N / gain); ph.push(Math.atan2(si, sr)); }); return {amp: amp, ph: ph}; });
+}
+SB.toWav = function (m, o) {
+  o = o || {}; var N = m.N, pairs = o.pairs || SB.defaultPairs(N), domain = o.domain || (pairs.length ? 'mm' : 'se'); if (domain === 'mm' && !pairs.length) domain = 'se';
+  var names = SB.paramNames(N, domain, domain === 'mm' ? pairs : null), rows = rowsOf([m], domain, domain === 'mm' ? pairs : null), mode = o.mode === 'matrix' ? 'matrix' : 'stereo', K = o.K || 100, T = mode === 'matrix' ? 1 : 2, fs = 32000, sel;
+  if (mode === 'matrix') sel = names.map(function (_, i) { return i; });
+  else sel = (o.names || [domain === 'mm' ? 'Sdd21' : 'S21', domain === 'mm' ? 'Scc21' : 'S12']).map(function (nm) { var i = names.indexOf(nm); if (i < 0) throw new Error('Kanal ' + nm + ' gibt es nicht.'); return i; });
+  var f0 = m.f[0], f1 = m.f[m.f.length - 1], grid = toneGrid(f0, f1, K, T), Ns = Math.round(T * fs), floor = Math.pow(10, SND.floorDb / 20), sig = [], peak = 0;
+  sel.forEach(function (ri) {
+    var it = interpCh(m.f, rows[ri], grid.src), x = new Float64Array(Ns);
+    for (var k = 0; k < K; k++) { var w = 2 * Math.PI * grid.tone[k] / fs, cs = Math.cos(w), sn = Math.sin(w), re = Math.cos(it.ph[k]), im = Math.sin(it.ph[k]), A = Math.max(Math.pow(10, it.db[k] / 20), floor); for (var n = 0; n < Ns; n++) { x[n] += A * re; var t1 = re * cs - im * sn; im = re * sn + im * cs; re = t1; } }
+    for (var n2 = 0; n2 < Ns; n2++) { var a = Math.abs(x[n2]); if (a > peak) peak = a; } sig.push(x);
+  });
+  var g = 0.9 / peak, pcm = sig.map(function (x) { var out = new Int16Array(x.length); for (var n = 0; n < x.length; n++) out[n] = clamp(Math.round(x[n] * g * 32767), -32768, 32767); return out; });
+  var meta = {fmt: 'SBWAV', v: 2, ports: N, z0: m.z0, K: K, T: T, fs: fs, gain: g, fa0: SND.fa0, fa1: SND.fa1, floorDb: SND.floorDb, f0: f0, f1: f1, tones: grid.tone, names: sel.map(function (i) { return names[i]; }), domain: mode === 'matrix' ? domain : 'free', pairs: domain === 'mm' ? pairs : null, item: itemMeta(m, 0, N * N)};
+  return {bytes: wavWrite(pcm, fs, meta), pcm: pcm, fs: fs, meta: meta, mode: mode};
+};
+SB.fromWav = async function (u8) {
+  var w = wavRead(u8), meta = w.meta; if (!meta || meta.fmt !== 'SBWAV') throw new Error('Diese WAV stammt nicht von der Signatur-Funktion (SBWAV-Block fehlt).');
+  var N = meta.ports, NN = N * N; if (meta.domain === 'free' || w.ch.length !== NN) throw new Error('Diese WAV enthält nur ' + w.ch.length + ' Kanäle und lässt sich nicht als Messung laden. Nur Matrix-WAV mit allen ' + NN + ' Kanälen geht.');
+  var an = analyse(w.ch, w.fmt.fs, meta.tones, meta.gain), K = meta.K, f = new Float64Array(toneGrid(meta.f0, meta.f1, K, meta.T).src), rows = an.map(function (a) { var r = new Float64Array(K), c = new Float64Array(K); for (var k = 0; k < K; k++) { r[k] = a.amp[k] * Math.cos(a.ph[k]); c[k] = a.amp[k] * Math.sin(a.ph[k]); } return {re: r, im: c}; });
+  var S = fromRows(rows, 0, N, K, meta.domain, meta.domain === 'mm' ? meta.pairs : null), m = itemFrom(meta.item || {name: 'Klang'}, N, f, meta.z0); m.re = S.re; m.im = S.im; m.fromImage = 'wav'; m.domain = meta.domain;
+  return {items: [m], meta: meta};
+};
+/* ---------- SBO: optischer Rahmen (Sender) ---------- */
+var MK = 8, SR_NSYM = 32, SR_HSYM = 16, HLEN = 12;
+var MARKERS = {"0": "000000010110001010000110000100000000", "1": "000000000000011110010010010100000000", "2": "000000000110000110000100011010000000", "3": "000000010010010010001000001100000000", "4": "000000001010001000010010011100000000", "5": "000000001110010010011000011010000000", "6": "000000010010011100000100011100000000", "7": "000000011000001000011110000100000000", "8": "000000011110011100011010010100000000", "9": "000000011000011110001010001100000000", "10": "000000011110010010010010000010000000", "11": "000000000010000010010100001110000000", "12": "000000000000011100010110001110000000", "13": "000000000100010100000000011110000000"};
+var GF_EXP = new Uint8Array(512), GF_LOG = new Uint8Array(256);
+(function () { var x = 1; for (var i = 0; i < 255; i++) { GF_EXP[i] = x; GF_LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; } for (i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255]; })();
+function gfmul(a, b) { return a && b ? GF_EXP[GF_LOG[a] + GF_LOG[b]] : 0; }
+var RSG = {};
+function rsGen(nsym) { if (RSG[nsym]) return RSG[nsym]; var g = [1]; for (var i = 0; i < nsym; i++) { var r = GF_EXP[i], ng = new Array(g.length + 1).fill(0); for (var j = 0; j < g.length; j++) { ng[j] ^= g[j]; ng[j + 1] ^= gfmul(g[j], r); } g = ng; } RSG[nsym] = g; return g; }
+function rsEncode(msg, nsym) { var g = rsGen(nsym), out = new Uint8Array(msg.length + nsym); out.set(msg); for (var i = 0; i < msg.length; i++) { var c = out[i]; if (c) for (var j = 1; j < g.length; j++) out[i + j] ^= gfmul(g[j], c); } out.set(msg); return out; }
+var MODES = {0: [96, 4], 1: [64, 4], 2: [96, 3], 3: [64, 3], 4: [96, 6], 5: [48, 2]};
+function layout(G) {
+  var res = [], pil = [], data = [], r, c; for (r = 0; r < G; r++) res.push(new Uint8Array(G));
+  [[0, 0], [0, G - MK], [G - MK, 0], [G - MK, G - MK]].forEach(function (q) { for (r = 0; r < MK; r++) for (c = 0; c < MK; c++) res[q[0] + r][q[1] + c] = 1; });
+  var pr = []; for (r = 0; r < 6; r++) pr.push(r); for (r = G - 6; r < G; r++) pr.push(r);
+  pr.forEach(function (rr) { for (c = MK; c < G - MK; c++) { pil.push([rr, c]); res[rr][c] = 2; } });
+  for (r = 0; r < G; r++) for (c = 0; c < G; c++) if (!res[r][c]) data.push([r, c]);
+  return {pil: pil, data: data};
+}
+function grouping(L) { var best = null; for (var g = 1; g <= 8; g++) { var nb = Math.floor(g * Math.log2(L)); if (Math.pow(L, g) < Math.pow(2, nb)) nb--; var r = nb / g; if (!best || r > best[0] + 1e-9) best = [r, g, nb]; } return {g: best[1], nb: best[2]}; }
+function sboFormat(mode) {
+  var G = MODES[mode][0], L = MODES[mode][1], lay = layout(G), gr = grouping(L), f = {mode: mode, G: G, L: L, pil: lay.pil, data: lay.data, g: gr.g, nb: gr.nb};
+  f.ndig = f.data.length * 3; f.groups = Math.floor(f.ndig / f.g); f.nbytes = Math.floor(f.groups * f.nb / 8); f.ncw = Math.floor((f.nbytes - (HLEN + SR_HSYM)) / 255); f.B = f.ncw * (255 - SR_NSYM);
+  f.levels = []; for (var i = 0; i < L; i++) f.levels.push(Math.round(255 * i / (L - 1)));
+  f.cols = []; f.levels.forEach(function (a) { f.levels.forEach(function (b) { f.levels.forEach(function (c) { f.cols.push([a, b, c]); }); }); });
+  f.bitsPerCell = 3 * f.nb / f.g; return f;
+}
+function bytesToDigits(f, bs) {
+  var dig = new Uint8Array(f.ndig), pos = 0;
+  function bit(i) { var by = i >> 3; return by < bs.length ? (bs[by] >> (7 - (i & 7))) & 1 : 0; }
+  for (var k = 0; k < f.groups; k++) { var x = 0; for (var b = 0; b < f.nb; b++) x = x * 2 + bit(k * f.nb + b); for (var j = 0; j < f.g; j++) { dig[k * f.g + j] = x % f.L; x = Math.floor(x / f.L); } }
+  return dig;
+}
+function packFrame(f, hdr, payload) {
+  var inter = new Uint8Array(f.ncw * 255), i, j;
+  for (i = 0; i < f.ncw; i++) { var cw = rsEncode(payload.subarray(i * (255 - SR_NSYM), (i + 1) * (255 - SR_NSYM)), SR_NSYM); for (j = 0; j < 255; j++) inter[j * f.ncw + i] = cw[j]; }
+  var out = new Uint8Array(f.nbytes); out.set(rsEncode(hdr, SR_HSYM), 0); out.set(inter, HLEN + SR_HSYM); return out;
+}
+function renderRGBA(f, digits, px) {
+  var G = f.G, W = G * px, img = new Uint8ClampedArray(W * W * 4), lv = f.levels;
+  function cell(r, c, R, Gc, B) { for (var y = 0; y < px; y++) { var o = ((r * px + y) * W + c * px) * 4; for (var x = 0; x < px; x++, o += 4) { img[o] = R; img[o + 1] = Gc; img[o + 2] = B; img[o + 3] = 255; } } }
+  var i; for (i = 0; i < f.data.length; i++) cell(f.data[i][0], f.data[i][1], lv[digits[3 * i]], lv[digits[3 * i + 1]], lv[digits[3 * i + 2]]);
+  for (i = 0; i < f.pil.length; i++) { var cc = f.cols[i % f.cols.length]; cell(f.pil[i][0], f.pil[i][1], cc[0], cc[1], cc[2]); }
+  var ids = [f.mode, 10, 11, 12], corners = [[0, 0], [0, G - MK], [G - MK, 0], [G - MK, G - MK]];
+  corners.forEach(function (q, k) { var bits = MARKERS[ids[k]], r, c; for (r = 0; r < MK; r++) for (c = 0; c < MK; c++) cell(q[0] + r, q[1] + c, 255, 255, 255);
+    for (r = 0; r < 6; r++) for (c = 0; c < 6; c++) { var v = bits[r * 6 + c] === '1' ? 255 : 0; cell(q[0] + 1 + r, q[1] + 1 + c, v, v, v); } });
+  return {w: W, h: W, data: img};
+}
+function mulberry32(a) { return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function ltMask(seed, K) {
+  var m = new Uint8Array(K); if (seed < K) { m[seed] = 1; return m; }
+  var r = mulberry32((seed ^ 0x9E3779B9) >>> 0), any = false; while (!any) for (var i = 0; i < K; i++) if (r() < 0.5) { m[i] = 1; any = true; }
+  return m;
+}
+SB.sbo = {
+  MODES: MODES, format: sboFormat,
+  stream: function (data, mode) {
+    var f = sboFormat(mode), K = Math.ceil(data.length / f.B), blocks = [], i; var pad = new Uint8Array(K * f.B); pad.set(data); for (i = 0; i < K; i++) blocks.push(pad.subarray(i * f.B, (i + 1) * f.B));
+    var fcrc = crc32(data), flen = data.length;
+    function packet(seed) {
+      var m = ltMask(seed, K), p = new Uint8Array(f.B), j, k; for (k = 0; k < K; k++) if (m[k]) for (j = 0; j < f.B; j++) p[j] ^= blocks[k][j];
+      var hdr = new Uint8Array(12), dv = new DataView(hdr.buffer); dv.setUint16(0, seed, true); dv.setUint16(2, K, true); dv.setUint32(4, flen, true); dv.setUint32(8, fcrc, true);
+      return {hdr: hdr, payload: p};
+    }
+    return {fmt: f, K: K, B: f.B, flen: flen, fcrc: fcrc, packet: packet,
+      rgba: function (seed, px) { var pk = packet(seed); return renderRGBA(f, bytesToDigits(f, packFrame(f, pk.hdr, pk.payload)), px || 10); },
+      draw: function (seed, canvas, px) { var r = this.rgba(seed, px || 10); canvas.width = r.w; canvas.height = r.h; canvas.getContext('2d').putImageData(new ImageData(r.data, r.w, r.h), 0, 0); }};
+  },
+  estimate: function (bytes, mode, fps, lossPct) { var f = sboFormat(mode), K = Math.ceil(bytes / f.B), frames = K + Math.ceil(K * (lossPct || 0.1)) + 1; return {K: K, frames: frames, seconds: frames / (fps || 15), payloadPerFrame: f.B}; }
+};
+SB._int.crc = crc32;
+/* ---------- SBO: Empfänger (Kamerabild → Rahmen → Datei) ---------- */
+function gfpow(a, n) { return GF_EXP[(GF_LOG[a] * n) % 255]; }
+function gfinv(a) { return GF_EXP[255 - GF_LOG[a]]; }
+// Reed-Solomon-Decoder (fcr 0, Erzeuger 2, wie reedsolo): Syndrome, Berlekamp-Massey, Chien-Suche, Fehlerwerte per Gauß über GF(256).
+function rsDecode(cw, nsym) {
+  var n = cw.length, S = new Array(nsym), i, j, k, any = false;
+  for (i = 0; i < nsym; i++) { var s = 0, x = GF_EXP[i]; for (j = 0; j < n; j++) s = gfmul(s, x) ^ cw[j]; S[i] = s; if (s) any = true; }
+  var out = new Uint8Array(cw); if (!any) return out.subarray(0, n - nsym);
+  var C = [1], B = [1], L = 0, m = 1, b = 1;
+  for (var q = 0; q < nsym; q++) {
+    var d = S[q]; for (i = 1; i <= L && i < C.length; i++) d ^= gfmul(C[i], S[q - i]);
+    if (!d) { m++; continue; }
+    var T = C.slice(), f = gfmul(d, gfinv(b)), need = B.length + m; while (C.length < need) C.push(0);
+    for (i = 0; i < B.length; i++) C[i + m] ^= gfmul(f, B[i]);
+    if (2 * L <= q) { L = q + 1 - L; B = T; b = d; m = 1; } else m++;
+  }
+  if (L * 2 > nsym) return null;
+  var pos = [];                              // Position j (Potenz von hinten gezählt): Λ(α^-j) = 0
+  for (j = 0; j < n; j++) { var xi = GF_EXP[(255 - (j % 255)) % 255], v = 0, xp = 1; for (i = 0; i < C.length; i++) { v ^= gfmul(C[i], xp); xp = gfmul(xp, xi); } if (!v) pos.push(j); }
+  if (pos.length !== L) return null;
+  var A = []; for (i = 0; i < L; i++) { var row = []; for (k = 0; k < L; k++) row.push(gfpow(GF_EXP[pos[k] % 255], i)); row.push(S[i]); A.push(row); }
+  for (i = 0; i < L; i++) {
+    var p = i; while (p < L && !A[p][i]) p++; if (p === L) return null; var tmp = A[i]; A[i] = A[p]; A[p] = tmp;
+    var iv = gfinv(A[i][i]); for (k = i; k <= L; k++) A[i][k] = gfmul(A[i][k], iv);
+    for (j = 0; j < L; j++) if (j !== i && A[j][i]) { var fac = A[j][i]; for (k = i; k <= L; k++) A[j][k] ^= gfmul(fac, A[i][k]); }
+  }
+  for (k = 0; k < L; k++) out[n - 1 - pos[k]] ^= A[k][L];
+  for (i = 0; i < nsym; i++) { var s2 = 0, x2 = GF_EXP[i]; for (j = 0; j < n; j++) s2 = gfmul(s2, x2) ^ out[j]; if (s2) return null; }
+  return out.subarray(0, n - nsym);
+}
+function digitsToBytes(f, dig) {
+  var out = new Uint8Array(f.nbytes), bitpos = 0, k, j, b;
+  for (k = 0; k < f.groups; k++) {
+    var x = 0; for (j = f.g - 1; j >= 0; j--) x = x * f.L + dig[k * f.g + j];
+    for (b = f.nb - 1; b >= 0; b--, bitpos++) { var by = bitpos >> 3; if (by >= out.length) break; if (Math.floor(x / Math.pow(2, b)) % 2) out[by] |= 128 >> (bitpos & 7); }
+  }
+  return out;
+}
+function unpackFrame(f, raw) {
+  var hdr = rsDecode(raw.subarray(0, HLEN + SR_HSYM), SR_HSYM); if (!hdr) return null;
+  var inter = raw.subarray(HLEN + SR_HSYM), out = new Uint8Array(f.ncw * (255 - SR_NSYM)), i, j;
+  for (i = 0; i < f.ncw; i++) { var cw = new Uint8Array(255); for (j = 0; j < 255; j++) cw[j] = inter[j * f.ncw + i]; var d = rsDecode(cw, SR_NSYM); if (!d) return null; out.set(d, i * (255 - SR_NSYM)); }
+  var dv = new DataView(hdr.buffer, hdr.byteOffset, 12);
+  return {seed: dv.getUint16(0, true), K: dv.getUint16(2, true), flen: dv.getUint32(4, true), fcrc: dv.getUint32(8, true), payload: out};
+}
+/* --- Bildverarbeitung --- */
+function solveLinear(A, n) {              // Gauß mit Spaltenpivot, A: n Zeilen × (n+1) Spalten
+  var i, j, k; for (i = 0; i < n; i++) {
+    var p = i; for (j = i + 1; j < n; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j;
+    if (Math.abs(A[p][i]) < 1e-12) return null; var t = A[i]; A[i] = A[p]; A[p] = t;
+    for (j = i + 1; j < n; j++) { var f = A[j][i] / A[i][i]; for (k = i; k <= n; k++) A[j][k] -= f * A[i][k]; }
+  }
+  var x = new Array(n); for (i = n - 1; i >= 0; i--) { var s = A[i][n]; for (j = i + 1; j < n; j++) s -= A[i][j] * x[j]; x[i] = s / A[i][i]; }
+  return x;
+}
+function homography(src, dst) {          // Kleinste Quadrate, normiert; Rückgabe 3×3 (9 Werte) src → dst
+  var n = src.length, i, j;
+  function norm(P) { var cx = 0, cy = 0; P.forEach(function (p) { cx += p[0]; cy += p[1]; }); cx /= P.length; cy /= P.length; var d = 0; P.forEach(function (p) { d += Math.hypot(p[0] - cx, p[1] - cy); }); d /= P.length; var s = d > 0 ? Math.SQRT2 / d : 1; return {cx: cx, cy: cy, s: s}; }
+  var ns = norm(src), nd = norm(dst), AtA = [], r, c;
+  for (r = 0; r < 8; r++) AtA.push(new Array(9).fill(0));
+  for (i = 0; i < n; i++) {
+    var x = (src[i][0] - ns.cx) * ns.s, y = (src[i][1] - ns.cy) * ns.s, u = (dst[i][0] - nd.cx) * nd.s, v = (dst[i][1] - nd.cy) * nd.s;
+    var rows = [[x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]];
+    rows.forEach(function (w) { for (r = 0; r < 8; r++) { for (c = 0; c < 8; c++) AtA[r][c] += w[r] * w[c]; AtA[r][8] += w[r] * w[8]; } });
+  }
+  var h = solveLinear(AtA, 8); if (!h) return null; h.push(1);
+  // Entnormieren: H = Td⁻¹ · Hn · Ts
+  var Hn = h, Ts = [ns.s, 0, -ns.s * ns.cx, 0, ns.s, -ns.s * ns.cy, 0, 0, 1], Tdi = [1 / nd.s, 0, nd.cx, 0, 1 / nd.s, nd.cy, 0, 0, 1];
+  function mul(a, b) { var o = new Array(9).fill(0); for (var i2 = 0; i2 < 3; i2++) for (var j2 = 0; j2 < 3; j2++) for (var k2 = 0; k2 < 3; k2++) o[i2 * 3 + j2] += a[i2 * 3 + k2] * b[k2 * 3 + j2]; return o; }
+  return mul(Tdi, mul(Hn, Ts));
+}
+function hmap(H, x, y) { var w = H[6] * x + H[7] * y + H[8]; return [(H[0] * x + H[1] * y + H[2]) / w, (H[3] * x + H[4] * y + H[5]) / w]; }
+function rot90(bits) { var o = new Array(36); for (var r = 0; r < 6; r++) for (var c = 0; c < 6; c++) o[r * 6 + c] = bits[(5 - c) * 6 + r]; return o; }
+var MK_REF = null;
+function markerRef() {
+  if (MK_REF) return MK_REF; MK_REF = [];
+  [0, 1, 2, 3, 4, 5, 10, 11, 12].forEach(function (id) { var b = []; for (var i = 0; i < 36; i++) b.push(MARKERS[id][i] === '1' ? 1 : 0); for (var k = 0; k < 4; k++) { MK_REF.push({id: id, rot: k, bits: b.slice()}); b = rot90(b); } });
+  return MK_REF;
+}
+function toGray(rgba, w, h, step) {          // verkleinert um ganzzahligen Faktor (Mittelwert), Grau = Rec.601
+  var gw = Math.floor(w / step), gh = Math.floor(h / step), g = new Float32Array(gw * gh), x, y, a, b;
+  for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) { var s = 0; for (b = 0; b < step; b++) { var o = ((y * step + b) * w + x * step) * 4; for (a = 0; a < step; a++, o += 4) s += 0.299 * rgba[o] + 0.587 * rgba[o + 1] + 0.114 * rgba[o + 2]; } g[y * gw + x] = s / (step * step); }
+  return {g: g, w: gw, h: gh};
+}
+function refineQuad(P, o, root, lab, find, w, h) {
+  var cx = 0, cy = 0, q, x, y; for (q = 0; q < 4; q++) { cx += P[q][0]; cy += P[q][1]; } cx /= 4; cy /= 4;
+  var pts = [[], [], [], []], side = Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]) + Math.hypot(P[2][0] - P[1][0], P[2][1] - P[1][1]);
+  for (y = o.y0; y <= o.y1; y++) for (x = o.x0; x <= o.x1; x++) {
+    var i = y * w + x; if (!lab[i] || find(lab[i]) !== root) continue;
+    if (!(x === 0 || y === 0 || x === w - 1 || y === h - 1 || !lab[i - 1] || !lab[i + 1] || !lab[i - w] || !lab[i + w])) continue;
+    var best = -1, bd = 1e9;
+    for (q = 0; q < 4; q++) { var a = P[q], b = P[(q + 1) % 4], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, t = ((x - a[0]) * dx + (y - a[1]) * dy) / l2; if (t < 0.2 || t > 0.8) continue; var d = Math.abs((x - a[0]) * dy - (y - a[1]) * dx) / Math.sqrt(l2); if (d < bd) { bd = d; best = q; } }
+    if (best >= 0 && bd < 0.04 * side) pts[best].push([x, y]);
+  }
+  var L = [];
+  for (q = 0; q < 4; q++) {
+    var n = pts[q].length; if (n < 6) return P;
+    var mx = 0, my = 0, k; for (k = 0; k < n; k++) { mx += pts[q][k][0]; my += pts[q][k][1]; } mx /= n; my /= n;
+    var sxx = 0, syy = 0, sxy = 0; for (k = 0; k < n; k++) { var ux = pts[q][k][0] - mx, uy = pts[q][k][1] - my; sxx += ux * ux; syy += uy * uy; sxy += ux * uy; }
+    var th = 0.5 * Math.atan2(2 * sxy, sxx - syy), dxv = Math.cos(th), dyv = Math.sin(th), nx = -dyv, ny = dxv;
+    if ((mx - cx) * nx + (my - cy) * ny < 0) { nx = -nx; ny = -ny; }
+    L.push({x: mx + 0.5 * nx, y: my + 0.5 * ny, dx: dxv, dy: dyv});
+  }
+  var out = [];
+  for (q = 0; q < 4; q++) {                 // Ecke q = Schnitt von Seite q-1 und Seite q
+    var A = L[(q + 3) % 4], B = L[q], det = A.dx * (-B.dy) - A.dy * (-B.dx); if (Math.abs(det) < 1e-6) return P;
+    var rx = B.x - A.x, ry = B.y - A.y, s = (rx * (-B.dy) - ry * (-B.dx)) / det; out.push([A.x + s * A.dx, A.y + s * A.dy]);
+  }
+  return out;
+}
+function findQuads(G, rad, C) {
+  var w = G.w, h = G.h, g = G.g, i, x, y, I = new Float64Array((w + 1) * (h + 1));
+  for (y = 0; y < h; y++) { var rs = 0; for (x = 0; x < w; x++) { rs += g[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + rs; } }
+  var dark = new Uint8Array(w * h);
+  for (y = 0; y < h; y++) { var y0 = Math.max(0, y - rad), y1 = Math.min(h, y + rad + 1); for (x = 0; x < w; x++) { var x0 = Math.max(0, x - rad), x1 = Math.min(w, x + rad + 1), area = (x1 - x0) * (y1 - y0), s = I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]; if (g[y * w + x] < s / area - C) dark[y * w + x] = 1; } }
+  var lab = new Int32Array(w * h), par = [0], nl = 0;
+  function find(a) { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+    i = y * w + x; if (!dark[i]) continue;
+    var a = x > 0 ? lab[i - 1] : 0, b = y > 0 ? lab[i - w] : 0;
+    if (!a && !b) { nl++; par.push(nl); lab[i] = nl; } else if (a && b) { var ra = find(a), rb = find(b); if (ra !== rb) par[Math.max(ra, rb)] = Math.min(ra, rb); lab[i] = Math.min(ra, rb); } else lab[i] = a || b;
+  }
+  var st = {};
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+    i = y * w + x; if (!lab[i]) continue; var r = find(lab[i]), o = st[r];
+    if (!o) o = st[r] = {n: 0, x0: x, x1: x, y0: y, y1: y, sMin: 1e9, sMax: -1e9, dMin: 1e9, dMax: -1e9, p: [0, 0, 0, 0]};
+    o.n++; if (x < o.x0) o.x0 = x; if (x > o.x1) o.x1 = x; if (y < o.y0) o.y0 = y; if (y > o.y1) o.y1 = y;
+    var s2 = x + y, d2 = x - y; if (s2 < o.sMin) { o.sMin = s2; o.p[0] = [x, y]; } if (s2 > o.sMax) { o.sMax = s2; o.p[2] = [x, y]; } if (d2 > o.dMax) { o.dMax = d2; o.p[1] = [x, y]; } if (d2 < o.dMin) { o.dMin = d2; o.p[3] = [x, y]; }
+  }
+  var out = [], lim = Math.min(w, h) * 0.5;
+  Object.keys(st).forEach(function (k) {
+    var o = st[k], bw = o.x1 - o.x0 + 1, bh = o.y1 - o.y0 + 1; if (bw < 9 || bh < 9 || bw > lim || bh > lim || o.n < 40) return;
+    var P = o.p, ar = 0; for (var q = 0; q < 4; q++) { var p1 = P[q], p2 = P[(q + 1) % 4]; ar += p1[0] * p2[1] - p2[0] * p1[1]; } ar = Math.abs(ar) / 2;
+    if (!ar || o.n / ar < 0.5 || o.n / ar > 1.08) return;
+    var e = []; for (var q2 = 0; q2 < 4; q2++) e.push(Math.hypot(P[q2][0] - P[(q2 + 1) % 4][0], P[q2][1] - P[(q2 + 1) % 4][1])); if (Math.max.apply(null, e) > 1.7 * Math.min.apply(null, e)) return;
+    out.push(refineQuad(P, o, +k, lab, find, w, h));
+  });
+  return out;
+}
+function readMarker(G, quad, step) {         // sechs mal sechs Module abtasten, Bits gegen die vier Drehungen der erlaubten Marker prüfen
+  var H = homography([[0, 0], [6, 0], [6, 6], [0, 6]], quad), v = [], r, c, d, lo = 1e9, hi = -1e9;
+  function px(x, y) { var xi = Math.round(x), yi = Math.round(y); if (xi < 0 || yi < 0 || xi >= G.w || yi >= G.h) return 128; return G.g[yi * G.w + xi]; }
+  if (!H) return null;
+  for (r = 0; r < 6; r++) for (c = 0; c < 6; c++) { var s = 0; for (d = 0; d < 5; d++) { var o = d === 0 ? [0, 0] : [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]][d - 1], p = hmap(H, c + 0.5 + o[0], r + 0.5 + o[1]); s += px(p[0], p[1]); } s /= 5; v.push(s); if (s < lo) lo = s; if (s > hi) hi = s; }
+  if (hi - lo < 40) return null;
+  var thr = (lo + hi) / 2, bits = v.map(function (x) { return x > thr ? 1 : 0; }), best = null, second = 99;
+  markerRef().forEach(function (m) { var dd = 0; for (var i = 0; i < 36; i++) if (m.bits[i] !== bits[i]) dd++; if (!best || dd < best.d) { if (best) second = Math.min(second, best.d); best = {d: dd, id: m.id, rot: m.rot}; } else second = Math.min(second, dd); });
+  if (!best || best.d > 2 || best.d >= second) return null;
+  var corners = []; for (var j = 0; j < 4; j++) corners.push(quad[(j + best.rot) % 4]);   // Ecke 0 = oben links im Marker selbst
+  return {id: best.id, corners: corners};
+}
+var DBG = {rad: null, sx: 0, sy: 0};
+function sampleCells(rgba, w, h, Hc, f, rad) {    // Zellmittel (3×3 Stützpunkte im inneren Bereich der Zelle)
+  var cells = new Float32Array(f.G * f.G * 3), r, c, a, b, RAD = rad, SX = DBG.sx, SY = DBG.sy;
+  for (r = 0; r < f.G; r++) for (c = 0; c < f.G; c++) {
+    var sr = 0, sg = 0, sb = 0, n = 0;
+    for (b = -1; b <= 1; b++) for (a = -1; a <= 1; a++) {
+      var p = hmap(Hc, c + 0.5 + SX + a * RAD, r + 0.5 + SY + b * RAD), x = p[0], y = p[1]; if (x < 0 || y < 0 || x > w - 1.001 || y > h - 1.001) continue;
+      var x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, o = (y0 * w + x0) * 4, o2 = o + w * 4;
+      for (var ch = 0; ch < 3; ch++) { var v = (rgba[o + ch] * (1 - fx) + rgba[o + 4 + ch] * fx) * (1 - fy) + (rgba[o2 + ch] * (1 - fx) + rgba[o2 + 4 + ch] * fx) * fy; if (ch === 0) sr += v; else if (ch === 1) sg += v; else sb += v; }
+      n++;
+    }
+    if (!n) return null; var q = (r * f.G + c) * 3; cells[q] = sr / n; cells[q + 1] = sg / n; cells[q + 2] = sb / n;
+  }
+  return cells;
+}
+function decodeImage(rgba, w, h) {
+  var step = Math.max(1, Math.ceil(Math.max(w, h) / 1280)), Gy = toGray(rgba, w, h, step), found = null, tries = [[10, 8], [20, 8], [40, 8], [5, 8]], ti;
+  for (ti = 0; ti < tries.length && !found; ti++) {
+    var quads = findQuads(Gy, Math.max(3, Math.round(tries[ti][0] / (step > 1 ? 1 : 1))), tries[ti][1]), ids = {};
+    quads.forEach(function (q) { var m = readMarker(Gy, q); if (m && !ids[m.id]) ids[m.id] = m.corners; });
+    var mode = [0, 1, 2, 3, 4, 5].filter(function (k) { return ids[k]; })[0];
+    if (mode !== undefined && ids[10] && ids[11] && ids[12]) found = {mode: mode, ids: ids};
+  }
+  if (!found) return {ok: false, why: 'marker'};
+  var f = sboFormat(found.mode), G = f.G, org = [[0, 0], [0, G - MK], [G - MK, 0], [G - MK, G - MK]], idl = [found.mode, 10, 11, 12], src = [], dst = [], k, j;
+  for (k = 0; k < 4; k++) {
+    var r0 = org[k][0], c0 = org[k][1], can = [[c0 + 1, r0 + 1], [c0 + 7, r0 + 1], [c0 + 7, r0 + 7], [c0 + 1, r0 + 7]];
+    for (j = 0; j < 4; j++) { src.push(can[j]); dst.push([found.ids[idl[k]][j][0] * step + (step - 1) / 2, found.ids[idl[k]][j][1] * step + (step - 1) / 2]); }
+  }
+  var Hc = homography(src, dst); if (!Hc) return {ok: false, why: 'marker'};
+  var p0 = hmap(Hc, G / 2, G / 2), px1 = hmap(Hc, G / 2 + 1, G / 2), py1 = hmap(Hc, G / 2, G / 2 + 1), cellpx = (Math.hypot(px1[0] - p0[0], px1[1] - p0[1]) + Math.hypot(py1[0] - p0[0], py1[1] - p0[1])) / 2;
+  var rad = DBG.rad !== null ? DBG.rad : Math.min(0.12, Math.max(0, 0.5 * (0.5 - 4 / cellpx)));
+  var cells = sampleCells(rgba, w, h, Hc, f, rad); if (!cells) return {ok: false, why: 'rand'};
+  var ncol = f.cols.length, cent = new Float64Array(ncol * 3), cnt = new Float64Array(ncol), i, q;
+  for (i = 0; i < f.pil.length; i++) { q = (f.pil[i][0] * G + f.pil[i][1]) * 3; var ci = i % ncol; cent[ci * 3] += cells[q]; cent[ci * 3 + 1] += cells[q + 1]; cent[ci * 3 + 2] += cells[q + 2]; cnt[ci]++; }
+  for (i = 0; i < ncol; i++) if (cnt[i]) { cent[i * 3] /= cnt[i]; cent[i * 3 + 1] /= cnt[i]; cent[i * 3 + 2] /= cnt[i]; } else return {ok: false, why: 'pilot'};
+  var dig = new Uint8Array(f.ndig), L = f.L;
+  for (i = 0; i < f.data.length; i++) {
+    q = (f.data[i][0] * G + f.data[i][1]) * 3; var br = cells[q], bg = cells[q + 1], bb = cells[q + 2], best = 1e18, bi = 0;
+    for (var cc = 0; cc < ncol; cc++) { var dr = br - cent[cc * 3], dg = bg - cent[cc * 3 + 1], db = bb - cent[cc * 3 + 2], dd = dr * dr + dg * dg + db * db; if (dd < best) { best = dd; bi = cc; } }
+    dig[3 * i] = Math.floor(bi / (L * L)); dig[3 * i + 1] = Math.floor(bi / L) % L; dig[3 * i + 2] = bi % L;
+  }
+  var fr = unpackFrame(f, digitsToBytes(f, dig)); if (!fr) return {ok: false, why: 'rs', mode: found.mode, dig: dig, cent: cent};
+  fr.ok = true; fr.mode = found.mode; return fr;
+}
+function Collector() { this.reset(); }
+Collector.prototype.reset = function () { this.K = null; this.piv = {}; this.seen = {}; this.flen = 0; this.fcrc = 0; this.rank = 0; };
+Collector.prototype.add = function (fr) {
+  if (this.K !== null && (fr.K !== this.K || fr.flen !== this.flen || fr.fcrc !== this.fcrc)) this.reset();
+  if (this.K === null) { this.K = fr.K; this.flen = fr.flen; this.fcrc = fr.fcrc; }
+  if (this.seen[fr.seed]) return false; this.seen[fr.seed] = 1;
+  var m = ltMask(fr.seed, this.K), p = new Uint8Array(fr.payload), i, j;
+  for (;;) {
+    var hb = -1; for (i = this.K - 1; i >= 0; i--) if (m[i]) { hb = i; break; }
+    if (hb < 0) return false;
+    var pv = this.piv[hb]; if (!pv) { this.piv[hb] = {m: m, p: p}; this.rank++; return true; }
+    for (i = 0; i <= hb; i++) m[i] ^= pv.m[i]; for (j = 0; j < p.length; j++) p[j] ^= pv.p[j];
+  }
+};
+Collector.prototype.done = function () { return this.K !== null && this.rank === this.K; };
+Collector.prototype.result = function () {
+  if (!this.done()) return null; var sol = [], K = this.K, hb, i, j, out = new Uint8Array(K * this.piv[0].p.length), B = this.piv[0].p.length;
+  for (hb = 0; hb < K; hb++) { var pv = this.piv[hb], p = new Uint8Array(pv.p); for (i = 0; i < hb; i++) if (pv.m[i]) for (j = 0; j < B; j++) p[j] ^= sol[i][j]; sol[hb] = p; out.set(p, hb * B); }
+  var data = out.subarray(0, this.flen); return crc32(data) === this.fcrc ? new Uint8Array(data) : null;
+};
+SB.sbo.decodeImage = decodeImage; SB.sbo.Collector = Collector; SB.sbo.rsDecode = rsDecode;
+SB.sbo.receiver = function () {
+  var col = new Collector(), tot = 0, good = 0;
+  return {
+    feed: function (rgba, w, h) { tot++; var r = decodeImage(rgba, w, h); if (r.ok) { good++; col.add(r); } return {ok: !!r.ok, why: r.why || '', seed: r.seed, mode: r.mode, K: col.K, rank: col.rank, done: col.done(), frames: tot, read: good, flen: col.flen}; },
+    done: function () { return col.done(); }, result: function () { return col.result(); }, reset: function () { col.reset(); tot = 0; good = 0; },
+    status: function () { return {K: col.K, rank: col.rank, flen: col.flen, frames: tot, read: good, done: col.done()}; }
+  };
+};
+SB._int.sbo = {dbg: DBG, format: sboFormat, bytesToDigits: bytesToDigits, packFrame: packFrame, digitsToBytes: digitsToBytes, unpackFrame: unpackFrame, toGray: toGray, findQuads: findQuads, readMarker: readMarker, homography: homography};
+
+root.SBCore = SB;
+if (typeof module !== 'undefined' && module.exports) module.exports = SB;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script type="text/plain" id="sbild-konverter">
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="S-Parameter Konverter: Touchstone-Dateien (s1p bis s8p), ganze Messreihen und ZIP-Dateien in S-Bilder (PNG) und kompakte SBZ-Dateien umwandeln, mit Dateinamen, Header und Einstellungen; Rückwandlung in Touchstone">
+<title>Signatur-Konverter – Touchstone ↔ S-Bild (Prototyp)</title>
+<style>
+:root{--bg:#F4F1E9;--panel:#FFFEFA;--text:#24302E;--muted:#56645E;--line:#D6DACF;--accent:#BB5031;--ok:#2F6F4F;--warn:#8A6A12;--err:#A33A2A;--info:#2C5E8A;--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--serif:"Source Serif 4",Georgia,"Times New Roman",serif;--mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+[data-theme=dark]{--bg:#121A18;--panel:#1A2522;--text:#E8EDE8;--muted:#9AA9A2;--line:#2C3A36;--accent:#E48764;--ok:#7CC39B;--warn:#D9B45A;--err:#E88C7C;--info:#7FB0DC}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--text);font:14px/1.5 var(--sans)}
+.bar{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.brand{font:600 12px var(--mono);letter-spacing:.18em;color:var(--accent)}
+.bar h1{font:600 20px var(--serif);margin:0}
+.sub{font:11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.chip{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid #8a6fc0;color:#8a6fc0;border-radius:999px;padding:1px 9px}
+[data-theme=dark] .chip{color:#b8a0e8;border-color:#b8a0e8}
+.sp{flex:1}
+button,.btn{font:13px var(--sans);color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover,.btn:hover{border-color:var(--accent)}button:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}
+.ws{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr) minmax(280px,380px);gap:14px;padding:14px 18px}
+@media(max-width:1100px){.ws{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.panel h2{margin:0 0 10px;font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;display:block}
+.drop.over,.drop:hover{border-color:var(--accent);color:var(--text)}
+.row{display:flex;align-items:center;gap:8px;margin:8px 0}.row label{flex:0 0 84px;color:var(--muted);font-size:13px}
+select,input[type=text]{flex:1;min-width:0;font:13px var(--sans);color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.chk{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:13px}.chk input{margin-top:3px}
+.hint{color:var(--muted);font-size:12px;margin:6px 0 0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sel td{background:color-mix(in srgb,var(--accent) 10%,transparent)}tr.clk{cursor:pointer}
+.nm{word-break:break-all}.tw{overflow-x:auto}
+.thumb{display:block;border-radius:3px;background:#000}
+.note{border-left:3px solid var(--info);background:color-mix(in srgb,var(--info) 8%,transparent);padding:8px 10px;border-radius:0 8px 8px 0;font-size:12.5px;margin:8px 0}
+.note.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 9%,transparent)}.note.err{border-color:var(--err);background:color-mix(in srgb,var(--err) 9%,transparent)}.note.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,transparent)}
+pre{font:11.5px/1.45 var(--mono);white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:220px;overflow:auto;margin:6px 0}
+.st{border-top:1px solid var(--line);padding:6px 18px;font:11px var(--mono);color:var(--muted)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#fpwrap{position:relative}#fp{width:100%;height:auto;display:block;border-radius:6px;background:#000;image-rendering:pixelated}
+#fpTip{font:11px var(--mono);color:var(--muted);min-height:16px;margin-top:4px}
+details summary{cursor:pointer;color:var(--muted);font-size:12.5px;margin:6px 0}
+td.ok{color:var(--ok)}td.bad{color:var(--err)}
+</style>
+</head>
+<body>
+<header class="bar">
+  <span class="brand">SIMONLATION</span><h1>Signatur-Konverter</h1><span class="sub">Touchstone ↔ S-Bild ↔ SBZ</span><span class="chip">Prototyp</span><span class="sp"></span>
+  <button id="themeBtn" type="button">Hell / Dunkel</button>
+</header>
+<main class="ws">
+  <section class="col" aria-label="Eingabe und Einstellungen">
+    <div class="panel">
+      <h2>Dateien</h2>
+      <label class="drop" id="drop" for="fin" tabindex="0">Touchstone (.s1p … .s8p), ZIP, S-Bild (.png), .sbz oder Klang-WAV<br>hier ablegen oder klicken<input id="fin" type="file" multiple hidden></label>
+      <div class="btnrow"><button id="clr" type="button">Alles entfernen</button></div>
+      <div id="warn"></div>
+    </div>
+    <div class="panel">
+      <h2>Umwandlung</h2>
+      <div class="row"><label for="oFmt">Ausgabe</label><select id="oFmt"><option value="png" selected>S-Bild (PNG)</option><option value="sbz">SBZ kompakt (Binärdatei)</option><option value="both">Beides</option></select></div>
+      <div class="row"><label for="oBits">PNG-Tiefe</label><select id="oBits"><option value="16" selected>16 Bit (kaum Verlust)</option><option value="8">8 Bit (klein, gröber)</option></select></div>
+      <div class="row"><label for="oQ">SBZ-Schritt</label><select id="oQ"><option value="0.2">0,2 dB (klein)</option><option value="0.1" selected>0,1 dB</option><option value="0.05">0,05 dB (genauer)</option></select></div>
+      <div class="row"><label for="oDom">Zeilen</label><select id="oDom"><option value="mm" selected>Differenzpaare (Mixed-Mode)</option><option value="se">Single-Ended</option></select></div>
+      <div class="row"><label for="oPairs">Paare</label><input id="oPairs" type="text" placeholder="automatisch, z. B. 1-3, 2-4"></div>
+      <div class="row"><label for="oGroup">Messreihe</label><select id="oGroup"><option value="one" selected>Ein Bild je Messung</option><option value="coll">Sammelbild je Gruppe</option></select></div>
+      <div class="row"><label for="oLabel">Reihenname</label><input id="oLabel" type="text" placeholder="optional, z. B. Gleichstromvorlast"></div>
+      <label class="chk"><input id="oOrig" type="checkbox"><span>Originaltext verlustfrei einbetten (macht die PNG-Datei groß)</span></label>
+      <label class="chk"><input id="oPrev" type="checkbox" checked><span>Fingerabdruck-Vorschau als PNG beilegen</span></label>
+      <div class="btnrow"><button id="go" class="primary" type="button" disabled>Umwandeln</button></div>
+      <p class="hint">Mixed-Mode speichert Differenz- und Gleichtaktwerte getrennt. Damit bleiben kleine Werte wie Scc21 auch bei 8 Bit oder SBZ brauchbar. Single-Ended gibt die Messung 1:1 wieder.</p>
+    </div>
+  </section>
+  <section class="col" aria-label="Listen">
+    <div class="panel">
+      <h2>Eingang <span id="inCnt"></span></h2>
+      <div class="tw"><table><thead><tr><th>Vorschau</th><th>Name</th><th>Ports</th><th>Punkte</th><th>Bereich</th><th>Quelle</th></tr></thead><tbody id="inBody"></tbody></table></div>
+      <div id="inEmpty" class="hint">Noch nichts geladen.</div>
+    </div>
+    <div class="panel">
+      <h2>Ausgang <span id="outCnt"></span></h2>
+      <div id="outNote"></div>
+      <div class="tw"><table><thead><tr><th>Datei</th><th>Größe</th><th>Prüfung</th><th></th></tr></thead><tbody id="outBody"></tbody></table></div>
+      <div class="btnrow"><button id="zipAll" type="button" disabled>Alles als ZIP speichern</button><button id="toTs" type="button" disabled>Eingang als Touchstone speichern</button></div>
+      <label class="chk"><input id="oRest" type="checkbox" checked><span>Beim Rückwandeln eingebettetes Original verwenden, wenn vorhanden</span></label>
+      <p class="hint" id="saveHint"></p>
+    </div>
+  </section>
+  <section class="col" aria-label="Inspektor">
+    <div class="panel">
+      <h2>Fingerabdruck</h2>
+      <div id="fpwrap"><canvas id="fp" width="480" height="40"></canvas></div><div id="fpTip">Auswahl in der Eingangsliste treffen.</div>
+      <p class="hint">Jeder Streifen ist ein Parameter, von links (niedrige Frequenz) nach rechts. Helligkeit = Betrag, Farbe = Phase.</p>
+    </div>
+    <div class="panel" id="sboPanel">
+      <h2>Optisch senden</h2>
+      <p class="hint">Zeigt eine Ausgabedatei als laufende Folge farbiger Rahmen. Ein Handy mit dem Empfänger (Analyzer, Tab Signatur, oder unten) liest sie mit der Kamera. In der Simulation geprüft, nicht mit echtem Handy.</p>
+      <div class="row"><label for="sboSrc">Datei</label><select id="sboSrc"><option value="">erst umwandeln</option></select></div>
+      <div class="row"><label for="sboMode">Raster · Stufen</label><select id="sboMode"><option value="1" selected>64 × 64 · 4 (robust)</option><option value="0">96 × 96 · 4 (schneller)</option><option value="3">64 × 64 · 3</option><option value="5">48 × 48 · 2</option></select></div>
+      <div class="row"><label for="sboFps">Rahmen/s</label><select id="sboFps"><option>3</option><option>4</option><option selected>6</option><option>8</option><option>10</option></select></div>
+      <div class="btnrow"><button type="button" class="primary" id="sboGo" disabled>Senden starten</button><button type="button" id="sboFull" disabled>Vollbild</button></div>
+      <div id="sboStage" style="display:none;background:#101614;padding:10px;border-radius:8px;text-align:center"><canvas id="sboCv" style="width:min(100%,460px);aspect-ratio:1;image-rendering:pixelated;background:#fff"></canvas></div>
+      <div id="sboInfo" class="hint"></div>
+    </div>
+    <div class="panel" id="rxPanel">
+      <h2>Empfangen</h2>
+      <p class="hint">Liest die Sendefolge eines anderen Bildschirms und legt die Datei in die Eingangsliste. Die Kamera geht nur über https oder localhost; Fotos der Folge lassen sich immer laden.</p>
+      <div class="btnrow"><button type="button" class="primary" id="rxGo">Kamera starten</button><label class="btn">Fotos der Folge laden …<input type="file" id="rxPhotos" accept="image/*" multiple hidden></label></div>
+      <video id="rxVideo" playsinline muted style="display:none;width:min(100%,460px);background:#000;border-radius:6px"></video>
+      <div id="rxInfo" class="hint">Nicht gestartet.</div>
+    </div>
+    <div class="panel">
+      <h2>Mitgespeichert</h2>
+      <div id="meta" class="hint">Hier erscheinen Dateiname, Einstellungen und Header der ausgewählten Messung.</div>
+    </div>
+  </section>
+</main>
+<div class="st">Lokal berechnet · keine Fremdanfragen · Kern 0.1 · Prototyp</div>
+<\script>
+/*CORE*/
+<\/script>
+<\script>
+(function(){
+'use strict';
+var SB=window.SBCore,$=function(s){return document.querySelector(s);};
+var st={ins:[],outs:[],sel:-1,dl:null};
+try{var th=localStorage.getItem('sl-theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}
+$('#themeBtn').addEventListener('click',function(){var d=document.documentElement,n=d.getAttribute('data-theme')==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('sl-theme',n);}catch(e){}});
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function fmtB(b){return b>=1e6?(b/1e6).toFixed(2)+' MB':b>=1e3?(b/1e3).toFixed(1)+' kB':b+' B';}
+function fmtF(f){return f>=1e9?(f/1e9).toPrecision(3)+' GHz':f>=1e6?(f/1e6).toPrecision(3)+' MHz':f>=1e3?(f/1e3).toPrecision(3)+' kHz':f.toPrecision(3)+' Hz';}
+function note(el,kind,txt){var d=document.createElement('div');d.className='note '+(kind||'');d.textContent=txt;el.appendChild(d);}
+/* ---------- Speichern ---------- */
+function saveFile(name,bytes,mime){
+  if(st.dl)return st.dl.save({filename:name,data:new Blob([bytes],{type:mime||'application/octet-stream'})}).then(function(){return true;},function(e){if(e&&e.code==='declined')return false;throw e;});
+  var a=document.createElement('a'),u=URL.createObjectURL(new Blob([bytes],{type:mime||'application/octet-stream'}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},4000);return Promise.resolve(true);
+}
+if(window.claude&&window.claude.use){window.claude.use('downloads').then(function(d){if(d){st.dl=d;}hint();}).catch(function(){});}
+function hint(){$('#saveHint').textContent=st.dl?'Speichern fragt dich zur Bestätigung. In der veröffentlichten Seite können manche Dateiendungen abgelehnt werden. Dann hilft die lokale HTML-Datei.':'';}
+/* ---------- Laden ---------- */
+function readBuf(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(new Uint8Array(r.result));};r.onerror=function(){rej(r.error);};r.readAsArrayBuffer(f);});}
+async function addFiles(files){
+  var W=$('#warn');W.textContent='';
+  for(var i=0;i<files.length;i++){
+    var f=files[i];
+    try{var u8=await readBuf(f),r=await SB.readAny(f.name,u8);
+      r.list.forEach(function(x){st.ins.push({path:x.path,meas:x.meas,via:x.via,size:x.meas.bytes||u8.length});});
+      r.warn.forEach(function(w){note(W,'warn',w);});
+    }catch(e){note(W,'err',f.name+': '+e.message);}
+  }
+  renderIns();if(st.sel<0&&st.ins.length)select(0);
+}
+$('#fin').addEventListener('change',function(){addFiles(Array.prototype.slice.call(this.files));this.value='';});
+var drop=$('#drop');
+['dragenter','dragover'].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('over');});});
+['dragleave','drop'].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('over');});});
+document.addEventListener('drop',function(e){if(e.dataTransfer&&e.dataTransfer.files.length)addFiles(Array.prototype.slice.call(e.dataTransfer.files));});
+$('#clr').addEventListener('click',function(){st.ins=[];st.outs=[];st.sel=-1;$('#warn').textContent='';renderIns();renderOuts();clearView();});
+function renderIns(){
+  var tb=$('#inBody');tb.textContent='';
+  st.ins.forEach(function(x,k){
+    var m=x.meas,tr=document.createElement('tr');tr.className='clk'+(k===st.sel?' sel':'');tr.tabIndex=0;
+    var c0=document.createElement('td'),cv=document.createElement('canvas');cv.className='thumb';
+    try{var fp=SB.fingerprint(m,{width:120,strip:2,pairs:pairsFor(m)});cv.width=fp.w;cv.height=fp.h;cv.getContext('2d').putImageData(new ImageData(fp.data,fp.w,fp.h),0,0);cv.style.width='90px';cv.style.height=Math.min(54,fp.h*0.75)+'px';}catch(e){}
+    c0.appendChild(cv);tr.appendChild(c0);
+    function td(t,c){var d=document.createElement('td');d.textContent=t;if(c)d.className=c;tr.appendChild(d);return d;}
+    td(m.name,'nm');td(m.N,'n');td(m.f.length,'n');td(fmtF(m.f[0])+' … '+fmtF(m.f[m.f.length-1]),'n');td(x.via+(m.fromImage?' · '+(m.bits?m.bits+' Bit':''):''));
+    tr.addEventListener('click',function(){select(k);});tr.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();select(k);}});
+    tb.appendChild(tr);
+  });
+  $('#inEmpty').hidden=st.ins.length>0;$('#inCnt').textContent=st.ins.length?'('+st.ins.length+')':'';
+  $('#go').disabled=!st.ins.length;$('#toTs').disabled=!st.ins.length;
+}
+/* ---------- Auswahl, Vorschau, Metadaten ---------- */
+function parsePairs(txt,N){
+  if(!txt||!txt.trim())return null;var out=[],used={},ok=true;
+  txt.split(/[,;]/).forEach(function(p){var m=/^\s*(\d+)\s*[-–]\s*(\d+)\s*$/.exec(p);if(!m){ok=false;return;}var a=+m[1]-1,b=+m[2]-1;if(a<0||b<0||a>=N||b>=N||a===b||used[a]||used[b]){ok=false;return;}used[a]=used[b]=1;out.push([a,b]);});
+  return ok&&out.length?out:null;
+}
+function pairsFor(m){return parsePairs($('#oPairs').value,m.N)||SB.defaultPairs(m.N);}
+function clearView(){var c=$('#fp');c.width=480;c.height=40;c.getContext('2d').clearRect(0,0,480,40);$('#meta').textContent='Hier erscheinen Dateiname, Einstellungen und Header der ausgewählten Messung.';}
+var curFp=null;
+function select(k){
+  st.sel=k;renderIns();var x=st.ins[k];if(!x)return;var m=x.meas,pairs=pairsFor(m);
+  var fp=SB.fingerprint(m,{width:480,strip:7,pairs:pairs});curFp=fp;$('#fpTip').textContent='';var c=$('#fp');c.width=fp.w;c.height=fp.h;c.getContext('2d').putImageData(new ImageData(fp.data,fp.w,fp.h),0,0);
+  var M=$('#meta');M.textContent='';
+  var dl=document.createElement('div');
+  function line(a,b){var d=document.createElement('div');var s=document.createElement('span');s.style.color='var(--muted)';s.textContent=a+': ';d.appendChild(s);d.appendChild(document.createTextNode(b));dl.appendChild(d);}
+  line('Name',m.name);line('Pfad',x.path);line('Ports',m.N+' (Bezugswiderstand '+m.z0+' Ω)');line('Punkte',m.f.length+', '+fmtF(m.f[0])+' bis '+fmtF(m.f[m.f.length-1]));
+  line('Optionszeile',(m.optLine||'').trim());if(m.dc)line('Gleichstromsatz','vorhanden (f = 0)');if(m.noise)line('Rauschdaten','vorhanden, '+m.noise.split('\n').length+' Zeilen');
+  if(m.bytes)line('Original',fmtB(m.bytes)+', CRC32 '+(m.crc>>>0).toString(16).padStart(8,'0'));
+  M.appendChild(dl);
+  if(m.header&&m.header.length){var d=document.createElement('details');var s=document.createElement('summary');s.textContent='Header ('+m.header.length+' Zeilen)';d.appendChild(s);var pre=document.createElement('pre');pre.textContent=m.header.join('\n');d.appendChild(pre);M.appendChild(d);}
+}
+$('#fp').addEventListener('mousemove',function(e){if(!curFp)return;var r=this.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*curFp.h,i=Math.floor(y/(curFp.strip+curFp.gap));$('#fpTip').textContent=curFp.names[i]?curFp.names[i]:'';});
+$('#oPairs').addEventListener('change',function(){renderIns();if(st.sel>=0)select(st.sel);});
+/* ---------- Umwandeln ---------- */
+function stem(n){return n.replace(/^.*[\\/]/,'').replace(/[^\p{L}\p{N} ._-]+/gu,'_');}
+function stats(s){return 'Median '+s.relMed.toFixed(0)+' dB, schlechtester '+s.relMax.toFixed(0)+' dB';}
+async function convert(){
+  var O=$('#outNote');O.textContent='';st.outs=[];renderOuts();$('#go').disabled=true;
+  var fmt=$('#oFmt').value,bits=parseInt($('#oBits').value,10),q=parseFloat($('#oQ').value),domSel=$('#oDom').value,grouping=$('#oGroup').value,label=$('#oLabel').value.trim(),emb=$('#oOrig').checked,prev=$('#oPrev').checked;
+  var items=st.ins.map(function(x){return x.meas;}),groups=[];
+  items.forEach(function(m){var g=null;for(var i=0;i<groups.length;i++)if(SB.sameGrid(groups[i][0],m)){g=groups[i];break;}if(!g){g=[];groups.push(g);}g.push(m);});
+  var serId=Date.now().toString(36),jobs=[];
+  groups.forEach(function(g){
+    if(grouping==='coll'){for(var i=0;i<g.length;i+=60)jobs.push(g.slice(i,i+60));}else g.forEach(function(m){jobs.push([m]);});
+  });
+  var notes=0;
+  try{
+    for(var j=0;j<jobs.length;j++){
+      var job=jobs[j],first=job[0],pairs=pairsFor(first),dom=(domSel==='mm'&&first.N>=4&&pairs.length)?'mm':'se';
+      if(domSel==='mm'&&dom==='se'){note(O,'info',first.name+': '+first.N+' Ports, Zeilen als Single-Ended gespeichert (für Mixed-Mode braucht es mindestens 4 Ports).');}
+      if(parsePairs($('#oPairs').value,first.N)===null&&$('#oPairs').value.trim())note(O,'warn',first.name+': Paare passen nicht zu '+first.N+' Ports, Standard verwendet.');
+      var series=(job.length>1||label)?{id:serId,label:label||null,count:job.length}:null;
+      var base=job.length>1?('Sammelbild '+(label?label+' ':'')+first.N+'-Port '+job.length+'x'+(jobs.length>1?' '+(j+1):'')):first.name;
+      base=stem(base);
+      var o={bits:bits,q:q,domain:dom,pairs:pairs,embedOriginal:emb,series:series,settings:{bits:bits,q:q,domain:dom,source:'Signatur-Konverter'}};
+      if(fmt==='png'||fmt==='both'){
+        var e=await SB.encodePng(job,o),d=await SB.decodePng(e.bytes),sMM=[],worst=null;
+        job.forEach(function(m,k){var s=SB.compareIn(m,d.items[k],dom,dom==='mm'?pairs:null);sMM.push(s);if(!worst||s.relMax>worst.relMax)worst=s;});
+        st.outs.push({name:base+'.sbild.png',bytes:e.bytes,mime:'image/png',check:'Rundlauf '+(dom==='mm'?'Mixed-Mode':'Single-Ended')+': '+stats(worst),ok:worst.relMax<-25,files:job.length});
+      }
+      if(fmt==='sbz'||fmt==='both'){
+        var z=await SB.encodeSbz(job,o),dz=await SB.decodeSbz(z.bytes),w2=null;
+        job.forEach(function(m,k){var s=SB.compareIn(m,dz.items[k],dom,dom==='mm'?pairs:null);if(!w2||s.relMax>w2.relMax)w2=s;});
+        st.outs.push({name:base+'.sbz',bytes:z.bytes,mime:'application/octet-stream',check:'Rundlauf '+(dom==='mm'?'Mixed-Mode':'Single-Ended')+': '+stats(w2),ok:w2.relMax<-25,files:job.length});
+      }
+      if(prev&&job.length===1){var fp=SB.fingerprint(first,{width:640,strip:8,pairs:pairs,domain:dom}),cv=document.createElement('canvas');cv.width=fp.w;cv.height=fp.h;cv.getContext('2d').putImageData(new ImageData(fp.data,fp.w,fp.h),0,0);
+        var blob=await new Promise(function(r){cv.toBlob(r,'image/png');});st.outs.push({name:base+'.fingerabdruck.png',bytes:new Uint8Array(await blob.arrayBuffer()),mime:'image/png',check:'Vorschau, keine Daten',ok:true,files:1,preview:true});}
+      renderOuts();
+    }
+    note(O,'ok',jobs.length+(jobs.length>1?' Aufträge':' Auftrag')+' erledigt. „Prüfung“ rechnet das Bild zurück und vergleicht mit dem Original in der gespeicherten Zeilenart (Werte über −80 dB).');
+  }catch(e){note(O,'err','Fehler: '+e.message);}
+  $('#go').disabled=!st.ins.length;
+}
+$('#go').addEventListener('click',convert);
+function renderOuts(){
+  var tb=$('#outBody');tb.textContent='';
+  st.outs.forEach(function(o,k){
+    var tr=document.createElement('tr');function td(t,c){var d=document.createElement('td');d.textContent=t;if(c)d.className=c;tr.appendChild(d);return d;}
+    td(o.name,'nm');td(fmtB(o.bytes.length),'n');var c=td(o.check);c.className=o.ok?'ok':'bad';
+    var a=document.createElement('td'),b=document.createElement('button');b.type='button';b.textContent='Speichern';b.addEventListener('click',function(){saveFile(o.name,o.bytes,o.mime).catch(function(e){note($('#outNote'),'err','Speichern nicht möglich: '+(e&&(e.code||e.message)));});});a.appendChild(b);tr.appendChild(a);tb.appendChild(tr);
+  });
+  $('#outCnt').textContent=st.outs.length?'('+st.outs.length+')':'';$('#zipAll').disabled=!st.outs.length;if(typeof sboFill==='function')sboFill();
+}
+async function manifest(){
+  var ins=[],outs=[],i;
+  for(i=0;i<st.ins.length;i++){var x=st.ins[i],m=x.meas;ins.push({name:m.name,path:x.path,via:x.via,ports:m.N,z0:m.z0,points:m.f.length,fmin:m.f[0],fmax:m.f[m.f.length-1],bytes:m.bytes||null,sha256:m.origBytes?await SB.util.sha256(m.origBytes):null,headerLines:(m.header||[]).length});}
+  for(i=0;i<st.outs.length;i++){var o=st.outs[i];outs.push({name:o.name,bytes:o.bytes.length,sha256:await SB.util.sha256(o.bytes),files:o.files,check:o.check});}
+  return {schema:'simonlation.messpaket/0.1',app:'SIMONLATION Signatur-Konverter (Kern '+SB.version+')',created:new Date().toISOString(),inputs:ins,outputs:outs};
+}
+$('#zipAll').addEventListener('click',async function(){
+  try{var files=st.outs.map(function(o){return {name:o.name,data:o.bytes};});files.push({name:'manifest.json',data:new TextEncoder().encode(JSON.stringify(await manifest(),null,1))});
+    var z=await SB.zipWrite(files,{compress:true});await saveFile('Signatur-Ausgabe '+new Date().toISOString().slice(0,10)+'.zip',z,'application/zip');}
+  catch(e){note($('#outNote'),'err','Speichern nicht möglich: '+(e&&(e.code||e.message)));}
+});
+/* ---------- Zurück zu Touchstone ---------- */
+$('#toTs').addEventListener('click',async function(){
+  var O=$('#outNote');O.textContent='';
+  try{var files=[],useOrig=$('#oRest').checked,seen={};
+    for(var i=0;i<st.ins.length;i++){var m=st.ins[i].meas,data,how;
+      if(useOrig&&m.origBytes){data=m.origBytes;how='Original';}
+      else if(useOrig&&m.origDeflated){data=await SB.util.inflate(m.origDeflated);how='Original aus Bild';}
+      else{data=new TextEncoder().encode(SB.toTouchstone(m));how='neu berechnet';}
+      var nm=m.name.replace(/^.*[\\/]/,'');if(!/\.s\d+p$/i.test(nm))nm+='.s'+m.N+'p';var k=nm,c=1;while(seen[k]){k=nm.replace(/(\.s\d+p)$/i,'_'+(++c)+'$1');}seen[k]=1;files.push({name:k,data:data});note(O,'info',k+': '+how);}
+    if(files.length===1)await saveFile(files[0].name,files[0].data,'text/plain');
+    else await saveFile('Touchstone-Dateien '+new Date().toISOString().slice(0,10)+'.zip',await SB.zipWrite(files,{compress:true}),'application/zip');
+  }catch(e){note(O,'err','Fehler: '+(e&&(e.code||e.message)));}
+});
+
+/* ---------- Optisch senden und empfangen ---------- */
+var sbo={timer:0,seed:0,stream:null};
+function sboFill(){var sel=$('#sboSrc'),keep=sel.value;sel.textContent='';
+  if(!st.outs.length){var o0=document.createElement('option');o0.value='';o0.textContent='erst umwandeln';sel.appendChild(o0);}
+  st.outs.forEach(function(o,k){var e=document.createElement('option');e.value=String(k);e.textContent=o.name+' ('+fmtB(o.bytes.length)+')';if(/\.sbz$/i.test(o.name)&&!keep)e.selected=true;sel.appendChild(e);});
+  if(keep&&sel.querySelector('option[value="'+keep+'"]'))sel.value=keep;
+  $('#sboGo').disabled=!st.outs.length;$('#sboFull').disabled=!st.outs.length;}
+function sboStop(){clearInterval(sbo.timer);sbo.timer=0;$('#sboGo').textContent='Senden starten';}
+function sboFrame(){var cv=$('#sboCv');sbo.stream.draw(sbo.seed,cv,8);$('#sboInfo').textContent='Rahmen '+sbo.seed+' · '+sbo.stream.K+' Blöcke nötig';sbo.seed=(sbo.seed+1)&0xffff;}
+$('#sboGo').addEventListener('click',function(){
+  if(sbo.timer){sboStop();return;}
+  var o=st.outs[Number($('#sboSrc').value)];if(!o)return;
+  var mode=Number($('#sboMode').value),fps=Number($('#sboFps').value);
+  sbo.stream=SB.sbo.stream(o.bytes,mode);sbo.seed=0;$('#sboStage').style.display='block';sboFrame();
+  sbo.timer=setInterval(sboFrame,1000/fps);$('#sboGo').textContent='Senden stoppen';
+  var e=SB.sbo.estimate(o.bytes.length,mode,fps,0.1);
+  $('#sboInfo').textContent=fmtB(o.bytes.length)+' in '+e.K+' Blöcken, etwa '+e.frames+' Rahmen bis alles da ist, bei '+fps+' Rahmen/s ungefähr '+e.seconds.toFixed(1)+' s (Rechnung, nicht gemessen).';
+});
+$('#sboFull').addEventListener('click',function(){$('#sboStage').style.display='block';var c=$('#sboCv');if(!sbo.stream&&!sbo.timer)$('#sboGo').click();if(c.requestFullscreen)c.requestFullscreen().catch(function(){});});
+var rx={r:null,run:false,stream:null,cv:null};
+function rxSay(t){$('#rxInfo').textContent=t;}
+function rxFeed(img){var r=rx.r.feed(img.data,img.width,img.height),s=rx.r.status();
+  rxSay((s.K?s.rank+' von '+s.K+' Blöcken':'noch kein Rahmen erkannt')+' · '+s.read+' von '+s.frames+' Rahmen gelesen'+(r.ok?'':' · Rahmen nicht lesbar ('+(r.why||'?')+')'));return rx.r.done();}
+async function rxDone(){var b=rx.r.result();await rxStop();if(!b){rxSay('Empfang unvollständig.');return;}
+  var name=(String.fromCharCode(b[0],b[1],b[2],b[3])==='SBZ1')?'Kamera-Empfang.sbz':'Kamera-Empfang.bin';
+  rxSay('Fertig: '+b.length+' Bytes, Prüfsumme stimmt. Liegt in der Eingangsliste.');await addFiles([new File([b],name)]);}
+async function rxStop(){rx.run=false;if(rx.stream){rx.stream.getTracks().forEach(function(t){t.stop();});rx.stream=null;}var v=$('#rxVideo');v.srcObject=null;v.style.display='none';$('#rxGo').textContent='Kamera starten';}
+$('#rxGo').addEventListener('click',async function(){
+  if(rx.run){await rxStop();return;}
+  if(!(window.isSecureContext&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){rxSay('Die Kamera ist hier gesperrt (nur https oder localhost). Fotos der Folge laden geht trotzdem.');return;}
+  try{rx.r=SB.sbo.receiver();rx.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
+    var v=$('#rxVideo');v.srcObject=rx.stream;v.style.display='block';await v.play();rx.run=true;$('#rxGo').textContent='Kamera aus';rxSay('Kamera läuft. Das ganze Sendebild ins Bild nehmen, ruhig halten.');
+    while(rx.run){if(v.readyState>=2&&v.videoWidth){var k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));rx.cv=rx.cv||document.createElement('canvas');rx.cv.width=Math.round(v.videoWidth*k);rx.cv.height=Math.round(v.videoHeight*k);
+        var cx=rx.cv.getContext('2d',{willReadFrequently:true});cx.drawImage(v,0,0,rx.cv.width,rx.cv.height);if(rxFeed(cx.getImageData(0,0,rx.cv.width,rx.cv.height))){await rxDone();return;}}
+      await new Promise(function(r){setTimeout(r,60);});}
+  }catch(e){rxSay('Kamera nicht verfügbar: '+(e&&e.message));await rxStop();}
+});
+$('#rxPhotos').addEventListener('change',async function(ev){
+  var files=Array.prototype.slice.call(ev.target.files).sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true});});ev.target.value='';
+  rx.r=SB.sbo.receiver();
+  for(var i=0;i<files.length;i++){var bm;try{bm=await createImageBitmap(files[i]);}catch(e){continue;}
+    var cv=document.createElement('canvas'),k=Math.min(1,1920/Math.max(bm.width,bm.height));cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);
+    var cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(bm,0,0,cv.width,cv.height);if(rxFeed(cx.getImageData(0,0,cv.width,cv.height))){await rxDone();return;}
+    await new Promise(function(r){setTimeout(r,0);});}
+  rxSay($('#rxInfo').textContent+' · Die Fotos reichen nicht für die ganze Datei.');
+});
+window.__conv={st:st,addFiles:addFiles,convert:convert,SB:SB,select:select};
+renderIns();
+})();
+<\/script>
+</body>
+</html>
+</script>
 <script id="store-core">
 'use strict';
 // Storage core: ZIP reading/writing and the durable file store. No DOM access, so it can be reused in a desktop shell.
@@ -15020,6 +16139,87 @@ const Prefs = (() => {
 
 return { Prefs };
 })();
+// ===== src/app/dateien/signatur-import.js =====
+const __modul_dateien_signatur_import = (() => {
+const { toast } = __modul_basis_dom;
+const { tx } = __modul_basis_sprache;
+// dateien/signatur-import – Signatur-Dateien (S-Bild, SBZ, Klang) beim Import in Touchstone-Dateien zurückwandeln.
+// Die Rechnung steckt im Kern SBCore. Hier wird nur entschieden, was eine Signatur-Datei ist, und das Ergebnis als normale
+// Quelle (Touchstone) in den Import eingehängt; der Rest des Imports (Speicher, Sitzung, Tabs) bleibt unverändert.
+
+// Eindeutige Namen aus dem Konverter. Eine ausdrücklich gewählte .png- oder .wav-Datei wird am Inhalt erkannt.
+const SIGNATURE_NAME = /\.(?:sbild\.png|sbz|klang\.wav)$/i, MAYBE_NAME = /\.(?:png|wav)$/i;
+const isSignatureName = name => SIGNATURE_NAME.test(name);
+
+async function bytesOf(desc) {
+  const data = await desc.read();
+  if (data instanceof Uint8Array) return data;
+  if (data instanceof ArrayBuffer) return new Uint8Array(data);
+  return new Uint8Array(await data.arrayBuffer());
+}
+
+const baseName = path => String(path).replace(/^.*[\\/]/, '');
+function touchstoneName(meas, fallback) {
+  let name = baseName(meas.name || fallback).replace(/[\\/:*?"<>|]+/g, '_') || 'Messung';
+  if (!/\.s\d+p$/i.test(name)) name = name.replace(/\.[A-Za-z0-9]+$/, '') + '.s' + meas.N + 'p';
+  return name;
+}
+const VIA = { 'S-Bild': 'S-Bild (PNG)', SBZ: 'SBZ', Klang: 'Klang (WAV)' };
+
+// Eine Signatur-Quelle → Quellen für normale Messungen. Mit eingebettetem Original kommt die Datei byteidentisch zurück.
+async function convert(desc, bytes) {
+  const { list, warn } = await SBCore.readAny(desc.name, bytes);
+  if (!list.length) throw new Error(tx('keine Messung gefunden', 'no measurement found'));
+  const used = new Set(), out = [];
+  let exact = 0;
+  for (const { meas, via } of list) {
+    let name = touchstoneName(meas, desc.name);
+    for (let k = 2; used.has(name.toLowerCase()); k++) name = name.replace(/(\.s\d+p)$/i, '_' + k + '$1');
+    used.add(name.toLowerCase());
+    let data;
+    if (meas.origDeflated) { data = await SBCore.util.inflate(meas.origDeflated); exact++; }
+    else if (meas.origBytes) { data = meas.origBytes; exact++; }
+    else {
+      const note = '! Rekonstruiert aus ' + (VIA[via] || via) + ' ' + baseName(desc.name) + ' (mit Quantisierungsfehler, nicht das Original der Messung)';
+      data = new TextEncoder().encode(SBCore.toTouchstone(meas, { header: [note, ...(meas.header || [])] }));
+    }
+    out.push({ path: desc.path, name, size: data.length, read: async () => new File([data], name), fromSignature: via, exact: !!(meas.origDeflated || meas.origBytes) });
+  }
+  return { out, warn, exact };
+}
+
+// Ersetzt Signatur-Quellen in bag.files durch Touchstone-Quellen. Fehler landen in bag.errors, die übrigen Dateien laufen weiter.
+async function expandSignatures(bag) {
+  if (!bag.files.some(desc => MAYBE_NAME.test(desc.name) || isSignatureName(desc.name))) return;
+  const files = [];
+  let made = 0, exact = 0, sources = 0;
+  for (const desc of bag.files) {
+    const sure = isSignatureName(desc.name);
+    if (!sure && !MAYBE_NAME.test(desc.name)) { files.push(desc); continue; }
+    try {
+      const result = await convert(desc, await bytesOf(desc));
+      files.push(...result.out);
+      made += result.out.length; exact += result.exact; sources++;
+      for (const message of result.warn) bag.errors.push(desc.name + ' · ' + message);
+    } catch (error) {
+      bag.errors.push(desc.name + ' · ' + (sure ? '' : tx('keine Signatur-Datei: ', 'not a signature file: ')) + error.message);
+    }
+  }
+  // Ein Messpaket enthält dieselbe Messung mehrfach (Original, Bild, SBZ): je Name bleibt die genaueste Fassung.
+  const rank = d => !d.fromSignature ? 0 : d.exact ? 1 : 2, best = new Map();
+  for (const d of files) { const key = (d.path ? d.path + '/' : '') + d.name.toLowerCase(), old = best.get(key); if (!old || rank(d) < rank(old)) best.set(key, d); }
+  bag.files = files.filter(d => best.get((d.path ? d.path + '/' : '') + d.name.toLowerCase()) === d);
+  if (!made) return;
+  const rebuilt = made - exact;
+  toast(tx(
+    made + (made === 1 ? ' Messung' : ' Messungen') + ' aus ' + (sources === 1 ? 'einer Signatur-Datei' : sources + ' Signatur-Dateien') + ' gelesen' +
+      (exact ? ' · ' + exact + ' als Original' : '') + (rebuilt ? ' · ' + rebuilt + ' rekonstruiert (mit Quantisierungsfehler)' : ''),
+    made + (made === 1 ? ' measurement' : ' measurements') + ' read from ' + (sources === 1 ? 'one signature file' : sources + ' signature files') +
+      (exact ? ' · ' + exact + ' as original' : '') + (rebuilt ? ' · ' + rebuilt + ' reconstructed (with quantisation error)' : '')));
+}
+
+return { SIGNATURE_NAME, isSignatureName, expandSignatures };
+})();
 // ===== src/app/module/esb/cmc-capacitance.js =====
 const __modul_module_esb_cmc_capacitance = (() => {
 // Symmetric four-terminal CMC topology: each Cw and Cx is one branch, Ct is per winding.
@@ -15520,6 +16720,222 @@ function convertSource(text, index, target) {
 
 return { convertSource };
 })();
+// ===== src/app/module/signatur/welle.js =====
+const __modul_module_signatur_welle = (() => {
+const { hz } = __modul_basis_format;
+// module/signatur/welle – Wave-Signature: eine Messung als Wellenform über der Frequenz.
+// Die Höhe ist der Betrag (dB zwischen Boden und 0 dB), die Farbe die Phase. Ansichten: Stereo, Spuren, Matrix, Impedanz.
+
+const LZ0 = -1, LZ1 = 5; // Impedanz: 0,1 Ω … 100 kΩ, logarithmisch
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+// ---- Farben (OKLCH, wie im Kern) ----
+function oklabRgb(L, a, b) {
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b, m_ = L - 0.1055613458 * a - 0.0638541728 * b, s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+  const l = l_ ** 3, m = m_ ** 3, s = s_ ** 3;
+  const lin = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+  return lin.map(x => { x = clamp(x, 0, 1); return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055)); });
+}
+const lch = (L, C, h) => [L, C * Math.cos(h * Math.PI / 180), C * Math.sin(h * Math.PI / 180)];
+function makeLuts(dark) {
+  const L = dark ? 0.76 : 0.60, phase = [];
+  for (let k = 0; k < 360; k++) phase.push(oklabRgb(...lch(L, 0.135, 38 + k)));
+  const cap = lch(L, 0.13, 250), mid = lch(L, 0.02, 95), ind = lch(L, 0.15, 38), z = [];
+  for (let d = -90; d <= 90; d++) {
+    const u = d / 90, to = u >= 0 ? ind : cap, t = Math.abs(u);
+    z.push(oklabRgb(mid[0] + (to[0] - mid[0]) * t, mid[1] + (to[1] - mid[1]) * t, mid[2] + (to[2] - mid[2]) * t));
+  }
+  return { phase, z, none: oklabRgb(...lch(L, 0.12, 305)) };
+}
+const rgbCss = c => 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+function hexRgb(text, fallback) {
+  const m = /^#([0-9a-f]{6})$/i.exec(text.trim());
+  return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : fallback;
+}
+function palette() {
+  const css = getComputedStyle(document.documentElement), v = name => css.getPropertyValue(name).trim();
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  return { dark, ink: v('--ink') || '#24302E', muted: v('--muted') || '#56645E', line: v('--line') || '#D6DACF', accent: v('--accent') || '#BB5031',
+    surface: hexRgb(v('--surface'), dark ? [27, 27, 27] : [255, 254, 250]), accentRgb: hexRgb(v('--accent'), [187, 80, 49]), luts: makeLuts(dark) };
+}
+
+// ---- Abtastung: je Bildspalte ein interpolierter Wert über log10 f ----
+function sample(set, name, W, lf0, lf1) {
+  const c = set.channel(name), lf = set.lf, n = lf.length, out = { re: new Float64Array(W), im: new Float64Array(W), ok: new Uint8Array(W) };
+  if (!c) return out;
+  let k = 0;
+  for (let x = 0; x < W; x++) {
+    const l = lf0 + (lf1 - lf0) * (x + 0.5) / W;
+    if (l < lf[0] || l > lf[n - 1]) continue;
+    while (k < n - 2 && lf[k + 1] < l) k++;
+    const t = (l - lf[k]) / (lf[k + 1] - lf[k]);
+    out.re[x] = c.re[k] * (1 - t) + c.re[k + 1] * t; out.im[x] = c.im[k] * (1 - t) + c.im[k + 1] * t; out.ok[x] = 1;
+  }
+  return out;
+}
+const ampS = (mag, floor) => clamp((20 * Math.log10(Math.max(mag, 1e-12)) - floor) / -floor, 0, 1);
+const ampZ = mag => clamp((Math.log10(Math.max(mag, 1e-9)) - LZ0) / (LZ1 - LZ0), 0, 1);
+const phaseColor = (P, ph) => P.luts.phase[((Math.round(ph * 180 / Math.PI) % 360) + 360) % 360];
+const zColor = (P, ph) => { const d = ph * 180 / Math.PI; return d > 90 || d < -90 ? P.luts.none : P.luts.z[Math.round(d) + 90]; };
+
+// Eine Spur zeichnen. g: { x0, cy, half, mode: 'up' | 'down' | 'mirror', kind: 'S' | 'Z' }  (Pixel des Bildes)
+function drawTrace(ctx, s, g, P, D, opt) {
+  const W = s.re.length, env = new Float32Array(W), isZ = g.kind === 'Z';
+  for (let x = 0; x < W; x++) {
+    if (!s.ok[x]) { env[x] = NaN; continue; }
+    const mag = Math.hypot(s.re[x], s.im[x]), ph = Math.atan2(s.im[x], s.re[x]), h = Math.round((isZ ? ampZ(mag) : ampS(mag, opt.floor)) * g.half);
+    const col = isZ ? zColor(P, ph) : opt.cmode === 'phase' ? phaseColor(P, ph) : P.accentRgb;
+    ctx.fillStyle = rgbCss(col);
+    if (g.mode === 'mirror') { ctx.fillRect(g.x0 + x, g.cy - h, 1, 2 * h + 1); env[x] = -h; }
+    else if (g.mode === 'down') { ctx.fillRect(g.x0 + x, g.cy + 1, 1, h); env[x] = h; }
+    else { ctx.fillRect(g.x0 + x, g.cy - h, 1, h); env[x] = -h; }
+  }
+  ctx.strokeStyle = P.ink; ctx.globalAlpha = 0.8; ctx.lineWidth = D; ctx.beginPath();
+  let pen = false;
+  for (let x = 0; x < W; x++) {
+    if (isNaN(env[x])) { pen = false; continue; }
+    const y = g.cy + env[x] + 0.5 * D;
+    if (!pen) { ctx.moveTo(g.x0 + x, y); pen = true; } else ctx.lineTo(g.x0 + x, y);
+  }
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+
+function dashed(ctx, D, x0, y, w) {
+  ctx.globalAlpha = 0.5; ctx.setLineDash([2 * D, 3 * D]); ctx.beginPath(); ctx.moveTo(x0, y + 0.5 * D); ctx.lineTo(x0 + w, y + 0.5 * D); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+}
+function ticksS(ctx, P, D, x0, cy, half, both, step, floor, w) {
+  ctx.fillStyle = P.muted; ctx.strokeStyle = P.line; ctx.textAlign = 'right'; ctx.lineWidth = D;
+  for (let db = 0; db > floor + 1; db -= step) {
+    const h = Math.round((db - floor) / -floor * half);
+    for (const y of both ? [cy - h, cy + h] : [cy - h]) { dashed(ctx, D, x0, y, w); ctx.fillText((db === 0 ? '0' : '−' + -db) + ' dB', x0 - 6 * D, y); }
+  }
+}
+function ticksZ(ctx, P, D, x0, cy, half, w) {
+  ctx.fillStyle = P.muted; ctx.strokeStyle = P.line; ctx.textAlign = 'right'; ctx.lineWidth = D;
+  for (const [e, text] of [[0, '1 Ω'], [2, '100 Ω'], [4, '10 kΩ']]) {
+    const h = Math.round((e - LZ0) / (LZ1 - LZ0) * half);
+    dashed(ctx, D, x0, cy - h, w); dashed(ctx, D, x0, cy + h, w); ctx.fillText(text, x0 - 6 * D, cy - h);
+  }
+}
+const tick = f => (f >= 1e9 ? f / 1e9 + ' G' : f >= 1e6 ? f / 1e6 + ' M' : f >= 1e3 ? f / 1e3 + ' k' : f + ' ') + 'Hz';
+
+function decadeGrid(ctx, P, D, x0, pw, top, bottom, lf0, lf1) {
+  ctx.lineWidth = D; ctx.strokeStyle = P.line; ctx.globalAlpha = 0.7; ctx.beginPath();
+  const d0 = Math.ceil(lf0 - 1e-9), d1 = Math.floor(lf1 + 1e-9);
+  for (let d = d0; d <= d1; d++) { const x = x0 + Math.round((d - lf0) / (lf1 - lf0) * pw) + 0.5 * D; ctx.moveTo(x, top); ctx.lineTo(x, bottom); }
+  ctx.stroke(); ctx.globalAlpha = 1; ctx.fillStyle = P.muted; ctx.textAlign = 'center';
+  for (let d = d0; d <= d1; d++) ctx.fillText(tick(10 ** d), x0 + Math.round((d - lf0) / (lf1 - lf0) * pw), bottom + 14 * D);
+}
+
+const paramShort = name => name.slice(1);
+// plan: { view: 'stereo' | 'spuren' | 'matrix' | 'z', set, tracks, top, bot, floor, cmode }
+// Zeichnet in canvas (und löscht overlay). Gibt die Geometrie für die Zeigeranzeige zurück.
+function drawWave(canvas, overlay, plan) {
+  const wrap = canvas.parentElement, CW = Math.floor(wrap.clientWidth);
+  if (CW < 80) return null;
+  const D = Math.max(1, Math.round(window.devicePixelRatio || 1)), P = palette(), { set } = plan, opt = { floor: plan.floor, cmode: plan.cmode };
+  const Lm = CW < 560 ? 58 : 80, Rm = 16, PW = CW - Lm - Rm, T = plan.view === 'matrix' ? 22 : 8, AX = 28, view = plan.view;
+  const names = view === 'stereo' ? [plan.top, plan.bot] : view === 'z' ? ['Zdm', 'Zcm'].filter(n => set.channel(n)) : plan.tracks.filter(n => set.channel(n));
+  const N = set.N, mw = view === 'matrix' ? PW / N : 0, mh = view === 'matrix' ? clamp(Math.round(mw * 0.55), 44, 72) : 0;
+  const rowH = view === 'stereo' ? clamp(Math.round(PW * 0.5), 300, 460) : view === 'matrix' ? mh : view === 'z' ? 124 : names.length > 7 ? 58 : 78;
+  const rows = view === 'stereo' ? 1 : view === 'matrix' ? N : Math.max(names.length, 1), H = T + rows * rowH + AX;
+  canvas.width = overlay.width = CW * D; canvas.height = overlay.height = H * D;
+  canvas.style.height = overlay.style.height = H + 'px'; overlay.style.width = CW + 'px';
+  const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const x0 = Math.round(Lm * D), pw = Math.round(PW * D), lf0 = set.lf[0], lf1 = set.lf[set.n - 1], bottom = (T + rows * rowH) * D;
+  const font = px => px * D + 'px "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace';
+  ctx.font = font(10); ctx.textBaseline = 'middle';
+  const geo = { CW, H, D, Lm, PW, T, rowH, lf0, lf1, view, names, set, mw, mh };
+  if (view !== 'matrix') decadeGrid(ctx, P, D, x0, pw, T * D, bottom, lf0, lf1);
+  if (view === 'matrix') {
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const idx = r * N + c, name = set.names[idx], tx = Math.round((Lm + c * mw + 2) * D), tw = Math.max(8, Math.round((mw - 4) * D)), ty = Math.round((T + r * mh) * D);
+      ctx.strokeStyle = P.line; ctx.lineWidth = D; ctx.strokeRect(tx + 0.5 * D, ty + 2.5 * D, tw, Math.round(mh * D) - 4 * D);
+      drawTrace(ctx, sample(set, name, tw, lf0, lf1), { x0: tx, cy: ty + Math.round(mh * D / 2), half: Math.round((mh / 2 - 5) * D), mode: 'mirror', kind: 'S' }, P, D, opt);
+      if (r === c) { ctx.strokeStyle = P.accent; ctx.lineWidth = 2 * D; ctx.strokeRect(tx + D, ty + 3 * D, tw - 2 * D, Math.round(mh * D) - 6 * D); }
+      ctx.fillStyle = P.ink; ctx.textAlign = 'left'; ctx.font = font(9); ctx.fillText(paramShort(name), tx + 5 * D, ty + 10 * D);
+    }
+    ctx.font = font(10); ctx.fillStyle = P.muted; ctx.textAlign = 'right';
+    const lab = i => set.mm ? set.names[i * N + i].slice(1, 2) + set.names[i * N + i].slice(3, 4) : String(i + 1);
+    for (let r = 0; r < N; r++) ctx.fillText(lab(r), (Lm - 6) * D, (T + r * mh + mh / 2) * D);
+    ctx.textAlign = 'center';
+    for (let c = 0; c < N; c++) ctx.fillText(lab(c), (Lm + c * mw + mw / 2) * D, (T - 9) * D);
+    ctx.fillText(hz(10 ** lf0) + ' … ' + hz(10 ** lf1), (Lm + PW / 2) * D, bottom + 14 * D);
+  } else if (view === 'stereo') {
+    const cy = Math.round((T + rowH / 2) * D), half = Math.round((rowH / 2 - 6) * D);
+    [plan.top, plan.bot].forEach((name, i) => set.channel(name) && drawTrace(ctx, sample(set, name, pw, lf0, lf1), { x0, cy, half, mode: i ? 'down' : 'up', kind: 'S' }, P, D, opt));
+    ticksS(ctx, P, D, x0, cy, half, true, 20, plan.floor, pw);
+    ctx.strokeStyle = P.ink; ctx.globalAlpha = 0.55; ctx.lineWidth = D; ctx.beginPath(); ctx.moveTo(x0, cy + 0.5 * D); ctx.lineTo(x0 + pw, cy + 0.5 * D); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle = P.ink; ctx.textAlign = 'left'; ctx.font = font(11);
+    ctx.fillText('▲ ' + plan.top, x0 + 8 * D, (T + 12) * D); ctx.fillText('▼ ' + plan.bot, x0 + 8 * D, (T + rowH - 12) * D);
+  } else {
+    if (!names.length) { ctx.fillStyle = P.muted; ctx.textAlign = 'left'; ctx.font = font(12); ctx.fillText(view === 'z' ? 'Keine Impedanz: dafür braucht es Mixed Mode mit zwei Paaren.' : 'Keine Spur gewählt.', x0 + 8 * D, (T + 20) * D); }
+    names.forEach((name, i) => {
+      const isZ = name[0] === 'Z', cy = Math.round((T + i * rowH + rowH / 2) * D), half = Math.round((rowH / 2 - 4) * D);
+      drawTrace(ctx, sample(set, name, pw, lf0, lf1), { x0, cy, half, mode: 'mirror', kind: isZ ? 'Z' : 'S' }, P, D, opt);
+      if (isZ) ticksZ(ctx, P, D, x0, cy, half, pw); else ticksS(ctx, P, D, x0, cy, half, false, rowH < 100 ? 40 : 20, plan.floor, pw);
+      ctx.strokeStyle = P.ink; ctx.globalAlpha = 0.4; ctx.lineWidth = D; ctx.beginPath(); ctx.moveTo(x0, cy + 0.5 * D); ctx.lineTo(x0 + pw, cy + 0.5 * D); ctx.stroke(); ctx.globalAlpha = 1;
+      if (i < names.length - 1) { ctx.strokeStyle = P.line; const y = Math.round((T + (i + 1) * rowH) * D) + 0.5 * D; ctx.beginPath(); ctx.moveTo(x0 - Lm * D * 0.9, y); ctx.lineTo(x0 + pw, y); ctx.stroke(); }
+      ctx.fillStyle = P.ink; ctx.textAlign = 'left'; ctx.font = font(11); ctx.fillText(name, x0 + 8 * D, Math.round((T + i * rowH + 10) * D)); ctx.font = font(10);
+    });
+  }
+  overlay.getContext('2d').clearRect(0, 0, overlay.width, overlay.height);
+  return geo;
+}
+
+// Zeigeranzeige: x in CSS-Pixeln relativ zum Canvas → Frequenzmarke im Overlay und Messwerte als Text
+function pointer(overlay, geo, x) {
+  const { Lm, PW, D, H, lf0, lf1, set, names, view } = geo, ctx = overlay.getContext('2d');
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  const area = view === 'matrix' ? PW / set.N : PW, left = Lm;
+  if (view === 'matrix') return [];
+  if (x < left || x > left + area) return [];
+  const l = lf0 + (lf1 - lf0) * (x - left) / area, f = 10 ** l, n = set.lf.length;
+  const P = palette();
+  ctx.strokeStyle = P.ink; ctx.lineWidth = D; ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.moveTo(Math.round(x * D) + 0.5 * D, 0); ctx.lineTo(Math.round(x * D) + 0.5 * D, H * D); ctx.stroke(); ctx.globalAlpha = 1;
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (set.lf[m] <= l) lo = m; else hi = m; }
+  const t = clamp((l - set.lf[lo]) / (set.lf[hi] - set.lf[lo]), 0, 1);
+  return [{ name: 'f', text: hz(f) }, ...names.map(name => {
+    const c = set.channel(name);
+    if (!c) return { name, text: '–' };
+    const re = c.re[lo] * (1 - t) + c.re[hi] * t, im = c.im[lo] * (1 - t) + c.im[hi] * t, mag = Math.hypot(re, im), ph = Math.atan2(im, re) * 180 / Math.PI;
+    return { name, text: name[0] === 'Z' ? (mag >= 1e3 ? (mag / 1e3).toPrecision(3) + ' kΩ' : mag.toPrecision(3) + ' Ω') + ' · ' + ph.toFixed(0) + '°' : (20 * Math.log10(Math.max(mag, 1e-12))).toFixed(1) + ' dB · ' + ph.toFixed(0) + '°' };
+  })];
+}
+
+return { drawWave, pointer, palette };
+})();
+// ===== src/app/module/signatur/fingerabdruck.js =====
+const __modul_module_signatur_fingerabdruck = (() => {
+const { palette } = __modul_module_signatur_welle;
+// module/signatur/fingerabdruck – Fingerabdruck: je Parameter ein Farbstreifen (Farbe = Phase, Helligkeit = Betrag).
+
+// Zeichnet den Fingerabdruck mit Namensspalte in canvas. opts: { strip, labels, floor }. Gibt die Zeilennamen zurück.
+function drawFingerprint(canvas, meas, setup, opts = {}) {
+  const wrap = canvas.parentElement, CW = Math.max(120, Math.floor(wrap.clientWidth || canvas.clientWidth || 300));
+  const D = Math.max(1, Math.round(window.devicePixelRatio || 1)), labels = opts.labels !== false, Lm = labels ? 58 : 0;
+  const plotW = Math.max(60, CW - Lm - 4);
+  const fp = SBCore.fingerprint(meas, { width: plotW, strip: opts.strip || 8, pairs: setup.pairs, domain: setup.domain, floorDb: opts.floor });
+  const off = document.createElement('canvas');
+  off.width = fp.w; off.height = fp.h;
+  off.getContext('2d').putImageData(new ImageData(fp.data, fp.w, fp.h), 0, 0);
+  canvas.width = CW * D; canvas.height = fp.h * D; canvas.style.height = fp.h + 'px';
+  const ctx = canvas.getContext('2d'), P = palette();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(off, 0, 0, fp.w, fp.h, Lm * D, 0, fp.w * D, fp.h * D);
+  if (labels) {
+    ctx.fillStyle = P.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const row = fp.strip + fp.gap, size = Math.min(11, Math.max(8, row - 1));
+    ctx.font = size * D + 'px "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace';
+    fp.names.forEach((name, i) => ctx.fillText(name, (Lm - 6) * D, (i * row + fp.strip / 2) * D));
+  }
+  return fp.names;
+}
+
+return { drawFingerprint };
+})();
 // ===== src/app/module/zeitbereich/abschnitte.js =====
 const __modul_module_zeitbereich_abschnitte = (() => {
 const { esc } = __modul_basis_dom;
@@ -15713,6 +17129,136 @@ registerActions({
 });
 
 return { exportDialog, saveBlob };
+})();
+// ===== src/app/module/signatur/senden.js =====
+const __modul_module_signatur_senden = (() => {
+const { $, actionButton, esc, toast } = __modul_basis_dom;
+const { registerActions } = __modul_basis_erweiterung;
+const { tx } = __modul_basis_sprache;
+const { saveBlob } = __modul_oberflaeche_export;
+// module/signatur/senden – Weitergeben: Signatur-Dateien speichern (S-Bild, SBZ, Klang, Messpaket) und optisch senden (Strom aus Bildern).
+
+// Konverter mit Sender und Empfänger als einzelne Datei für den Laptop: Vorlage aus der Seite, Kern eingesetzt, läuft offline.
+function converterHtml() {
+  const template = $('sbild-konverter').textContent.replace(/<\\script/g, '<script').replace(/<\\\/script/g, '</script'), core = $('sbild-core').textContent;
+  return template.replace('/*CORE*/', () => core);
+}
+function saveConverter() {
+  try {
+    const html = converterHtml();
+    saveBlob(new Blob([html], { type: 'text/html' }), 'SBILD-Konverter.html');
+    toast('SBILD-Konverter.html · ' + (html.length / 1024).toFixed(0) + ' kB · ' + tx('läuft offline, mit Sender und Empfänger', 'works offline, with sender and receiver'));
+  } catch (error) { toast(error.message); }
+}
+
+let source = () => null; // () => { item, meas, setup }
+const setSource = fn => { source = fn; };
+const stem = name => String(name || 'Messung').replace(/\.[A-Za-z0-9]+$/, '').replace(/[^\p{L}\p{N} ._-]+/gu, '_').slice(0, 80);
+const stamp = () => new Date().toISOString().slice(0, 10);
+
+async function original(item) { return new Uint8Array(await (await item.getFile()).arrayBuffer()); }
+
+async function build(kind) {
+  const s = source();
+  if (!s) throw new Error(tx('Keine Messung geöffnet.', 'No measurement open.'));
+  const { meas, setup, item } = s, base = stem(meas.name || item.name), o = { domain: setup.domain, pairs: setup.pairs, embedOriginal: true, q: 0.1, bits: 16 };
+  if (kind === 'png') return { name: base + '.sbild.png', mime: 'image/png', bytes: (await SBCore.encodePng([meas], o)).bytes };
+  if (kind === 'sbz') return { name: base + '.sbz', mime: 'application/octet-stream', bytes: (await SBCore.encodeSbz([meas], o)).bytes };
+  if (kind === 'stereo' || kind === 'matrix') return { name: base + '.klang-' + (kind === 'stereo' ? 'stereo' : 'matrix') + '.wav', mime: 'audio/wav', bytes: SBCore.toWav(meas, { domain: setup.domain, pairs: setup.pairs, mode: kind }).bytes };
+  if (kind === 'zip') {
+    const files = [{ name: base + '.sbild.png', data: (await SBCore.encodePng([meas], o)).bytes }, { name: base + '.sbz', data: (await SBCore.encodeSbz([meas], o)).bytes },
+      { name: (meas.name || item.name), data: await original(item) }];
+    return { name: base + ' Messpaket ' + stamp() + '.zip', mime: 'application/zip', bytes: await SBCore.zipWrite(files, { compress: true }) };
+  }
+  throw new Error('Unbekanntes Format: ' + kind);
+}
+
+async function save(kind) {
+  try {
+    const out = await build(kind);
+    saveBlob(new Blob([out.bytes], { type: out.mime }), out.name);
+    toast(out.name + ' · ' + (out.bytes.length / 1024).toFixed(1) + ' kB');
+  } catch (error) { toast(error.message); }
+}
+
+function exportCard() {
+  return '<section class="config-card"><div class="config-head"><h2>' + tx('Speichern und weitergeben', 'Save and share') + '</h2><p>' +
+    tx('Dieselbe Messung als Bild, kompakte Datei, Klang oder Paket. Der Analyzer liest alle vier wieder ein (Datei öffnen oder hineinziehen).',
+      'The same measurement as image, compact file, sound or package. The analyzer reads all four back (open the file or drop it in).') + '</p></div><div class="config-content"><div class="sig-bar">' +
+    actionButton('S-Bild (PNG)', 'sig-save', 'png', 'button') + actionButton('SBZ ' + tx('(kompakt)', '(compact)'), 'sig-save', 'sbz', 'button') +
+    actionButton(tx('Klang Stereo', 'Sound stereo'), 'sig-save', 'stereo', 'button') + actionButton(tx('Klang Matrix', 'Sound matrix'), 'sig-save', 'matrix', 'button') +
+    actionButton(tx('Messpaket (ZIP)', 'Package (ZIP)'), 'sig-save', 'zip', 'button primary') + '</div>' +
+    '<div class="sig-bar">' + actionButton(tx('Konverter mit Sender und Empfänger herunterladen (HTML)', 'Download converter with sender and receiver (HTML)'), 'sig-converter', '', 'button') + '</div>' +
+    '<p class="sig-note">' + tx('Eine einzelne Datei für den Laptop: wandelt Messungen in Bild, SBZ und Klang um, sendet sie optisch und liest Sendefolgen. Läuft offline, ohne Fremdanfragen.',
+      'A single file for the laptop: converts measurements to image, SBZ and sound, sends them optically and reads send streams. Works offline, no outside requests.') + '</p>' +
+    '<p class="sig-note">' + tx('S-Bild und Messpaket enthalten auf Wunsch die Originaldatei; dann kommt sie beim Einlesen byteidentisch zurück. SBZ und Klang sind verlustbehaftet (Quantisierung).',
+      'The S-image and the package carry the original file; it then comes back byte-identical. SBZ and sound are lossy (quantisation).') + '</p></div></section>';
+}
+
+// ---- Optischer Sender (SBO): Rahmen aus farbigen Feldern, Fontänencode, Rahmen laufen endlos ----
+const MODE_TEXT = { 0: '96 × 96 · 4', 1: '64 × 64 · 4', 2: '96 × 96 · 3', 3: '64 × 64 · 3', 4: '96 × 96 · 6', 5: '48 × 48 · 2' };
+const send = { timer: 0, seed: 0, stream: null, mode: 1, fps: 6, what: 'sbz', bytes: 0 };
+
+async function payload(kind) {
+  const s = source();
+  if (!s) throw new Error(tx('Keine Messung geöffnet.', 'No measurement open.'));
+  if (kind === 'orig') return original(s.item);
+  return (await SBCore.encodeSbz([s.meas], { domain: s.setup.domain, pairs: s.setup.pairs, q: 0.1 })).bytes;
+}
+function stopSend() {
+  clearInterval(send.timer); send.timer = 0;
+  const button = $('sig-send-go'); if (button) button.textContent = tx('Senden starten', 'Start sending');
+}
+function frame() {
+  const canvas = $('sig-send-canvas');
+  if (!canvas || !send.stream || !document.body.contains(canvas)) { stopSend(); return; }
+  send.stream.draw(send.seed, canvas, 8);
+  canvas.dataset.live = '1';
+  const text = $('sig-send-state');
+  if (text) text.textContent = tx('Rahmen ', 'Frame ') + send.seed + ' · ' + send.stream.K + tx(' Blöcke nötig', ' blocks needed');
+  send.seed = (send.seed + 1) & 0xffff;
+}
+async function startSend() {
+  if (send.timer) { stopSend(); return; }
+  try {
+    const data = await payload(send.what);
+    send.stream = SBCore.sbo.stream(data, send.mode); send.seed = 0; send.bytes = data.length;
+    frame();
+    send.timer = setInterval(frame, 1000 / send.fps);
+    $('sig-send-go').textContent = tx('Senden stoppen', 'Stop sending');
+    const est = SBCore.sbo.estimate(data.length, send.mode, send.fps, 0.1);
+    $('sig-send-est').textContent = tx((data.length / 1024).toFixed(1) + ' kB in ' + est.K + ' Blöcken; etwa ' + est.frames + ' Rahmen bis alles da ist, bei ' + send.fps + ' Rahmen/s ungefähr ' + est.seconds.toFixed(1) + ' s (Rechnung, nicht gemessen).',
+      (data.length / 1024).toFixed(1) + ' kB in ' + est.K + ' blocks; about ' + est.frames + ' frames until complete, at ' + send.fps + ' frames/s roughly ' + est.seconds.toFixed(1) + ' s (calculated, not measured).');
+  } catch (error) { toast(error.message); }
+}
+function fullscreen() { const canvas = $('sig-send-canvas'); canvas?.requestFullscreen?.().catch(() => toast(tx('Vollbild wird hier nicht erlaubt.', 'Full screen is not allowed here.'))); }
+
+function sendCard() {
+  const modes = Object.keys(SBCore.sbo.MODES).map(k => '<option value="' + k + '"' + (+k === send.mode ? ' selected' : '') + '>' + esc(MODE_TEXT[k] || k) + '</option>').join('');
+  return '<section class="config-card"><div class="config-head"><h2>' + tx('Optisch senden', 'Send optically') + '</h2><p>' +
+    tx('Zeigt die Messung als laufende Folge farbiger Rahmen. Ein Handy mit dem Empfänger liest sie über die Kamera. Das ist in der Simulation geprüft, noch nicht mit einem echten Handy.',
+      'Shows the measurement as a running series of coloured frames. A phone running the receiver reads them with its camera. Checked in simulation, not yet with a real phone.') + '</p></div><div class="config-content">' +
+    '<div class="sig-bar"><label>' + tx('Inhalt', 'Content') + ' <select id="sig-send-what"><option value="sbz"' + (send.what === 'sbz' ? ' selected' : '') + '>SBZ (' + tx('klein', 'small') + ')</option>' +
+    '<option value="orig"' + (send.what === 'orig' ? ' selected' : '') + '>' + tx('Originaldatei (exakt)', 'Original file (exact)') + '</option></select></label>' +
+    '<label>' + tx('Raster · Stufen', 'Grid · levels') + ' <select id="sig-send-mode">' + modes + '</select></label>' +
+    '<label>' + tx('Rahmen/s', 'Frames/s') + ' <select id="sig-send-fps">' + [3, 4, 6, 8, 10].map(v => '<option' + (v === send.fps ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></label>' +
+    actionButton(send.timer ? tx('Senden stoppen', 'Stop sending') : tx('Senden starten', 'Start sending'), 'sig-send', '', 'button primary', '', ' id="sig-send-go"') +
+    actionButton(tx('Vollbild', 'Full screen'), 'sig-send-full', '', 'button') + '</div>' +
+    '<div class="sig-stage"><canvas id="sig-send-canvas" width="8" height="8" aria-label="' + tx('Sendebild', 'Transmit frame') + '"></canvas></div>' +
+    '<p class="sig-note" id="sig-send-state">' + tx('Noch nicht gestartet.', 'Not started yet.') + '</p><p class="sig-note" id="sig-send-est"></p></div></section>';
+}
+
+registerActions({ 'sig-save': value => save(value), 'sig-converter': saveConverter, 'sig-send': () => startSend(), 'sig-send-full': fullscreen });
+document.addEventListener('change', event => {
+  const id = event.target.id;
+  if (id === 'sig-send-what') send.what = event.target.value;
+  else if (id === 'sig-send-mode') send.mode = Number(event.target.value);
+  else if (id === 'sig-send-fps') send.fps = Number(event.target.value);
+  else return;
+  if (send.timer) { stopSend(); startSend(); }
+});
+
+return { setSource, exportCard, sendCard, stopSend };
 })();
 // ===== src/app/analyse/achsen.js =====
 const __modul_analyse_achsen = (() => {
@@ -17658,6 +19204,89 @@ registerView({
 
 return { renderSchematic };
 })();
+// ===== src/app/module/signatur/messung.js =====
+const __modul_module_signatur_messung = (() => {
+const { session, sessionItem } = __modul_dateien_sitzung;
+// module/signatur/messung – Messung für die Signatur-Ansichten: aus der Sitzung lesen und in Kanäle zerlegen.
+// Gelesen wird die Datei der Sitzung selbst (nicht der Rechenstand der App), damit Kopfzeilen und Originalbytes erhalten bleiben.
+
+const measCache = new Map();
+const isSnp = item => /\.s\d+p$/i.test(item?.name || '');
+const current = () => sessionItem(session.current) || null;
+const snpItems = () => session.items.filter(isSnp);
+
+async function measurement(item) {
+  if (!isSnp(item)) throw new Error('Keine Touchstone-Datei (.sNp).');
+  const key = item.id + '|' + (item.entryId ?? '') + '|' + item.name + '|' + (item.size ?? '');
+  if (measCache.has(key)) return measCache.get(key);
+  const file = await item.getFile();
+  const { list } = await SBCore.readAny(item.name, new Uint8Array(await file.arrayBuffer()));
+  const meas = list[0]?.meas;
+  if (!meas) throw new Error('Datei lässt sich nicht lesen.');
+  measCache.set(key, meas);
+  if (measCache.size > 24) measCache.delete(measCache.keys().next().value);
+  return meas;
+}
+
+// Standardaufbau: Mixed Mode mit den üblichen Paaren, sonst Single Ended. pairsText: "1-3, 2-4" (1-basiert) oder leer.
+function parsePairs(text, N) {
+  const out = [], used = new Set();
+  for (const part of String(text || '').split(/[,;]/)) {
+    const m = /^\s*(\d+)\s*[-–/]\s*(\d+)\s*$/.exec(part);
+    if (!m) continue;
+    const a = +m[1] - 1, b = +m[2] - 1;
+    if (a < 0 || b < 0 || a >= N || b >= N || a === b || used.has(a) || used.has(b)) return null;
+    used.add(a); used.add(b); out.push([a, b]);
+  }
+  return out.length ? out : null;
+}
+const pairsText = pairs => pairs.map(([a, b]) => (a + 1) + '-' + (b + 1)).join(', ');
+
+function setupOf(meas, domain, text) {
+  const pairs = parsePairs(text, meas.N) || SBCore.defaultPairs(meas.N);
+  return { domain: domain === 'se' || !pairs.length ? 'se' : 'mm', pairs };
+}
+
+// Kanäle: Name → { re, im } über der Frequenz. Mixed Mode wird einmal gerechnet; Z aus S21 der Differenz- und Gleichtaktpaare.
+function channelSet(meas, setup) {
+  const N = meas.N, n = meas.f.length, NN = N * N, mm = setup.domain === 'mm';
+  const names = SBCore.paramNames(N, setup.domain, mm ? setup.pairs : null);
+  const src = mm ? SBCore.toMixedMode(meas, setup.pairs) : meas;
+  const lf = new Float64Array(n);
+  for (let k = 0; k < n; k++) lf[k] = Math.log10(meas.f[k]);
+  const store = new Map();
+  const channel = name => {
+    if (store.has(name)) return store.get(name);
+    let out = null;
+    if (name === 'Zdm' || name === 'Zcm') {
+      const s = channel(name === 'Zdm' ? 'Sdd21' : 'Scc21'), ref = name === 'Zdm' ? 2 * meas.z0 : meas.z0 / 2;
+      if (s) {
+        out = { re: new Float64Array(n), im: new Float64Array(n) };
+        for (let k = 0; k < n; k++) {
+          const a = s.re[k], b = s.im[k], d = a * a + b * b || 1e-30, nr = 1 - a, ni = -b;
+          out.re[k] = 2 * ref * (nr * a + ni * b) / d; out.im[k] = 2 * ref * (ni * a - nr * b) / d;
+        }
+      }
+    } else {
+      const idx = names.indexOf(name);
+      if (idx >= 0) {
+        out = { re: new Float64Array(n), im: new Float64Array(n) };
+        for (let k = 0; k < n; k++) { out.re[k] = src.re[k * NN + idx]; out.im[k] = src.im[k * NN + idx]; }
+      }
+    }
+    store.set(name, out);
+    return out;
+  };
+  const hasZ = mm && names.includes('Sdd21') && names.includes('Scc21');
+  return { names, channel, lf, f: meas.f, n, N, z0: meas.z0, mm, pairs: setup.pairs, hasZ };
+}
+
+// Vorbelegung der Spuren je nach Aufbau
+const defaultTracks = set => set.mm ? ['Sdd21', 'Sdd11', 'Scc21', 'Sdc21'].filter(n => set.names.includes(n)) : ['S11', 'S21', 'S12', 'S22'].filter(n => set.names.includes(n));
+const defaultStereo = set => set.mm ? ['Sdd21', 'Scc21'].filter(n => set.names.includes(n)) : ['S21', 'S12'].filter(n => set.names.includes(n));
+
+return { isSnp, current, snpItems, measurement, parsePairs, pairsText, setupOf, channelSet, defaultTracks, defaultStereo };
+})();
 // ===== src/app/module/vorlagen/packs.js =====
 const __modul_module_vorlagen_packs = (() => {
 const { renderTraces } = __modul_analyse_darstellung;
@@ -19549,6 +21178,7 @@ const __modul_dateien_import = (() => {
 const { $, actionButton, esc, insertHtml, openDialog, toast } = __modul_basis_dom;
 const { registerActions } = __modul_basis_erweiterung;
 const { LOCALE } = __modul_basis_sprache;
+const { expandSignatures } = __modul_dateien_signatur_import;
 const { MAX_SESSION, descKey, entrySource, openSources, session, volatileSource } = __modul_dateien_sitzung;
 const renderShelf = (...args) => __modul_dateien_bibliothek.renderShelf(...args);
 const renderSession = (...args) => __modul_dateien_sitzungsliste.renderSession(...args);
@@ -19673,6 +21303,7 @@ function ingest(bag, options = {}) {
 
 async function runIngest(bag, { name = '', kind = '', open = true } = {}) {
   for (const backup of bag.backups) await backupImport(backup);
+  await expandSignatures(bag);
   if (!bag.files.length) {
     if (!bag.backups.length) toast(bag.errors[0] || 'Keine Touchstone-Dateien gefunden.');
     return null;
@@ -20214,6 +21845,7 @@ const { registerActions } = __modul_basis_erweiterung;
 const { persistSettings, rememberCurrent } = __modul_dateien_einstellungen;
 const { ingest, newBag } = __modul_dateien_import;
 const { MAX_SESSION, TOUCHSTONE_NAME, ZIP_NAME, dropItems, fileDesc, handleDesc, session, sessionItem } = __modul_dateien_sitzung;
+const { isSignatureName } = __modul_dateien_signatur_import;
 const { renderSession } = __modul_dateien_sitzungsliste;
 // dateien/quellen – Quellen: Ordner, Ziehen und Ablegen, ZIP-Archive.
 
@@ -20226,12 +21858,12 @@ async function addZip(file, bag, prefix = '') {
     let bytes = 0;
     for (const entry of zip.entries) {
       if (/(^|\/)__MACOSX(\/|$)/.test(entry.raw.replace(/\\/g, '/')) || /^\._|^\.DS_Store$|^Thumbs\.db$/i.test(entry.name)) continue;
-      if (!TOUCHSTONE_NAME.test(entry.name)) { bag.unsupported++; continue; }
+      if (!TOUCHSTONE_NAME.test(entry.name) && !isSignatureName(entry.name)) { bag.unsupported++; continue; }
       bytes += entry.size;
       found.push({ path: root + (entry.dir ? '/' + entry.dir : ''), name: entry.name, size: entry.size, problem: entry.problem, read: entry.read });
     }
     if (bytes > Zip.LIMITS.totalBytes) throw new Error('Das Archiv würde entpackt mehr als 2 GiB belegen und wird nicht geladen.');
-    if (!found.length) throw new Error('Das Archiv enthält keine Touchstone- oder SPICE-Dateien.');
+    if (!found.length) throw new Error('Das Archiv enthält keine Touchstone-, SPICE- oder Signatur-Dateien.');
     bag.files.push(...found);
     bag.packs.push(file.name);
   } catch (error) {
@@ -20243,7 +21875,7 @@ async function walkDirectory(dir, path, bag, depth = 0) {
   for await (const [name, handle] of dir.entries()) {
     if (bag.files.length >= MAX_SESSION) return;
     if (handle.kind === 'file') {
-      if (TOUCHSTONE_NAME.test(name)) bag.files.push(handleDesc(handle, path));
+      if (TOUCHSTONE_NAME.test(name) || isSignatureName(name)) bag.files.push(handleDesc(handle, path));
     } else if (depth < 8) await walkDirectory(handle, path + '/' + name, bag, depth + 1);
   }
 }
@@ -20252,7 +21884,7 @@ async function walkEntry(entry, path, bag, top = false) {
   if (bag.files.length >= MAX_SESSION) return;
   if (entry.isFile) {
     const zip = ZIP_NAME.test(entry.name);
-    if (!TOUCHSTONE_NAME.test(entry.name) && !(top && zip)) { if (top) bag.unsupported++; return; }
+    if (!TOUCHSTONE_NAME.test(entry.name) && !isSignatureName(entry.name) && !(top && zip)) { if (top) bag.unsupported++; return; }
     const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
     if (zip) await addZip(file, bag, path);
     else bag.files.push(fileDesc(file, path));
@@ -20271,7 +21903,7 @@ async function expandFiles(files, strict = false) {
   for (const file of files) {
     const rel = file.webkitRelativePath || '';
     if (ZIP_NAME.test(file.name) && !strict) await addZip(file, bag);
-    else if (!strict || TOUCHSTONE_NAME.test(file.name)) bag.files.push(fileDesc(file, rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : ''));
+    else if (!strict || TOUCHSTONE_NAME.test(file.name) || isSignatureName(file.name)) bag.files.push(fileDesc(file, rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : ''));
   }
   return bag;
 }
@@ -20349,6 +21981,279 @@ $('folder-input').addEventListener('change', async event => {
 });
 
 return { addZip, expandFiles, sourcesFromDrop };
+})();
+// ===== src/app/module/signatur/empfang.js =====
+const __modul_module_signatur_empfang = (() => {
+const { expandFiles } = __modul_dateien_quellen;
+const { ingest } = __modul_dateien_import;
+const { $, actionButton, esc, toast } = __modul_basis_dom;
+const { registerActions } = __modul_basis_erweiterung;
+const { tx } = __modul_basis_sprache;
+// module/signatur/empfang – Empfangen: Kamera (oder Fotos einer Sendefolge) lesen, Blöcke sammeln, fertige Datei in den Import geben.
+
+const rx = { receiver: null, stream: null, running: false, canvas: null, last: null, frames: 0, found: 0 };
+const secure = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
+const say = text => { const el = $('sig-rx-state'); if (el) el.textContent = text; };
+
+function statusText(s) {
+  if (!s) return '';
+  const part = s.K ? tx(s.rank + ' von ' + s.K + ' Blöcken', s.rank + ' of ' + s.K + ' blocks') : tx('noch kein Rahmen erkannt', 'no frame recognised yet');
+  return part + ' · ' + tx(s.read + ' von ' + s.frames + ' Rahmen gelesen', s.read + ' of ' + s.frames + ' frames read');
+}
+function bar(s) {
+  const el = $('sig-rx-bar');
+  if (el) el.style.width = (s?.K ? Math.min(100, Math.round(100 * s.rank / s.K)) : 0) + '%';
+}
+
+async function finish() {
+  const bytes = rx.receiver.result();
+  await stopCamera();
+  if (!bytes) { toast(tx('Empfang unvollständig.', 'Reception incomplete.')); return; }
+  const name = (/^SBZ1/.test(new TextDecoder().decode(bytes.subarray(0, 4))) ? 'Kamera-Empfang.sbz' : 'Kamera-Empfang.s2p');
+  say(tx('Fertig: ' + bytes.length + ' Bytes, Prüfsumme stimmt. Wird importiert …', 'Done: ' + bytes.length + ' bytes, checksum matches. Importing …'));
+  await ingest(await expandFiles([new File([bytes], name)]));
+}
+
+// Ein Bild (ImageData) in den Empfänger geben. Gibt true zurück, wenn die Datei komplett ist.
+function feed(image) {
+  const r = rx.receiver.feed(image.data, image.width, image.height), s = rx.receiver.status();
+  rx.frames++; if (r.ok) rx.found++;
+  say(statusText(s) + (r.ok ? '' : ' · ' + tx('Rahmen nicht lesbar (' + (r.why || '?') + ')', 'frame not readable (' + (r.why || '?') + ')')));
+  bar(s);
+  return rx.receiver.done();
+}
+
+async function loop() {
+  const video = $('sig-rx-video');
+  while (rx.running && video) {
+    if (video.readyState >= 2 && video.videoWidth) {
+      const w = video.videoWidth, h = video.videoHeight, k = Math.min(1, 1280 / Math.max(w, h));
+      rx.canvas ||= document.createElement('canvas');
+      rx.canvas.width = Math.round(w * k); rx.canvas.height = Math.round(h * k);
+      const ctx = rx.canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(video, 0, 0, rx.canvas.width, rx.canvas.height);
+      if (feed(ctx.getImageData(0, 0, rx.canvas.width, rx.canvas.height))) { await finish(); return; }
+    }
+    await new Promise(resolve => setTimeout(resolve, 60));
+  }
+}
+
+async function startCamera() {
+  if (rx.running) { await stopCamera(); return; }
+  if (!secure()) { toast(tx('Die Kamera geht nur über https oder localhost. Fotos der Sendefolge kann man trotzdem laden.', 'The camera needs https or localhost. Photos of the stream can still be loaded.')); return; }
+  try {
+    rx.receiver = SBCore.sbo.receiver(); rx.frames = 0; rx.found = 0;
+    rx.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    const video = $('sig-rx-video');
+    video.srcObject = rx.stream; await video.play();
+    rx.running = true; video.parentElement.classList.add('on'); $('sig-rx-go').textContent = tx('Kamera aus', 'Camera off');
+    say(tx('Kamera läuft. Das Sendebild vollständig ins Bild nehmen, ruhig halten.', 'Camera running. Keep the whole send image in view and hold still.'));
+    loop();
+  } catch (error) { toast(tx('Kamera nicht verfügbar: ', 'Camera not available: ') + error.message); await stopCamera(); }
+}
+async function stopCamera() {
+  rx.running = false;
+  rx.stream?.getTracks().forEach(track => track.stop()); rx.stream = null;
+  const video = $('sig-rx-video'); if (video) { video.srcObject = null; video.parentElement.classList.remove('on'); }
+  const go = $('sig-rx-go'); if (go) go.textContent = tx('Kamera starten', 'Start camera');
+}
+
+// Fotos oder Standbilder einer Sendefolge laden (Test ohne Kamera, oder Fotos aus der Galerie)
+async function readPhotos(files) {
+  rx.receiver = SBCore.sbo.receiver(); rx.frames = 0; rx.found = 0;
+  const list = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  for (const file of list) {
+    let bitmap;
+    try { bitmap = await createImageBitmap(file); } catch { say(file.name + ': ' + tx('kein Bild', 'not an image')); continue; }
+    const canvas = document.createElement('canvas'), k = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.round(bitmap.width * k); canvas.height = Math.round(bitmap.height * k);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close?.();
+    if (feed(ctx.getImageData(0, 0, canvas.width, canvas.height))) { await finish(); return; }
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+  say(statusText(rx.receiver.status()) + ' · ' + tx('Die Fotos reichen nicht für die ganze Datei.', 'The photos are not enough for the whole file.'));
+}
+
+function receiveCard() {
+  const ok = secure();
+  return '<section class="config-card"><div class="config-head"><h2>' + tx('Per Kamera empfangen', 'Receive by camera') + '</h2><p>' +
+    tx('Liest die Sendefolge eines anderen Bildschirms. Blöcke können in beliebiger Reihenfolge ankommen; fehlende Rahmen sind kein Problem, es kommen einfach weitere.',
+      'Reads the send stream of another screen. Blocks may arrive in any order; missing frames do not matter, more simply follow.') + '</p></div><div class="config-content">' +
+    (ok ? '' : '<p class="note note--warn">' + tx('Diese Seite ist kein sicherer Kontext (https oder localhost), die Kamera ist gesperrt. Auf GitHub Pages oder lokal geht sie.',
+      'This page is not a secure context (https or localhost), so the camera is blocked. It works on GitHub Pages or locally.') + '</p>') +
+    '<div class="sig-bar">' + actionButton(tx('Kamera starten', 'Start camera'), 'sig-rx', '', 'button primary', '', ' id="sig-rx-go"' + (ok ? '' : ' disabled')) +
+    '<label class="button sig-file">' + esc(tx('Fotos der Folge laden …', 'Load photos of the stream …')) + '<input type="file" id="sig-rx-photos" accept="image/*" multiple hidden></label></div>' +
+    '<div class="sig-stage sig-video"><video id="sig-rx-video" playsinline muted></video></div>' +
+    '<div class="sig-progress" aria-hidden="true"><span id="sig-rx-bar"></span></div><p class="sig-note" id="sig-rx-state">' + tx('Nicht gestartet.', 'Not started.') + '</p></div></section>';
+}
+
+registerActions({ 'sig-rx': () => startCamera() });
+document.addEventListener('change', event => {
+  if (event.target.id !== 'sig-rx-photos') return;
+  const files = [...event.target.files]; event.target.value = '';
+  if (files.length) readPhotos(files);
+});
+
+return { receiveCard, stopCamera };
+})();
+// ===== src/app/module/signatur/index.js =====
+const __modul_module_signatur_index = (() => {
+const { $, actionButton, esc, insertHtml } = __modul_basis_dom;
+const { registerActions, registerView } = __modul_basis_erweiterung;
+const { hz } = __modul_basis_format;
+const { tx } = __modul_basis_sprache;
+const { state } = __modul_basis_zustand;
+const { openItem, session } = __modul_dateien_sitzung;
+const { receiveCard, stopCamera } = __modul_module_signatur_empfang;
+const { drawFingerprint } = __modul_module_signatur_fingerabdruck;
+const { channelSet, current, defaultStereo, defaultTracks, isSnp, measurement, pairsText, setupOf, snpItems } = __modul_module_signatur_messung;
+const { exportCard, sendCard, setSource, stopSend } = __modul_module_signatur_senden;
+const { drawWave, pointer } = __modul_module_signatur_welle;
+// module/signatur – Tab „Signatur“: Fingerabdruck und Wave-Signature der geöffneten Messung, Speichern als Bild/Klang,
+// optisch senden und per Kamera empfangen. Der Rechenkern SBCore liest die Datei der Sitzung selbst (Kopfzeilen bleiben erhalten).
+
+const ui = { view: 'stereo', floor: -80, cmode: 'phase', domain: 'mm', pairs: '', top: '', bot: '', tracks: [], loaded: null, pending: '', shell: '', token: 0, geo: null };
+const VIEWS = [['stereo', 'Stereo', 'Stereo'], ['spuren', 'Spuren', 'Tracks'], ['matrix', 'Matrix', 'Matrix'], ['z', 'Impedanz', 'Impedance']];
+const code = text => '<span data-no-i18n>' + esc(text) + '</span>';
+const seg = (items, action, now) => items.map(([id, de, en]) => actionButton(tx(de, en), action, id, 'kan-btn', '', ' aria-pressed="' + (id === now) + '"')).join('');
+
+setSource(() => ui.loaded ? { item: ui.loaded.item, meas: ui.loaded.meas, setup: ui.loaded.setup } : null);
+
+function applySetup() {
+  const l = ui.loaded, setup = setupOf(l.meas, ui.domain, ui.pairs);
+  ui.domain = setup.domain;
+  l.setup = setup; l.set = channelSet(l.meas, setup);
+  ui.tracks = defaultTracks(l.set);
+  [ui.top, ui.bot] = defaultStereo(l.set).concat(['', '']);
+  if (!ui.top) ui.top = l.set.names[0]; if (!ui.bot) ui.bot = l.set.names[Math.min(1, l.set.names.length - 1)];
+}
+
+function fileCard() {
+  const { meas, set, item } = ui.loaded, f = meas.f, canMm = SBCore.defaultPairs(meas.N).length > 0;
+  return '<section class="config-card"><div class="config-head"><h2>' + tx('Signatur dieser Messung', 'Signature of this measurement') + '</h2><p>' + code(item.name) + ' · ' + meas.N + tx(' Ports', ' ports') + ' · ' +
+    hz(f[0]) + ' – ' + hz(f[f.length - 1]) + ' · ' + f.length + ' ' + tx('Punkte', 'points') + '</p></div><div class="config-content"><div class="sig-bar">' +
+    '<span class="kan-sub">' + tx('Darstellung', 'Basis') + '</span><div class="kan-seg">' + actionButton('Mixed Mode', 'sig-domain', 'mm', 'kan-btn', '', ' aria-pressed="' + (ui.domain === 'mm') + '"' + (canMm ? '' : ' disabled')) +
+    actionButton('Single Ended', 'sig-domain', 'se', 'kan-btn', '', ' aria-pressed="' + (ui.domain === 'se') + '"') + '</div>' +
+    (canMm ? '<label>' + tx('Portpaare', 'Port pairs') + ' <input id="sig-pairs" type="text" size="12" placeholder="1-3, 2-4" value="' + esc(ui.pairs || pairsText(set.pairs)) + '" data-no-i18n></label>' : '') + '</div>' +
+    '<p class="sig-note">' + tx('Fingerabdruck und Wellenform beziehen sich auf diese Darstellung. Bei Mixed Mode stehen D für Differenz, C für Gleichtakt.', 'Fingerprint and waveform follow this basis. In mixed mode D is differential and C common mode.') + '</p></div></section>';
+}
+
+function fingerprintCard() {
+  const others = snpItems().filter(i => i.id !== ui.loaded.item.id).slice(0, 12);
+  return '<section class="config-card"><div class="config-head"><h2>' + tx('Fingerabdruck', 'Fingerprint') + '</h2><p>' +
+    tx('Eine Zeile je Parameter über der Frequenz: die Farbe zeigt die Phase, die Helligkeit den Betrag. Gleiche Bauteile ergeben gleiche Muster, eine Abweichung fällt auf einen Blick auf.',
+      'One row per parameter over frequency: colour is the phase, brightness the magnitude. Equal parts give equal patterns; a deviation stands out at a glance.') + '</p></div><div class="config-content">' +
+    '<div class="sig-wrap"><canvas id="sig-fp" aria-label="' + tx('Fingerabdruck', 'Fingerprint') + '"></canvas></div>' +
+    (others.length ? '<h3 class="sig-h">' + tx('Weitere Dateien der Sitzung', 'More files of the session') + '</h3><div class="sig-thumbs">' + others.map(i =>
+      '<button type="button" class="sig-thumb" data-action="sig-open" data-value="' + esc(i.id) + '" title="' + esc(tx('Datei öffnen', 'Open file')) + '"><span class="sig-tw"><canvas data-thumb="' + esc(i.id) + '"></canvas></span><span class="sig-tn" data-no-i18n>' + esc(i.name) + '</span></button>').join('') + '</div>' : '') +
+    '</div></section>';
+}
+
+function waveCard() {
+  const { set } = ui.loaded, opts = list => list.map(n => '<option' + (n === ui.top ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+  const tracks = ui.view === 'spuren' ? '<details class="kan-expert"><summary>' + tx('Spuren wählen', 'Choose tracks') + ' (' + ui.tracks.length + ')</summary><div class="sig-checks">' +
+    set.names.map(n => '<label><input type="checkbox" data-track="' + esc(n) + '"' + (ui.tracks.includes(n) ? ' checked' : '') + '> <span data-no-i18n>' + esc(n) + '</span></label>').join('') + '</div></details>' : '';
+  const stereo = ui.view === 'stereo' ? '<label>▲ <select id="sig-top">' + opts(set.names) + '</select></label><label>▼ <select id="sig-bot">' +
+    set.names.map(n => '<option' + (n === ui.bot ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></label>' : '';
+  return '<section class="config-card"><div class="config-head"><h2>Wave-Signature</h2><p>' +
+    tx('Die Messung als Wellenform, wie bei Audio: die Höhe ist der Betrag in dB, die Farbe die Phase. Mit Maus oder Finger darüberfahren zeigt die Werte.',
+      'The measurement as a waveform, as in audio: height is the magnitude in dB, colour is the phase. Move the mouse or a finger over it to read values.') + '</p></div><div class="config-content">' +
+    '<div class="sig-bar"><div class="kan-seg">' + seg(VIEWS, 'sig-view', ui.view) + '</div>' + stereo +
+    '<label>' + tx('Boden', 'Floor') + ' <select id="sig-floor">' + [-60, -80, -100].map(v => '<option' + (v === ui.floor ? ' selected' : '') + ' value="' + v + '">' + v + ' dB</option>').join('') + '</select></label>' +
+    '<div class="kan-seg">' + seg([['phase', 'Phase', 'Phase'], ['accent', 'einfarbig', 'single colour']], 'sig-color', ui.cmode) + '</div></div>' + tracks +
+    '<div class="sig-wrap"><canvas id="sig-wave" aria-label="Wave-Signature"></canvas><canvas id="sig-ov" class="sig-ov"></canvas></div>' +
+    '<p class="sig-read" id="sig-read" data-no-i18n>' + tx('Mit der Maus oder dem Finger über die Grafik fahren.', 'Move the mouse or a finger over the chart.') + '</p></div></section>';
+}
+
+function emptyCard(text) {
+  return '<section class="config-card"><div class="config-head"><h2>' + tx('Signatur', 'Signature') + '</h2><p>' + text + '</p></div></section>';
+}
+
+function page() {
+  stopSend(); stopCamera();
+  insertHtml($('signatur-panel'), fileCard() + fingerprintCard() + waveCard() + exportCard() + sendCard() + receiveCard());
+  paint();
+}
+
+function thumbs() {
+  for (const canvas of document.querySelectorAll('#signatur-panel canvas[data-thumb]')) {
+    const item = session.items.find(i => i.id === canvas.dataset.thumb);
+    if (!item || !isSnp(item)) continue;
+    measurement(item).then(meas => { if (canvas.isConnected) drawFingerprint(canvas, meas, setupOf(meas, 'mm', ''), { strip: 2, labels: false }); }).catch(() => { canvas.closest('.sig-thumb')?.classList.add('is-bad'); });
+  }
+}
+
+function paint() {
+  const l = ui.loaded, fp = $('sig-fp'), wave = $('sig-wave');
+  if (!l || !fp || !wave) return;
+  drawFingerprint(fp, l.meas, l.setup, { strip: l.set.names.length > 16 ? 8 : 12, floor: ui.floor });
+  ui.geo = drawWave(wave, $('sig-ov'), { view: ui.view, set: l.set, tracks: ui.tracks, top: ui.top, bot: ui.bot, floor: ui.floor, cmode: ui.cmode });
+}
+const paintWave = () => { const l = ui.loaded; if (l && $('sig-wave')) ui.geo = drawWave($('sig-wave'), $('sig-ov'), { view: ui.view, set: l.set, tracks: ui.tracks, top: ui.top, bot: ui.bot, floor: ui.floor, cmode: ui.cmode }); };
+
+function renderSignatur() {
+  const box = $('signatur-panel');
+  if (!box || state.tab !== 'signatur') return;
+  const item = current();
+  if (!item || !isSnp(item)) {
+    ui.loaded = null; ui.pending = ''; ui.token++;
+    const text = item ? tx('Die geöffnete Datei ist keine Touchstone-Datei (.sNp). Signatur und Wellenform gibt es nur für Messungen.', 'The open file is not a Touchstone file (.sNp). Signatures exist for measurements only.')
+      : tx('Öffne eine Messung (.sNp) oder eine Signatur-Datei (.sbild.png, .sbz, .klang.wav). Empfangen per Kamera geht auch ohne offene Datei.', 'Open a measurement (.sNp) or a signature file (.sbild.png, .sbz, .klang.wav). Receiving by camera also works without an open file.');
+    if (ui.shell !== text) { ui.shell = text; stopSend(); stopCamera(); insertHtml(box, emptyCard(text) + receiveCard()); }
+    return;
+  }
+  ui.shell = '';
+  const key = item.id + '|' + item.name + '|' + (item.entryId ?? '');
+  if (ui.loaded?.key === key) { if ($('sig-wave')) paint(); else page(); return; }
+  if (ui.pending === key) return;
+  ui.pending = key;
+  const token = ++ui.token;
+  ui.shell = '';
+  insertHtml(box, emptyCard('<span class="busy-note">' + tx('Wird gelesen …', 'Reading …') + '</span>'));
+  measurement(item).then(meas => {
+    if (token !== ui.token) return;
+    ui.pending = ''; ui.loaded = { key, item, meas }; ui.pairs = ''; ui.domain = 'mm';
+    applySetup(); page(); thumbs();
+  }).catch(error => { ui.pending = ''; insertHtml(box, emptyCard(esc(error.message))); });
+}
+
+function reset() { applySetup(); page(); thumbs(); }
+registerActions({
+  'sig-domain': value => { ui.domain = value; ui.pairs = ''; reset(); },
+  'sig-view': value => { ui.view = value; page(); thumbs(); },
+  'sig-color': value => { ui.cmode = value; page(); thumbs(); },
+  'sig-open': value => openItem(value, { keepTab: true }),
+});
+document.addEventListener('change', event => {
+  const t = event.target;
+  if (!$('signatur-panel')?.contains(t)) return;
+  if (t.id === 'sig-pairs') {
+    const typed = t.value.trim();
+    if (typed && !setupOf(ui.loaded.meas, ui.domain, typed).pairs.length) return;
+    ui.pairs = typed; reset();
+  } else if (t.id === 'sig-floor') { ui.floor = Number(t.value); paint(); }
+  else if (t.id === 'sig-top') { ui.top = t.value; paintWave(); }
+  else if (t.id === 'sig-bot') { ui.bot = t.value; paintWave(); }
+  else if (t.dataset.track) {
+    ui.tracks = ui.loaded.set.names.filter(n => n === t.dataset.track ? t.checked : ui.tracks.includes(n));
+    paintWave();
+  }
+});
+document.addEventListener('pointermove', event => {
+  const ov = event.target;
+  if (ov.id !== 'sig-ov' || !ui.geo) return;
+  const rows = pointer(ov, ui.geo, event.clientX - ov.getBoundingClientRect().left);
+  $('sig-read').textContent = rows.length ? rows.map(r => r.name === 'f' ? r.text : r.name + ' ' + r.text).join('  ·  ') : tx('Mit der Maus oder dem Finger über die Grafik fahren.', 'Move the mouse or a finger over the chart.');
+});
+window.addEventListener('resize', () => { if (state.tab === 'signatur' && ui.loaded && $('sig-wave')) paint(); });
+
+registerView({ id: 'signatur', title: 'Signatur', short: 'Sig', after: 'kanaele', group: 'analyse', panel: 'signatur-panel', render: renderSignatur,
+  hint: 'Fingerabdruck und Wave-Signature der Messung, als Bild oder Klang speichern, optisch senden und empfangen',
+  context: () => tx('Fingerabdruck und Wave-Signature', 'Fingerprint and wave signature'),
+  iconPath: 'M3 12h2l2-6 3 12 3-9 2 5 2-3h4' });
+
+return { renderSignatur };
 })();
 // ===== src/app/dateien/speicher.js =====
 const __modul_dateien_speicher = (() => {
