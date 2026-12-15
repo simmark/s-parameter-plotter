@@ -3,6 +3,7 @@ import { $, actionButton, esc, toast } from '../../basis/dom.js';
 import { registerActions } from '../../basis/erweiterung.js';
 import { tx } from '../../basis/sprache.js';
 import { saveBlob } from '../../oberflaeche/export.js';
+import { checkbox, settingsFor, withProfile } from './profil.js';
 
 // Konverter mit Sender und Empfänger als einzelne Datei für den Laptop: Vorlage aus der Seite, Kern eingesetzt, läuft offline.
 function converterHtml() {
@@ -27,13 +28,13 @@ async function original(item) { return new Uint8Array(await (await item.getFile(
 async function build(kind) {
   const s = source();
   if (!s) throw new Error(tx('Keine Messung geöffnet.', 'No measurement open.'));
-  const { meas, setup, item } = s, base = stem(meas.name || item.name), o = { domain: setup.domain, pairs: setup.pairs, embedOriginal: true, q: 0.1, bits: 16 };
+  const { meas, setup, item } = s, base = stem(meas.name || item.name), o = { domain: setup.domain, pairs: setup.pairs, embedOriginal: true, q: 0.1, bits: 16, settings: settingsFor(item) };
   if (kind === 'png') return { name: base + '.sbild.png', mime: 'image/png', bytes: (await SBCore.encodePng([meas], o)).bytes };
   if (kind === 'sbz') return { name: base + '.sbz', mime: 'application/octet-stream', bytes: (await SBCore.encodeSbz([meas], o)).bytes };
-  if (kind === 'stereo' || kind === 'matrix') return { name: base + '.klang-' + (kind === 'stereo' ? 'stereo' : 'matrix') + '.wav', mime: 'audio/wav', bytes: SBCore.toWav(meas, { domain: setup.domain, pairs: setup.pairs, mode: kind }).bytes };
+  if (kind === 'stereo' || kind === 'matrix') return { name: base + '.klang-' + (kind === 'stereo' ? 'stereo' : 'matrix') + '.wav', mime: 'audio/wav', bytes: SBCore.toWav(meas, { domain: setup.domain, pairs: setup.pairs, mode: kind, settings: settingsFor(item) }).bytes };
   if (kind === 'zip') {
     const files = [{ name: base + '.sbild.png', data: (await SBCore.encodePng([meas], o)).bytes }, { name: base + '.sbz', data: (await SBCore.encodeSbz([meas], o)).bytes },
-      { name: (meas.name || item.name), data: await original(item) }];
+      { name: (meas.name || item.name), data: withProfile(await original(item), item) }];
     return { name: base + ' Messpaket ' + stamp() + '.zip', mime: 'application/zip', bytes: await SBCore.zipWrite(files, { compress: true }) };
   }
   throw new Error('Unbekanntes Format: ' + kind);
@@ -57,19 +58,23 @@ function exportCard() {
     '<div class="sig-bar">' + actionButton(tx('Konverter mit Sender und Empfänger herunterladen (HTML)', 'Download converter with sender and receiver (HTML)'), 'sig-converter', '', 'button') + '</div>' +
     '<p class="sig-note">' + tx('Eine einzelne Datei für den Laptop: wandelt Messungen in Bild, SBZ und Klang um, sendet sie optisch und liest Sendefolgen. Läuft offline, ohne Fremdanfragen.',
       'A single file for the laptop: converts measurements to image, SBZ and sound, sends them optically and reads send streams. Works offline, no outside requests.') + '</p>' +
+    checkbox(source()?.item) +
     '<p class="sig-note">' + tx('S-Bild und Messpaket enthalten auf Wunsch die Originaldatei; dann kommt sie beim Einlesen byteidentisch zurück. SBZ und Klang sind verlustbehaftet (Quantisierung).',
       'The S-image and the package carry the original file; it then comes back byte-identical. SBZ and sound are lossy (quantisation).') + '</p></div></section>';
 }
 
 // ---- Optischer Sender (SBO): Rahmen aus farbigen Feldern, Fontänencode, Rahmen laufen endlos ----
-const MODE_TEXT = { 0: '96 × 96 · 4', 1: '64 × 64 · 4', 2: '96 × 96 · 3', 3: '64 × 64 · 3', 4: '96 × 96 · 6', 5: '48 × 48 · 2' };
-const send = { timer: 0, seed: 0, stream: null, mode: 1, fps: 6, what: 'sbz', bytes: 0 };
+const modeText = k => ({
+  0: '96 × 96 · 4', 1: '64 × 64 · 4', 2: '96 × 96 · 3', 3: '64 × 64 · 3', 4: '96 × 96 · 6', 5: '48 × 48 · 2 · ' + tx('sehr robust, langsamer', 'very robust, slower'),
+  6: '64 × 64 · 4 · ' + tx('stark geschützt', 'strong protection'), 7: '64 × 64 · 3 · ' + tx('stark geschützt (empfohlen)', 'strong protection (recommended)'), 8: '48 × 48 · 2 · ' + tx('stark geschützt', 'strong protection')
+}[k] || String(k));
+const send = { timer: 0, seed: 0, stream: null, mode: 7, fps: 6, what: 'sbz', bytes: 0 };
 
 async function payload(kind) {
   const s = source();
   if (!s) throw new Error(tx('Keine Messung geöffnet.', 'No measurement open.'));
-  if (kind === 'orig') return original(s.item);
-  return (await SBCore.encodeSbz([s.meas], { domain: s.setup.domain, pairs: s.setup.pairs, q: 0.1 })).bytes;
+  if (kind === 'orig') return withProfile(await original(s.item), s.item);
+  return (await SBCore.encodeSbz([s.meas], { domain: s.setup.domain, pairs: s.setup.pairs, q: 0.1, settings: settingsFor(s.item) })).bytes;
 }
 function stopSend() {
   clearInterval(send.timer); send.timer = 0;
@@ -100,7 +105,7 @@ async function startSend() {
 function fullscreen() { const canvas = $('sig-send-canvas'); canvas?.requestFullscreen?.().catch(() => toast(tx('Vollbild wird hier nicht erlaubt.', 'Full screen is not allowed here.'))); }
 
 function sendCard() {
-  const modes = Object.keys(SBCore.sbo.MODES).map(k => '<option value="' + k + '"' + (+k === send.mode ? ' selected' : '') + '>' + esc(MODE_TEXT[k] || k) + '</option>').join('');
+  const modes = Object.keys(SBCore.sbo.MODES).map(k => '<option value="' + k + '"' + (+k === send.mode ? ' selected' : '') + '>' + esc(modeText(k)) + '</option>').join('');
   return '<section class="config-card"><div class="config-head"><h2>' + tx('Optisch senden', 'Send optically') + '</h2><p>' +
     tx('Zeigt die Messung als laufende Folge farbiger Rahmen. Ein Handy mit dem Empfänger liest sie über die Kamera. Das ist in der Simulation geprüft, noch nicht mit einem echten Handy.',
       'Shows the measurement as a running series of coloured frames. A phone running the receiver reads them with its camera. Checked in simulation, not yet with a real phone.') + '</p></div><div class="config-content">' +

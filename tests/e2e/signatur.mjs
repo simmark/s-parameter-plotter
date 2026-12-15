@@ -7,7 +7,7 @@ import { serve, launch, tempDir, Report, touchstone, importResult, until } from 
 const report = new Report('Signatur');
 const srv = await serve(), work = tempDir('spa-sig-files-');
 const original = touchstone(4, 3, 120);
-let one = await launch(tempDir('spa-sig-a-')), two = null, three = null;
+let one = await launch(tempDir('spa-sig-a-')), two = null, three = null, four = null, five = null;
 const ready = page => page.waitForFunction(() => document.getElementById('status-bar').textContent.length > 0 && !document.querySelector('#status-bar .status-dot.warn'));
 const count = (page, n) => page.waitForFunction(k => document.getElementById('session-files').dataset.count === String(k), n, { timeout: 90000 });
 const download = async (page, kind) => {
@@ -88,12 +88,13 @@ try {
   await count(p3, 1);
   const pack = await p3.evaluate(async () => { const es = await Store.entries('session'); return { names: es.map(e => e.name), text: await (await Store.fileOf(es[0])).text() }; });
   report.check('Messpaket: aus Original, S-Bild und SBZ wird genau eine Datei', pack.names.length === 1 && pack.names[0] === 'test4.s4p', pack.names.join(', '));
-  report.check('… und es ist das Original, Byte für Byte', pack.text === original);
+  const BLOCK = /^! \[SPA-Port-Profile\][\s\S]*?! \[End SPA-Port-Profile\]\r?\n/m;
+  report.check('… und es ist das Original: Messwerte Byte für Byte, dazu der Profilblock der Sitzung', pack.text.replace(BLOCK, '') === original && BLOCK.test(pack.text));
 
   // ---------- Empfang: Sendebilder in den Empfänger ----------
   const frames = await p2.evaluate(async text => {
     const data = new TextEncoder().encode(text), m = SBCore.parseTouchstone(text, 'frames4.s4p'), sbz = (await SBCore.encodeSbz([m], { q: 0.1 })).bytes;
-    const st = SBCore.sbo.stream(sbz, 1), out = [], c = document.createElement('canvas');
+    const st = SBCore.sbo.stream(sbz, 7), out = [], c = document.createElement('canvas');
     for (let s = 0; s < st.K + 3; s++) { st.draw(s, c, 8); out.push(c.toDataURL('image/png').split(',')[1]); }
     return { out, K: st.K, size: sbz.length, data: data.length };
   }, original.replace('synthetic test network 3', 'Empfangstest'));
@@ -106,6 +107,34 @@ try {
   const got = await p2.evaluate(async () => (await Store.entries('session')).map(e => e.name));
   report.check('Empfangene Datei ist in der Sitzung', got.includes('frames4.s4p'), got.join(', '));
 
+  // ---------- Porteinstellungen reisen mit ----------
+  // Profil 1: Portpaare setzen (die Datei bringt keine mit), dann SBZ mit Einstellungen speichern und ohne Einstellungen.
+  await page.click('#tab-ports');
+  await page.click('[data-action="pair-preset"][data-value="cross"]');
+  await page.waitForFunction(() => document.querySelectorAll('[data-action="remove-pair"]').length === 2);
+  await page.click('#tab-signatur'); await page.waitForSelector('#sig-profile');
+  report.check('Schalter „Porteinstellungen mitgeben“ ist vorgewählt und nennt die zwei Portpaare', await page.evaluate(() => document.getElementById('sig-profile').checked && /2 Portpaare/.test(document.getElementById('sig-profile').closest('p').textContent)));
+  const sbzOn = await download(page, 'sbz'); fs.renameSync(sbzOn, path.join(work, 'mit.sbz'));
+  await page.click('#sig-profile');
+  const sbzOff = await download(page, 'sbz'); fs.renameSync(sbzOff, path.join(work, 'ohne.sbz'));
+  await page.click('#sig-profile');
+  four = await launch(tempDir('spa-sig-d-'));
+  await four.page.goto(srv.url); await ready(four.page);
+  await four.page.setInputFiles('#file-input', [path.join(work, 'mit.sbz')]);
+  await count(four.page, 1);
+  const withProfile = await four.page.evaluate(async () => { const e = (await Store.entries('session'))[0]; return await (await Store.fileOf(e)).text(); });
+  report.check('SBZ mit Einstellungen: Datei trägt den Profilblock mit zwei Portpaaren', BLOCK.test(withProfile) && (withProfile.match(/^! SPA pair /gm) || []).length === 2, (withProfile.match(/^! SPA .*$/gm) || []).join(' | '));
+  await four.page.click('.session-open[data-key="test4.s4p"]');
+  await four.page.waitForFunction(() => document.getElementById('session-files').dataset.current === 'test4.s4p'); await ready(four.page);
+  await four.page.click('#tab-ports');
+  report.check('Beim Öffnen gilt die Portzuordnung des Senders (zwei Paare 1-3 und 2-4, ohne Profil wären es keine)', await four.page.evaluate(() => document.querySelectorAll('[data-action="remove-pair"]').length) === 2);
+  five = await launch(tempDir('spa-sig-e-'));
+  await five.page.goto(srv.url); await ready(five.page);
+  await five.page.setInputFiles('#file-input', [path.join(work, 'ohne.sbz')]);
+  await count(five.page, 1);
+  const noProfile = await five.page.evaluate(async () => { const e = (await Store.entries('session'))[0]; return await (await Store.fileOf(e)).text(); });
+  report.check('SBZ ohne Einstellungen: kein Profilblock', !/SPA-Port-Profile/.test(noProfile));
+
   // ---------- Senden ----------
   await p2.setInputFiles('#file-input', [{ name: 'send4.s4p', mimeType: 'text/plain', buffer: Buffer.from(original) }]);
   await p2.waitForFunction(() => document.getElementById('session-files').dataset.current === 'send4.s4p', null, { timeout: 90000 });
@@ -116,10 +145,10 @@ try {
   report.check('Senden läuft: Rahmen wechseln, Schätzung steht da', await p2.evaluate(() => { const n = Number(/Rahmen (\d+)/.exec(document.getElementById('sig-send-state').textContent)[1]); return n >= 2 && /Rechnung, nicht gemessen/.test(document.getElementById('sig-send-est').textContent); }));
   await p2.click('#sig-send-go');
   report.check('Senden lässt sich stoppen', /starten/.test(await p2.textContent('#sig-send-go')));
-  report.check('Keine Fehler im Browser', one.errors.length + two.errors.length + three.errors.length === 0, [...one.errors, ...two.errors, ...three.errors].join(' | ').slice(0, 300));
+  report.check('Keine Fehler im Browser', [one, two, three, four, five].every(x => !x || !x.errors.length), [one, two, three, four, five].flatMap(x => x ? x.errors : []).join(' | ').slice(0, 300));
 } catch (error) {
   report.check('Test lief ohne Ausnahme', false, String(error.stack || error).slice(0, 600));
 } finally {
-  await one.context.close().catch(() => {}); await two?.context.close().catch(() => {}); await three?.context.close().catch(() => {}); await srv.close();
+  await one.context.close().catch(() => {}); await two?.context.close().catch(() => {}); await three?.context.close().catch(() => {}); await four?.context.close().catch(() => {}); await five?.context.close().catch(() => {}); await srv.close();
 }
 process.exit(report.done() ? 0 : 1);

@@ -2,6 +2,7 @@
 // Die Rechnung steckt im Kern SBCore. Hier wird nur entschieden, was eine Signatur-Datei ist, und das Ergebnis als normale
 // Quelle (Touchstone) in den Import eingehängt; der Rest des Imports (Speicher, Sitzung, Tabs) bleibt unverändert.
 import { toast } from '../basis/dom.js';
+import { decodeText } from '../basis/rechnen.js';
 import { tx } from '../basis/sprache.js';
 
 // Eindeutige Namen aus dem Konverter. Eine ausdrücklich gewählte .png- oder .wav-Datei wird am Inhalt erkannt.
@@ -21,14 +22,19 @@ function touchstoneName(meas, fallback) {
   if (!/\.s\d+p$/i.test(name)) name = name.replace(/\.[A-Za-z0-9]+$/, '') + '.s' + meas.N + 'p';
   return name;
 }
+// Profilblock (Portpaare, Abschlüsse, Ansicht …) in eine Touchstone-Datei einfügen; ein vorhandener Block wird ersetzt. Die Messwerte bleiben unberührt.
+function applyProfile(data, profile) {
+  const text = RF.annotate(decodeText(data), RF.profileLines(profile));
+  return new TextEncoder().encode(text);
+}
 const VIA = { 'S-Bild': 'S-Bild (PNG)', SBZ: 'SBZ', Klang: 'Klang (WAV)' };
 
 // Eine Signatur-Quelle → Quellen für normale Messungen. Mit eingebettetem Original kommt die Datei byteidentisch zurück.
-async function convert(desc, bytes) {
+async function convert(desc, bytes, have) {
   const { list, warn } = await SBCore.readAny(desc.name, bytes);
   if (!list.length) throw new Error(tx('keine Messung gefunden', 'no measurement found'));
   const used = new Set(), out = [];
-  let exact = 0;
+  let exact = 0, profiled = 0;
   for (const { meas, via } of list) {
     let name = touchstoneName(meas, desc.name);
     for (let k = 2; used.has(name.toLowerCase()); k++) name = name.replace(/(\.s\d+p)$/i, '_' + k + '$1');
@@ -40,23 +46,29 @@ async function convert(desc, bytes) {
       const note = '! Rekonstruiert aus ' + (VIA[via] || via) + ' ' + baseName(desc.name) + ' (mit Quantisierungsfehler, nicht das Original der Messung)';
       data = new TextEncoder().encode(SBCore.toTouchstone(meas, { header: [note, ...(meas.header || [])] }));
     }
+    // Die Einstellungen reisen mit, damit eine neue Datei gleich richtig geöffnet wird. Gibt es die Datei in der Sitzung schon, bleiben deren Einstellungen und Bytes.
+    if (meas.settings?.profile && !have.has(name.toLowerCase())) {
+      try { data = applyProfile(data, meas.settings.profile); profiled++; } catch { /* Profil unlesbar: Datei bleibt ohne Profilblock */ }
+    }
     out.push({ path: desc.path, name, size: data.length, read: async () => new File([data], name), fromSignature: via, exact: !!(meas.origDeflated || meas.origBytes) });
   }
-  return { out, warn, exact };
+  return { out, warn, exact, profiled };
 }
 
 // Ersetzt Signatur-Quellen in bag.files durch Touchstone-Quellen. Fehler landen in bag.errors, die übrigen Dateien laufen weiter.
 async function expandSignatures(bag) {
   if (!bag.files.some(desc => MAYBE_NAME.test(desc.name) || isSignatureName(desc.name))) return;
   const files = [];
-  let made = 0, exact = 0, sources = 0;
+  let made = 0, exact = 0, sources = 0, profiled = 0;
+  const have = new Set();
+  try { for (const entry of await Store.entries('session')) have.add(String(entry.name).toLowerCase()); } catch { /* ohne Speicher: kein Abgleich */ }
   for (const desc of bag.files) {
     const sure = isSignatureName(desc.name);
     if (!sure && !MAYBE_NAME.test(desc.name)) { files.push(desc); continue; }
     try {
-      const result = await convert(desc, await bytesOf(desc));
+      const result = await convert(desc, await bytesOf(desc), have);
       files.push(...result.out);
-      made += result.out.length; exact += result.exact; sources++;
+      made += result.out.length; exact += result.exact; profiled += result.profiled; sources++;
       for (const message of result.warn) bag.errors.push(desc.name + ' · ' + message);
     } catch (error) {
       bag.errors.push(desc.name + ' · ' + (sure ? '' : tx('keine Signatur-Datei: ', 'not a signature file: ')) + error.message);
@@ -70,9 +82,9 @@ async function expandSignatures(bag) {
   const rebuilt = made - exact;
   toast(tx(
     made + (made === 1 ? ' Messung' : ' Messungen') + ' aus ' + (sources === 1 ? 'einer Signatur-Datei' : sources + ' Signatur-Dateien') + ' gelesen' +
-      (exact ? ' · ' + exact + ' als Original' : '') + (rebuilt ? ' · ' + rebuilt + ' rekonstruiert (mit Quantisierungsfehler)' : ''),
+      (exact ? ' · ' + exact + ' als Original' : '') + (rebuilt ? ' · ' + rebuilt + ' rekonstruiert (mit Quantisierungsfehler)' : '') + (profiled ? ' · mit Porteinstellungen' : ''),
     made + (made === 1 ? ' measurement' : ' measurements') + ' read from ' + (sources === 1 ? 'one signature file' : sources + ' signature files') +
-      (exact ? ' · ' + exact + ' as original' : '') + (rebuilt ? ' · ' + rebuilt + ' reconstructed (with quantisation error)' : '')));
+      (exact ? ' · ' + exact + ' as original' : '') + (rebuilt ? ' · ' + rebuilt + ' reconstructed (with quantisation error)' : '') + (profiled ? ' · with port settings' : '')));
 }
 
-export { SIGNATURE_NAME, isSignatureName, expandSignatures };
+export { SIGNATURE_NAME, isSignatureName, expandSignatures, applyProfile };
