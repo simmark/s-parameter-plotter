@@ -282,14 +282,14 @@ function sboFill(){var sel=$('#sboSrc'),keep=sel.value;sel.textContent='';
   $('#sboGo').disabled=!st.outs.length;$('#sboFull').disabled=!st.outs.length;}
 function sboStop(){clearInterval(sbo.timer);sbo.timer=0;$('#sboGo').textContent='Senden starten';}
 function sboFrame(){var cv=$('#sboCv');sbo.stream.draw(sbo.seed,cv,8);$('#sboInfo').textContent='Rahmen '+sbo.seed+' · '+sbo.stream.K+' Blöcke nötig';sbo.seed=(sbo.seed+1)&0xffff;}
-$('#sboGo').addEventListener('click',function(){
+$('#sboGo').addEventListener('click',async function(){
   if(sbo.timer){sboStop();return;}
   var o=st.outs[Number($('#sboSrc').value)];if(!o)return;
   var mode=Number($('#sboMode').value),fps=Number($('#sboFps').value);
-  sbo.stream=SB.sbo.stream(o.bytes,mode);sbo.seed=0;$('#sboStage').style.display='block';sboFrame();
+  var bytes=o.bytes;if(!/\.sbz$|\.png$/i.test(o.name||'')&&!(bytes[0]===0x50&&bytes[1]===0x4b))bytes=await SB.sbo.packFile(o.name,bytes);sbo.stream=SB.sbo.stream(bytes,mode);sbo.seed=0;$('#sboStage').style.display='block';sboFrame();
   sbo.timer=setInterval(sboFrame,1000/fps);$('#sboGo').textContent='Senden stoppen';
-  var e=SB.sbo.estimate(o.bytes.length,mode,fps,0.1);
-  $('#sboInfo').textContent=fmtB(o.bytes.length)+' in '+e.K+' Blöcken, etwa '+e.frames+' Rahmen bis alles da ist, bei '+fps+' Rahmen/s ungefähr '+e.seconds.toFixed(1)+' s (Rechnung, nicht gemessen).';
+  var e=SB.sbo.estimate(bytes.length,mode,fps,0.1);
+  $('#sboInfo').textContent=fmtB(bytes.length)+' in '+e.K+' Blöcken, etwa '+e.frames+' Rahmen bis alles da ist, bei '+fps+' Rahmen/s ungefähr '+e.seconds.toFixed(1)+' s (Rechnung, nicht gemessen).';
 });
 $('#sboFull').addEventListener('click',function(){$('#sboStage').style.display='block';var c=$('#sboCv');if(!sbo.stream&&!sbo.timer)$('#sboGo').click();if(c.requestFullscreen)c.requestFullscreen().catch(function(){});});
 var rx={r:null,run:false,stream:null,cv:null};
@@ -297,7 +297,7 @@ function rxSay(t){$('#rxInfo').textContent=t;}
 function rxFeed(img){var r=rx.r.feed(img.data,img.width,img.height),s=rx.r.status();
   rxSay((s.K?s.rank+' von '+s.K+' Blöcken':'noch kein Rahmen erkannt')+' · '+s.read+' von '+s.frames+' Rahmen gelesen'+(r.ok?'':' · Rahmen nicht lesbar ('+(r.why||'?')+')'));return rx.r.done();}
 async function rxDone(){var b=rx.r.result();await rxStop();if(!b){rxSay('Empfang unvollständig.');return;}
-  var name=(String.fromCharCode(b[0],b[1],b[2],b[3])==='SBZ1')?'Kamera-Empfang.sbz':'Kamera-Empfang.bin';
+  var name=SB.sbo.nameFor(b);
   rxSay('Fertig: '+b.length+' Bytes, Prüfsumme stimmt. Liegt in der Eingangsliste.');await addFiles([new File([b],name)]);}
 async function rxStop(){rx.run=false;if(rx.stream){rx.stream.getTracks().forEach(function(t){t.stop();});rx.stream=null;}var v=$('#rxVideo');v.srcObject=null;v.style.display='none';$('#rxGo').textContent='Kamera starten';}
 $('#rxGo').addEventListener('click',async function(){

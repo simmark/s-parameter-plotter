@@ -527,6 +527,22 @@ SB.sbo = {
   estimate: function (bytes, mode, fps, lossPct) { var f = sboFormat(mode), K = Math.ceil(bytes / f.B), frames = K + Math.ceil(K * (lossPct || 0.1)) + 1; return {K: K, frames: frames, seconds: frames / (fps || 15), payloadPerFrame: f.B}; }
 };
 SB._int.crc = crc32;
+// Originaldatei für den optischen Strom: als ZIP mit Dateinamen und Deflate (Touchstone-Text schrumpft etwa auf ein Drittel).
+SB.sbo.packFile = function (name, data) { return SB.zipWrite([{name: String(name || 'Messung.s2p').replace(/^.*[\\/]/, ''), data: data}], {compress: true}); };
+// Portzahl einer Touchstone-1-Datei ohne Endung: N = 1 … 32 ausprobieren, die erste lesbare Fassung gilt.
+SB.guessPorts = function (text) {
+  var m = /\[Number of Ports\]\s+(\d+)/i.exec(text); if (m) return parseInt(m[1], 10);
+  for (var n = 1; n <= 32; n++) { try { var r = SB.parseTouchstone(text, 'x.s' + n + 'p'); if (r && r.f && r.f.length > 1) return n; } catch (e) { /* nächste Portzahl */ } }
+  return 0;
+};
+// Dateiname für empfangene Bytes nach Inhalt (ältere Sender schicken das Original ohne Namen).
+SB.sbo.nameFor = function (b, stem) {
+  stem = stem || 'Kamera-Empfang';
+  if (b[0] === 0x50 && b[1] === 0x4b && b[2] === 3 && b[3] === 4) return stem + '.zip';
+  if (b[0] === 137 && b[1] === 80 && b[2] === 78 && b[3] === 71) return stem + '.sbild.png';
+  if (td.decode(b.subarray(0, 4)) === 'SBZ1') return stem + '.sbz';
+  var n = SB.guessPorts(td.decode(b)); return n ? stem + '.s' + n + 'p' : stem + '.bin';
+};
 /* ---------- SBO: Empfänger (Kamerabild → Rahmen → Datei) ---------- */
 function gfpow(a, n) { return GF_EXP[(GF_LOG[a] * n) % 255]; }
 function gfinv(a) { return GF_EXP[255 - GF_LOG[a]]; }

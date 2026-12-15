@@ -7,6 +7,8 @@ window.I18N = (() => {
     "Microstrip 100 Ω diff": "Microstrip 100 Ω diff",
     "Fingerabdruck und Wave-Signature der Messung, als Bild oder Klang speichern, optisch senden und empfangen": "Fingerprint and wave signature of the measurement; save as image or sound, send optically and receive",
     "Signatur": "Signature",
+    "Aufbereiten": "Prepare",
+    "Rauschen schätzen, nahe der Messgrenze glätten und Messpunkte reduzieren · Ergebnis als neue Datei": "Estimate noise, smooth near the measurement limit and reduce points · result as a new file",
     "Steckverbinder: Kanäle, Einfügedämpfung, Rückfluss, NEXT und FEXT auf einen Blick": "Connector: channels, insertion loss, return loss, NEXT and FEXT at a glance",
     "TDR-Beispiel: Microstrip 50 Ω mit Steckerübergängen": "TDR example: microstrip 50 Ω with connector transitions",
     "TDR-Beispiel: differentielle Microstrip 100 Ω mit Steckerübergängen": "TDR example: differential microstrip 100 Ω with connector transitions",
