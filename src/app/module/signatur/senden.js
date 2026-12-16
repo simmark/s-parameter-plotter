@@ -68,13 +68,67 @@ const modeText = k => ({
   0: '96 × 96 · 4', 1: '64 × 64 · 4', 2: '96 × 96 · 3', 3: '64 × 64 · 3', 4: '96 × 96 · 6', 5: '48 × 48 · 2 · ' + tx('sehr robust, langsamer', 'very robust, slower'),
   6: '64 × 64 · 4 · ' + tx('stark geschützt', 'strong protection'), 7: '64 × 64 · 3 · ' + tx('stark geschützt (empfohlen)', 'strong protection (recommended)'), 8: '48 × 48 · 2 · ' + tx('stark geschützt', 'strong protection')
 }[k] || String(k));
-const send = { timer: 0, seed: 0, stream: null, mode: 7, fps: 6, what: 'sbz', bytes: 0 };
+const send = { timer: 0, seed: 0, stream: null, mode: 7, fps: 6, what: 'orig', picked: false, bytes: 0, cache: null };
 
+// ---- Inhalte zum Senden: Original, komprimiert (0,1 %), stark komprimiert (geglättet + 0,5 %), SBZ ----
+// Komprimiert heißt: je Kurve eigene Stützpunkte (simonlation.sparam-compact/1), beim Empfang auf alle Originalpunkte zurückgerechnet.
+const WHAT = {
+  orig: () => tx('Original (exakt)', 'Original (exact)'),
+  compact: () => tx('Komprimiert (≤ 0,1 % Abweichung)', 'Compressed (≤ 0.1 % deviation)'),
+  max: () => tx('Stark komprimiert (geglättet, ≤ 0,5 %)', 'Strongly compressed (smoothed, ≤ 0.5 %)'),
+  sbz: () => tx('SBZ (auch für den Konverter)', 'SBZ (also for the converter)'),
+};
+const netOf = meas => {
+  const N = meas.N, k = meas.f.length, NN = N * N, samples = [];
+  for (let p = 0; p < k; p++) { const s = new Float64Array(2 * NN); for (let e = 0; e < NN; e++) { s[2 * e] = meas.re[p * NN + e]; s[2 * e + 1] = meas.im[p * NN + e]; } samples.push(s); }
+  return { name: meas.name, n: N, refs: Array(N).fill(meas.z0 || 50), freq: Float64Array.from(meas.f), samples };
+};
+// Messgrenze für die Kompression: geschätztes Rauschen (Median über alle Kurven) + 6 dB.
+function floorOf(net) {
+  const med = Prep.traces(net).map(t => { const s = Array.from(Prep.noise(net.freq, t).sigma).sort((a, b) => a - b); return s[s.length >> 1]; }).sort((a, b) => a - b);
+  return Math.round(Prep.dbOf(med[med.length >> 1]) + 6);
+}
+async function sha256(bytes) { try { const h = await crypto.subtle.digest('SHA-256', bytes); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); } catch { return ''; } }
+async function compactPayload(s, strong) {
+  const net = netOf(s.meas), bytes = await original(s.item), floorDb = floorOf(net), name = s.meas.name || s.item.name;
+  const pairs = s.setup.domain === 'mm' && s.setup.pairs?.length ? s.setup.pairs : null;
+  const work = strong ? Prep.smooth(net, { pairs, targetDb: 30, maxN: 33 }) : null;
+  const tolDb = strong ? -46 : -60;
+  // Gespeichert wird immer Single Ended: so gilt die Grenze für jedes Element der Datei (geglättet wird bei Paaren im Mixed Mode).
+  const c = Prep.compact(work ? work.net : net, { tolDb, floorDb, source: { name, sha256: await sha256(bytes), points: net.freq.length } });
+  c.name = name; c.settings = settingsFor(s.item) || undefined;
+  c.prep = strong ? { smoothed: { domain: pairs ? 'mm' : 'se', pairs, targetDb: 30, maxN: 33, changed: work.report.reduce((a, r) => a + r.changed, 0) } } : {};
+  const check = Prep.compare(work ? work.net : net, Prep.expand(JSON.parse(JSON.stringify(c))), { tolDb, floorDb });
+  if (!check.ok) throw new Error(tx('Kompression außerhalb der Grenze – bitte „Original“ senden.', 'Compression outside the limit – please send “Original”.'));
+  return SBCore.sbo.packFile(stem(name) + '.spc.json', new TextEncoder().encode(JSON.stringify(c)));
+}
+const cacheKey = s => s ? s.item.id + '|' + s.setup.domain + '|' + JSON.stringify(s.setup.pairs) + '|' + JSON.stringify(settingsFor(s.item)) : '';
+
+async function build1(s, kind) {
+  if (kind === 'orig') return SBCore.sbo.packFile(s.meas.name || s.item.name, withProfile(await original(s.item), s.item));
+  if (kind === 'compact') return compactPayload(s, false);
+  if (kind === 'max') return compactPayload(s, true);
+  return (await SBCore.encodeSbz([s.meas], { domain: s.setup.domain, pairs: s.setup.pairs, q: 0.1, settings: settingsFor(s.item) })).bytes;
+}
 async function payload(kind) {
   const s = source();
   if (!s) throw new Error(tx('Keine Messung geöffnet.', 'No measurement open.'));
-  if (kind === 'orig') return SBCore.sbo.packFile(s.meas.name || s.item.name, withProfile(await original(s.item), s.item));
-  return (await SBCore.encodeSbz([s.meas], { domain: s.setup.domain, pairs: s.setup.pairs, q: 0.1, settings: settingsFor(s.item) })).bytes;
+  const key = cacheKey(s);
+  if (send.cache?.key !== key) send.cache = { key, data: {} };
+  return (send.cache.data[kind] ||= await build1(s, kind));
+}
+// Größen aller Inhalte ausrechnen und in der Auswahl zeigen; ohne eigene Wahl wird bei großen Dateien „komprimiert“ vorgewählt.
+async function estimateSizes() {
+  const s = source(), sel = $('sig-send-what'); if (!s || !sel) return;
+  const info = $('sig-send-sizes'), sizes = {};
+  for (const kind of Object.keys(WHAT)) {
+    try { sizes[kind] = (await payload(kind)).length; } catch { sizes[kind] = null; }
+    const opt = sel.querySelector('option[value="' + kind + '"]');
+    if (opt && sizes[kind]) { const est = SBCore.sbo.estimate(sizes[kind], send.mode, send.fps, 0.1); opt.textContent = WHAT[kind]() + ' · ' + (sizes[kind] / 1024).toFixed(1) + ' kB · ≈ ' + est.frames + tx(' Rahmen', ' frames'); }
+  }
+  if (!send.picked && sizes.orig && sizes.compact && sizes.orig > 60 * 1024 && !send.timer) { send.what = 'compact'; sel.value = 'compact'; }
+  if (info) info.textContent = tx('Original kommt bytegleich an. „Komprimiert“ und „Stark komprimiert“ werden beim Empfang auf alle ' + s.meas.f.length + ' Originalpunkte zurückgerechnet; „stark“ glättet vorher nahe der Messgrenze. Die Abweichung steht im Kopf der empfangenen Datei.',
+    'The original arrives byte-identical. “Compressed” and “Strongly compressed” are recomputed on all ' + s.meas.f.length + ' original points on receipt; “strongly” smooths near the measurement limit first. The deviation is written into the header of the received file.');
 }
 function stopSend() {
   clearInterval(send.timer); send.timer = 0;
@@ -109,23 +163,24 @@ function sendCard() {
   return '<section class="config-card"><div class="config-head"><h2>' + tx('Optisch senden', 'Send optically') + '</h2><p>' +
     tx('Zeigt die Messung als laufende Folge farbiger Rahmen. Ein Handy mit dem Empfänger liest sie über die Kamera. Das ist in der Simulation geprüft, noch nicht mit einem echten Handy.',
       'Shows the measurement as a running series of coloured frames. A phone running the receiver reads them with its camera. Checked in simulation, not yet with a real phone.') + '</p></div><div class="config-content">' +
-    '<div class="sig-bar"><label>' + tx('Inhalt', 'Content') + ' <select id="sig-send-what"><option value="sbz"' + (send.what === 'sbz' ? ' selected' : '') + '>SBZ (' + tx('klein', 'small') + ')</option>' +
-    '<option value="orig"' + (send.what === 'orig' ? ' selected' : '') + '>' + tx('Originaldatei (exakt)', 'Original file (exact)') + '</option></select></label>' +
+    '<div class="sig-bar"><label>' + tx('Inhalt', 'Content') + ' <select id="sig-send-what">' + Object.keys(WHAT).map(k => '<option value="' + k + '"' + (send.what === k ? ' selected' : '') + '>' + esc(WHAT[k]()) + '</option>').join('') + '</select></label>' +
     '<label>' + tx('Raster · Stufen', 'Grid · levels') + ' <select id="sig-send-mode">' + modes + '</select></label>' +
     '<label>' + tx('Rahmen/s', 'Frames/s') + ' <select id="sig-send-fps">' + [3, 4, 6, 8, 10].map(v => '<option' + (v === send.fps ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></label>' +
     actionButton(send.timer ? tx('Senden stoppen', 'Stop sending') : tx('Senden starten', 'Start sending'), 'sig-send', '', 'button primary', '', ' id="sig-send-go"') +
     actionButton(tx('Vollbild', 'Full screen'), 'sig-send-full', '', 'button') + '</div>' +
     '<div class="sig-stage"><canvas id="sig-send-canvas" width="8" height="8" aria-label="' + tx('Sendebild', 'Transmit frame') + '"></canvas></div>' +
-    '<p class="sig-note" id="sig-send-state">' + tx('Noch nicht gestartet.', 'Not started yet.') + '</p><p class="sig-note" id="sig-send-est"></p></div></section>';
+    '<p class="sig-note" id="sig-send-sizes">' + tx('Größen werden berechnet …', 'Computing sizes …') + '</p>' +
+    '<p class="sig-note" id="sig-send-state">' + tx('Noch nicht gestartet.', 'Not started yet.') + '</p><p class="sig-note" id="sig-send-est"></p></div></section>' + (setTimeout(() => estimateSizes().catch(() => {}), 30) ? '' : '');
 }
 
 registerActions({ 'sig-save': value => save(value), 'sig-converter': saveConverter, 'sig-send': () => startSend(), 'sig-send-full': fullscreen });
 document.addEventListener('change', event => {
   const id = event.target.id;
-  if (id === 'sig-send-what') send.what = event.target.value;
+  if (id === 'sig-send-what') { send.what = event.target.value; send.picked = true; }
   else if (id === 'sig-send-mode') send.mode = Number(event.target.value);
   else if (id === 'sig-send-fps') send.fps = Number(event.target.value);
   else return;
+  if (id !== 'sig-send-what') estimateSizes().catch(() => {});
   if (send.timer) { stopSend(); startSend(); }
 });
 

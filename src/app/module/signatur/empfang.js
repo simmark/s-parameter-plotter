@@ -108,7 +108,16 @@ function receiveCard() {
     '<div class="sig-progress" aria-hidden="true"><span id="sig-rx-bar"></span></div><p class="sig-note" id="sig-rx-state">' + esc(lastSay || tx('Nicht gestartet.', 'Not started.')) + '</p></div></section>';
 }
 
-registerActions({ 'sig-rx': () => startCamera() });
+// Schnellstart aus der Dateiliste (Knopf „Kamera“ neben „Dateien öffnen“): Schublade zu, Tab „Signatur“, Kamera an.
+async function quickCamera() {
+  if (document.body.classList.contains('drawer-open')) $('drawer-close')?.click();
+  if (!$('sig-rx-go')) $('tab-signatur')?.click();
+  for (let k = 0; k < 40 && !$('sig-rx-go'); k++) await new Promise(resolve => setTimeout(resolve, 25));
+  $('sig-rx-go')?.closest('.config-card')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if (!rx.running) await startCamera();
+}
+
+registerActions({ 'sig-rx': () => startCamera(), 'sig-camera': () => quickCamera() });
 document.addEventListener('change', event => {
   if (event.target.id !== 'sig-rx-photos') return;
   const files = [...event.target.files]; event.target.value = '';
