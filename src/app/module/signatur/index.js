@@ -6,7 +6,7 @@ import { hz } from '../../basis/format.js';
 import { tx } from '../../basis/sprache.js';
 import { state } from '../../basis/zustand.js';
 import { openItem, session } from '../../dateien/sitzung.js';
-import { receiveCard, stopCamera } from './empfang.js';
+import { receiveCard } from './empfang.js';
 import { drawFingerprint } from './fingerabdruck.js';
 import { channelSet, current, defaultStereo, defaultTracks, isSnp, measurement, pairsText, setupOf, snpItems } from './messung.js';
 import { refreshProfileNote } from './profil.js';
@@ -73,7 +73,7 @@ function emptyCard(text) {
 }
 
 function page() {
-  stopSend(); stopCamera();
+  stopSend();   // die Kamera läuft im eigenen Vollbild-Fenster weiter
   insertHtml($('signatur-panel'), fileCard() + fingerprintCard() + waveCard() + exportCard() + sendCard() + receiveCard());
   paint();
 }
@@ -102,7 +102,7 @@ function renderSignatur() {
     ui.loaded = null; ui.pending = ''; ui.token++;
     const text = item ? tx('Die geöffnete Datei ist keine Touchstone-Datei (.sNp). Signatur und Wellenform gibt es nur für Messungen.', 'The open file is not a Touchstone file (.sNp). Signatures exist for measurements only.')
       : tx('Öffne eine Messung (.sNp) oder eine Signatur-Datei (.sbild.png, .sbz, .klang.wav). Empfangen per Kamera geht auch ohne offene Datei.', 'Open a measurement (.sNp) or a signature file (.sbild.png, .sbz, .klang.wav). Receiving by camera also works without an open file.');
-    if (ui.shell !== text) { ui.shell = text; stopSend(); stopCamera(); insertHtml(box, emptyCard(text) + receiveCard()); }
+    if (ui.shell !== text) { ui.shell = text; stopSend(); insertHtml(box, emptyCard(text) + receiveCard()); }
     return;
   }
   ui.shell = '';

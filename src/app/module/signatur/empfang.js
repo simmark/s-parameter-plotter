@@ -9,7 +9,23 @@ const rx = { receiver: null, stream: null, running: false, canvas: null, last: n
 const secure = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
 // Letzter Status bleibt erhalten, auch wenn der Tab nach dem Import neu aufgebaut wird.
 let lastSay = '';
-const say = text => { lastSay = text; const el = $('sig-rx-state'); if (el) el.textContent = text; };
+const say = text => { lastSay = text; for (const id of ['sig-rx-state', 'sig-cam-state']) { const el = $(id); if (el) el.textContent = text; } };
+
+// Kamera als Vollbild-Fenster im Vordergrund (über Tab, Schublade und Menüs); schließt mit ×, Esc oder der Zurück-Taste.
+function overlay() {
+  let el = $('sig-cam');
+  if (el) return el;
+  el = document.createElement('div');
+  Object.assign(el, { id: 'sig-cam', className: 'sig-cam', hidden: true });
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', tx('Per Kamera empfangen', 'Receive by camera'));
+  el.innerHTML = '<div class="sig-cam-head"><strong>' + esc(tx('Per Kamera empfangen', 'Receive by camera')) + '</strong>' +
+    '<button type="button" class="sig-cam-close" data-action="sig-cam-close" title="' + esc(tx('Kamera schließen', 'Close camera')) + '" aria-label="' + esc(tx('Kamera schließen', 'Close camera')) + '"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>' +
+    '<div class="sig-cam-view"><video id="sig-cam-video" playsinline muted></video><span class="sig-cam-aim" aria-hidden="true"></span></div>' +
+    '<div class="sig-cam-foot"><div class="sig-progress" aria-hidden="true"><span id="sig-cam-bar"></span></div><p id="sig-cam-state">' + esc(tx('Kamera startet …', 'Camera starting …')) + '</p>' +
+    '<p class="sig-cam-tip">' + esc(tx('Sendebild ganz ins Bild nehmen und ruhig halten. Reihenfolge und verpasste Rahmen sind egal.', 'Keep the whole send image in view and hold still. Order and missed frames do not matter.')) + '</p></div>';
+  document.body.append(el);
+  return el;
+}
 
 function statusText(s) {
   if (!s) return '';
@@ -17,8 +33,8 @@ function statusText(s) {
   return part + ' · ' + tx(s.read + ' von ' + s.frames + ' Rahmen gelesen', s.read + ' of ' + s.frames + ' frames read');
 }
 function bar(s) {
-  const el = $('sig-rx-bar');
-  if (el) el.style.width = (s?.K ? Math.min(100, Math.round(100 * s.rank / s.K)) : 0) + '%';
+  const w = (s?.K ? Math.min(100, Math.round(100 * s.rank / s.K)) : 0) + '%';
+  for (const id of ['sig-rx-bar', 'sig-cam-bar']) { const el = $(id); if (el) el.style.width = w; }
 }
 
 async function finish() {
@@ -44,7 +60,7 @@ function feed(image) {
 }
 
 async function loop() {
-  const video = $('sig-rx-video');
+  const video = $('sig-cam-video');
   while (rx.running && video) {
     if (video.readyState >= 2 && video.videoWidth) {
       const w = video.videoWidth, h = video.videoHeight, k = Math.min(1, 1280 / Math.max(w, h));
@@ -61,22 +77,33 @@ async function loop() {
 async function startCamera() {
   if (rx.running) { await stopCamera(); return; }
   if (!secure()) { toast(tx('Die Kamera geht nur über https oder localhost. Fotos der Sendefolge kann man trotzdem laden.', 'The camera needs https or localhost. Photos of the stream can still be loaded.')); return; }
+  const box = overlay();
+  box.hidden = false; document.body.classList.add('sig-cam-open'); bar(null);
+  try { history.pushState({ ...(history.state || {}), sigCam: true }, ''); } catch { /* ohne Verlauf: nur × und Esc */ }
+  box.querySelector('.sig-cam-close').focus();
   try {
     rx.receiver = SBCore.sbo.receiver(); rx.frames = 0; rx.found = 0;
     rx.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-    const video = $('sig-rx-video');
+    if (box.hidden) { rx.stream.getTracks().forEach(track => track.stop()); rx.stream = null; return; }   // schon wieder geschlossen
+    const video = $('sig-cam-video');
     video.srcObject = rx.stream; await video.play();
-    rx.running = true; video.parentElement.classList.add('on'); $('sig-rx-go').textContent = tx('Kamera aus', 'Camera off');
+    rx.running = true; const go = $('sig-rx-go'); if (go) go.textContent = tx('Kamera aus', 'Camera off');
     say(tx('Kamera läuft. Das Sendebild vollständig ins Bild nehmen, ruhig halten.', 'Camera running. Keep the whole send image in view and hold still.'));
     loop();
   } catch (error) { toast(tx('Kamera nicht verfügbar: ', 'Camera not available: ') + error.message); await stopCamera(); }
 }
 async function stopCamera() {
+  const box = $('sig-cam'), open = box && !box.hidden;
   rx.running = false;
   rx.stream?.getTracks().forEach(track => track.stop()); rx.stream = null;
-  const video = $('sig-rx-video'); if (video) { video.srcObject = null; video.parentElement.classList.remove('on'); }
+  const video = $('sig-cam-video'); if (video) video.srcObject = null;
+  if (box) box.hidden = true;
+  document.body.classList.remove('sig-cam-open');
   const go = $('sig-rx-go'); if (go) go.textContent = tx('Kamera starten', 'Start camera');
+  if (open && history.state?.sigCam) history.back();   // Eintrag fürs Zurück wieder entfernen
 }
+window.addEventListener('popstate', () => { if ($('sig-cam') && !$('sig-cam').hidden) stopCamera(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape' && $('sig-cam') && !$('sig-cam').hidden) { event.preventDefault(); stopCamera(); } });
 
 // Fotos oder Standbilder einer Sendefolge laden (Test ohne Kamera, oder Fotos aus der Galerie)
 async function readPhotos(files) {
@@ -104,20 +131,16 @@ function receiveCard() {
       'This page is not a secure context (https or localhost), so the camera is blocked. It works on GitHub Pages or locally.') + '</p>') +
     '<div class="sig-bar">' + actionButton(tx('Kamera starten', 'Start camera'), 'sig-rx', '', 'button primary', '', ' id="sig-rx-go"' + (ok ? '' : ' disabled')) +
     '<label class="button sig-file">' + esc(tx('Fotos der Folge laden …', 'Load photos of the stream …')) + '<input type="file" id="sig-rx-photos" accept="image/*" multiple hidden></label></div>' +
-    '<div class="sig-stage sig-video"><video id="sig-rx-video" playsinline muted></video></div>' +
     '<div class="sig-progress" aria-hidden="true"><span id="sig-rx-bar"></span></div><p class="sig-note" id="sig-rx-state">' + esc(lastSay || tx('Nicht gestartet.', 'Not started.')) + '</p></div></section>';
 }
 
-// Schnellstart aus der Dateiliste (Knopf „Kamera“ neben „Dateien öffnen“): Schublade zu, Tab „Signatur“, Kamera an.
+// Schnellstart aus der Dateiliste (Knopf „Kamera“ neben „Dateien öffnen“): Schublade zu, Kamera als Vollbild im Vordergrund.
 async function quickCamera() {
-  if (document.body.classList.contains('drawer-open')) $('drawer-close')?.click();
-  if (!$('sig-rx-go')) $('tab-signatur')?.click();
-  for (let k = 0; k < 40 && !$('sig-rx-go'); k++) await new Promise(resolve => setTimeout(resolve, 25));
-  $('sig-rx-go')?.closest('.config-card')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  if (!rx.running) await startCamera();
+  if (document.body.classList.contains('drawer-open')) { $('drawer-close')?.click(); await new Promise(resolve => setTimeout(resolve, 250)); }
+  if (!rx.running && ($('sig-cam')?.hidden ?? true)) await startCamera();
 }
 
-registerActions({ 'sig-rx': () => startCamera(), 'sig-camera': () => quickCamera() });
+registerActions({ 'sig-rx': () => startCamera(), 'sig-camera': () => quickCamera(), 'sig-cam-close': () => stopCamera() });
 document.addEventListener('change', event => {
   if (event.target.id !== 'sig-rx-photos') return;
   const files = [...event.target.files]; event.target.value = '';
