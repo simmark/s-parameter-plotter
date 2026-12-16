@@ -1072,6 +1072,16 @@ body.sig-cam-open { overflow: hidden; }
 .sig-cam-foot { padding: 10px 16px max(14px, env(safe-area-inset-bottom)); }
 .sig-cam-foot p { margin: 6px 0 0; font-size: 13px; line-height: 1.4; }
 .sig-cam-foot .sig-cam-tip { color: #a9b6b1; font-size: 12px; }
+/* Fortschritt oben im Kamerabild, gut lesbar auch auf dem Telefon */
+.sig-cam-hud { position: absolute; top: 8px; left: 8px; right: 8px; padding: 10px 12px; border-radius: 12px; background: #0b0f0ed9; border: 1px solid #3a4a45; font: 13px/1.4 var(--sans, system-ui); font-variant-numeric: tabular-nums; pointer-events: none; }
+.sig-cam-hud-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.sig-cam-hud-top b { font: 600 28px/1 var(--mono, ui-monospace, monospace); color: #e48764; }
+.sig-cam-dot { width: 10px; height: 10px; border-radius: 50%; background: #56645e; align-self: center; }
+.sig-cam-dot[data-ok="1"] { background: #6fbf8e; }
+.sig-cam-dot[data-ok="0"] { background: #d9734f; }
+.sig-cam-hudbar { margin: 8px 0 4px; height: 8px; }
+.sig-cam-hud-row { color: #c9d3cf; font-size: 12px; }
+#sig-send-canvas { image-rendering: pixelated; }
 /* Aufbereiten: Glätten und Messpunkte reduzieren */
 #aufbereitung-panel .sig-bar label { flex-wrap: wrap; max-width: 100%; }
 #aufbereitung-panel select { max-width: 100%; min-width: 0; }
@@ -12897,7 +12907,7 @@ var RSG = {};
 function rsGen(nsym) { if (RSG[nsym]) return RSG[nsym]; var g = [1]; for (var i = 0; i < nsym; i++) { var r = GF_EXP[i], ng = new Array(g.length + 1).fill(0); for (var j = 0; j < g.length; j++) { ng[j] ^= g[j]; ng[j + 1] ^= gfmul(g[j], r); } g = ng; } RSG[nsym] = g; return g; }
 function rsEncode(msg, nsym) { var g = rsGen(nsym), out = new Uint8Array(msg.length + nsym); out.set(msg); for (var i = 0; i < msg.length; i++) { var c = out[i]; if (c) for (var j = 1; j < g.length; j++) out[i + j] ^= gfmul(g[j], c); } out.set(msg); return out; }
 // Modus: [Raster, Stufen je Farbe, Paritätssymbole je 255-Byte-Block]. Modus 0–5 mit 32 (bis 16 Fehler je Block); 6–8 mit 64 (bis 32), etwas weniger Nutzlast.
-var MODES = {0: [96, 4], 1: [64, 4], 2: [96, 3], 3: [64, 3], 4: [96, 6], 5: [48, 2], 6: [64, 4, 64], 7: [64, 3, 64], 8: [48, 2, 64]};
+var MODES = {0: [96, 4], 1: [64, 4], 2: [96, 3], 3: [64, 3], 4: [96, 6], 5: [48, 2], 6: [64, 4, 64], 7: [64, 3, 64], 8: [48, 2, 64], 9: [128, 3, 64], 13: [256, 3, 64]};
 function layout(G) {
   var res = [], pil = [], data = [], r, c; for (r = 0; r < G; r++) res.push(new Uint8Array(G));
   [[0, 0], [0, G - MK], [G - MK, 0], [G - MK, G - MK]].forEach(function (q) { for (r = 0; r < MK; r++) for (c = 0; c < MK; c++) res[q[0] + r][q[1] + c] = 1; });
@@ -13050,7 +13060,7 @@ function rot90(bits) { var o = new Array(36); for (var r = 0; r < 6; r++) for (v
 var MK_REF = null;
 function markerRef() {
   if (MK_REF) return MK_REF; MK_REF = [];
-  [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12].forEach(function (id) { var b = []; for (var i = 0; i < 36; i++) b.push(MARKERS[id][i] === '1' ? 1 : 0); for (var k = 0; k < 4; k++) { MK_REF.push({id: id, rot: k, bits: b.slice()}); b = rot90(b); } });
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].forEach(function (id) { var b = []; for (var i = 0; i < 36; i++) b.push(MARKERS[id][i] === '1' ? 1 : 0); for (var k = 0; k < 4; k++) { MK_REF.push({id: id, rot: k, bits: b.slice()}); b = rot90(b); } });
   return MK_REF;
 }
 function toGray(rgba, w, h, step) {          // verkleinert um ganzzahligen Faktor (Mittelwert), Grau = Rec.601
@@ -13145,7 +13155,7 @@ function decodeImage(rgba, w, h) {
   for (ti = 0; ti < tries.length && !found; ti++) {
     var quads = findQuads(Gy, Math.max(3, Math.round(tries[ti][0] / (step > 1 ? 1 : 1))), tries[ti][1]), ids = {};
     quads.forEach(function (q) { var m = readMarker(Gy, q); if (m && !ids[m.id]) ids[m.id] = m.corners; });
-    var mode = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(function (k) { return ids[k]; })[0];
+    var mode = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13].filter(function (k) { return ids[k]; })[0];
     if (mode !== undefined && ids[10] && ids[11] && ids[12]) found = {mode: mode, ids: ids};
   }
   if (!found) return {ok: false, why: 'marker'};
@@ -17746,7 +17756,8 @@ function exportCard() {
 // ---- Optischer Sender (SBO): Rahmen aus farbigen Feldern, Fontänencode, Rahmen laufen endlos ----
 const modeText = k => ({
   0: '96 × 96 · 4', 1: '64 × 64 · 4', 2: '96 × 96 · 3', 3: '64 × 64 · 3', 4: '96 × 96 · 6', 5: '48 × 48 · 2 · ' + tx('sehr robust, langsamer', 'very robust, slower'),
-  6: '64 × 64 · 4 · ' + tx('stark geschützt', 'strong protection'), 7: '64 × 64 · 3 · ' + tx('stark geschützt (empfohlen)', 'strong protection (recommended)'), 8: '48 × 48 · 2 · ' + tx('stark geschützt', 'strong protection')
+  6: '64 × 64 · 4 · ' + tx('stark geschützt', 'strong protection'), 7: '64 × 64 · 3 · ' + tx('stark geschützt (empfohlen)', 'strong protection (recommended)'), 8: '48 × 48 · 2 · ' + tx('stark geschützt', 'strong protection'),
+  9: '128 × 128 · 3 · ' + tx('Test: großes Raster, Vollbild', 'test: large grid, full screen'), 13: '256 × 256 · 3 · ' + tx('Test: sehr großes Raster, Vollbild, 4K-Kamera', 'test: very large grid, full screen, 4K camera')
 }[k] || String(k));
 const send = { timer: 0, seed: 0, stream: null, mode: 7, fps: 6, what: 'orig', picked: false, bytes: 0, cache: null };
 
@@ -17817,7 +17828,7 @@ function stopSend() {
 function frame() {
   const canvas = $('sig-send-canvas');
   if (!canvas || !send.stream || !document.body.contains(canvas)) { stopSend(); return; }
-  send.stream.draw(send.seed, canvas, 8);
+  send.stream.draw(send.seed, canvas, cellPx());
   canvas.dataset.live = '1';
   const text = $('sig-send-state');
   if (text) text.textContent = tx('Rahmen ', 'Frame ') + send.seed + ' · ' + send.stream.K + tx(' Blöcke nötig', ' blocks needed');
@@ -17836,6 +17847,8 @@ async function startSend() {
       (data.length / 1024).toFixed(1) + ' kB in ' + est.K + ' blocks; about ' + est.frames + ' frames until complete, at ' + send.fps + ' frames/s roughly ' + est.seconds.toFixed(1) + ' s (calculated, not measured).');
   } catch (error) { toast(error.message); }
 }
+// Pixel je Feld: 64er Raster wie bisher 8 px; große Raster kleiner, damit das Bild in den Bildschirm passt (256 × 4 px ≈ 1100 px mit Rand).
+const cellPx = () => { const g = SBCore.sbo.MODES[send.mode]?.[0] || 64; return g >= 256 ? 4 : g >= 128 ? 6 : 8; };
 function fullscreen() { const canvas = $('sig-send-canvas'); canvas?.requestFullscreen?.().catch(() => toast(tx('Vollbild wird hier nicht erlaubt.', 'Full screen is not allowed here.'))); }
 
 function sendCard() {
@@ -22802,7 +22815,7 @@ const { registerActions } = __modul_basis_erweiterung;
 const { tx } = __modul_basis_sprache;
 // module/signatur/empfang – Empfangen: Kamera (oder Fotos einer Sendefolge) lesen, Blöcke sammeln, fertige Datei in den Import geben.
 
-const rx = { receiver: null, stream: null, running: false, canvas: null, last: null, frames: 0, found: 0 };
+const rx = { receiver: null, stream: null, running: false, canvas: null, last: null, frames: 0, found: 0, t0: 0, rank0: 0, hi: false, grid: 0, cap: 1280 };
 const secure = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
 // Letzter Status bleibt erhalten, auch wenn der Tab nach dem Import neu aufgebaut wird.
 let lastSay = '';
@@ -22817,7 +22830,10 @@ function overlay() {
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', tx('Per Kamera empfangen', 'Receive by camera'));
   el.innerHTML = '<div class="sig-cam-head"><strong>' + esc(tx('Per Kamera empfangen', 'Receive by camera')) + '</strong>' +
     '<button type="button" class="sig-cam-close" data-action="sig-cam-close" title="' + esc(tx('Kamera schließen', 'Close camera')) + '" aria-label="' + esc(tx('Kamera schließen', 'Close camera')) + '"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>' +
-    '<div class="sig-cam-view"><video id="sig-cam-video" playsinline muted></video><span class="sig-cam-aim" aria-hidden="true"></span></div>' +
+    '<div class="sig-cam-view"><video id="sig-cam-video" playsinline muted></video><span class="sig-cam-aim" aria-hidden="true"></span>' +
+    '<div class="sig-cam-hud" id="sig-cam-hud"><div class="sig-cam-hud-top"><b id="sig-cam-pct">0 %</b><span id="sig-cam-dot" class="sig-cam-dot" aria-hidden="true"></span><span id="sig-cam-blocks">' + esc(tx('Suche Sendebild …', 'Looking for send image …')) + '</span></div>' +
+    '<div class="sig-progress sig-cam-hudbar" aria-hidden="true"><span id="sig-cam-hudbar"></span></div>' +
+    '<div class="sig-cam-hud-row" id="sig-cam-frames"></div><div class="sig-cam-hud-row" id="sig-cam-rest"></div></div></div>' +
     '<div class="sig-cam-foot"><div class="sig-progress" aria-hidden="true"><span id="sig-cam-bar"></span></div><p id="sig-cam-state">' + esc(tx('Kamera startet …', 'Camera starting …')) + '</p>' +
     '<p class="sig-cam-tip">' + esc(tx('Sendebild ganz ins Bild nehmen und ruhig halten. Reihenfolge und verpasste Rahmen sind egal.', 'Keep the whole send image in view and hold still. Order and missed frames do not matter.')) + '</p></div>';
   document.body.append(el);
@@ -22848,9 +22864,40 @@ async function finish() {
 }
 
 // Ein Bild (ImageData) in den Empfänger geben. Gibt true zurück, wenn die Datei komplett ist.
+const mm = sec => sec < 60 ? Math.round(sec) + ' s' : Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0') + ' min';
+const kb = n => n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : (n / 1024).toFixed(1) + ' kB';
+const setText = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+// Fortschritt groß oben im Kamerabild: Prozent, Blöcke, gesehene und gelesene Bilder, Restzeit. Wird bei jedem Bild erneuert, auch wenn es nicht lesbar war.
+function hud(s, r) {
+  const pct = s.K ? Math.min(100, Math.floor(100 * s.rank / s.K)) : 0, now = performance.now();
+  if (s.rank > 0 && !rx.t0) { rx.t0 = now; rx.rank0 = s.rank; }
+  setText('sig-cam-pct', pct + ' %');
+  setText('sig-cam-blocks', s.K ? tx(s.rank + ' von ' + s.K + ' Blöcken', s.rank + ' of ' + s.K + ' blocks') + (s.flen ? ' · ' + kb(s.flen) : '') + (rx.grid ? ' · ' + rx.grid + ' × ' + rx.grid : '')
+    : tx('Suche Sendebild …', 'Looking for send image …'));
+  const el = $('sig-cam-hudbar'); if (el) el.style.width = pct + '%';
+  const dot = $('sig-cam-dot'); if (dot) dot.dataset.ok = r.ok ? '1' : '0';
+  setText('sig-cam-frames', tx(s.frames + ' Bilder gesehen · ' + s.read + ' gelesen', s.frames + ' images seen · ' + s.read + ' read') + (s.frames ? ' (' + Math.round(100 * s.read / s.frames) + ' %)' : '') +
+    (r.ok ? '' : ' · ' + tx('letztes nicht lesbar: ', 'last unreadable: ') + (r.why || '?')));
+  const done = s.rank - rx.rank0, sec = (now - rx.t0) / 1000;
+  setText('sig-cam-rest', s.K && done > 0 && sec > 1 ? tx('Rest etwa ', 'About ') + mm(1.1 * (s.K - s.rank) * sec / done) + tx(' (geschätzt aus dem bisherigen Tempo)', ' left (estimated from the pace so far)') + (rx.res ? ' · ' + rx.res : '')
+    : (rx.res || ''));
+}
+// Große Raster (128, 256) brauchen mehr Kamerapixel: Kamera auf 4K stellen und das Bild nicht mehr auf 1280 px verkleinern.
+async function upscale(mode) {
+  const grid = SBCore.sbo.MODES[mode]?.[0] || 0; rx.grid = grid;
+  if (grid <= 64 || rx.hi || !rx.stream) return;
+  rx.hi = true; rx.cap = 3840;
+  const track = rx.stream.getVideoTracks()[0];
+  try { await track.applyConstraints({ width: { ideal: 3840 }, height: { ideal: 2160 } }); } catch { /* Kamera bleibt bei ihrer Auflösung */ }
+  const st = track.getSettings?.() || {};
+  rx.res = tx('Kamera ', 'Camera ') + (st.width || '?') + ' × ' + (st.height || '?');
+}
+
 function feed(image) {
   const r = rx.receiver.feed(image.data, image.width, image.height), s = rx.receiver.status();
   rx.frames++; if (r.ok) rx.found++;
+  if (r.ok && r.mode !== undefined) upscale(r.mode);
+  hud(s, r);
   say(statusText(s) + (r.ok ? '' : ' · ' + tx('Rahmen nicht lesbar (' + (r.why || '?') + ')', 'frame not readable (' + (r.why || '?') + ')')));
   bar(s);
   return rx.receiver.done();
@@ -22860,7 +22907,7 @@ async function loop() {
   const video = $('sig-cam-video');
   while (rx.running && video) {
     if (video.readyState >= 2 && video.videoWidth) {
-      const w = video.videoWidth, h = video.videoHeight, k = Math.min(1, 1280 / Math.max(w, h));
+      const w = video.videoWidth, h = video.videoHeight, k = Math.min(1, rx.cap / Math.max(w, h));
       rx.canvas ||= document.createElement('canvas');
       rx.canvas.width = Math.round(w * k); rx.canvas.height = Math.round(h * k);
       const ctx = rx.canvas.getContext('2d', { willReadFrequently: true });
@@ -22879,7 +22926,7 @@ async function startCamera() {
   try { history.pushState({ ...(history.state || {}), sigCam: true }, ''); } catch { /* ohne Verlauf: nur × und Esc */ }
   box.querySelector('.sig-cam-close').focus();
   try {
-    rx.receiver = SBCore.sbo.receiver(); rx.frames = 0; rx.found = 0;
+    rx.receiver = SBCore.sbo.receiver(); Object.assign(rx, { frames: 0, found: 0, t0: 0, rank0: 0, hi: false, grid: 0, cap: 1280, res: '' }); hud(rx.receiver.status(), { ok: true });
     rx.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
     if (box.hidden) { rx.stream.getTracks().forEach(track => track.stop()); rx.stream = null; return; }   // schon wieder geschlossen
     const video = $('sig-cam-video');

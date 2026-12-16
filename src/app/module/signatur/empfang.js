@@ -5,7 +5,7 @@ import { $, actionButton, esc, toast } from '../../basis/dom.js';
 import { registerActions } from '../../basis/erweiterung.js';
 import { tx } from '../../basis/sprache.js';
 
-const rx = { receiver: null, stream: null, running: false, canvas: null, last: null, frames: 0, found: 0 };
+const rx = { receiver: null, stream: null, running: false, canvas: null, last: null, frames: 0, found: 0, t0: 0, rank0: 0, hi: false, grid: 0, cap: 1280 };
 const secure = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
 // Letzter Status bleibt erhalten, auch wenn der Tab nach dem Import neu aufgebaut wird.
 let lastSay = '';
@@ -20,7 +20,10 @@ function overlay() {
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', tx('Per Kamera empfangen', 'Receive by camera'));
   el.innerHTML = '<div class="sig-cam-head"><strong>' + esc(tx('Per Kamera empfangen', 'Receive by camera')) + '</strong>' +
     '<button type="button" class="sig-cam-close" data-action="sig-cam-close" title="' + esc(tx('Kamera schließen', 'Close camera')) + '" aria-label="' + esc(tx('Kamera schließen', 'Close camera')) + '"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>' +
-    '<div class="sig-cam-view"><video id="sig-cam-video" playsinline muted></video><span class="sig-cam-aim" aria-hidden="true"></span></div>' +
+    '<div class="sig-cam-view"><video id="sig-cam-video" playsinline muted></video><span class="sig-cam-aim" aria-hidden="true"></span>' +
+    '<div class="sig-cam-hud" id="sig-cam-hud"><div class="sig-cam-hud-top"><b id="sig-cam-pct">0 %</b><span id="sig-cam-dot" class="sig-cam-dot" aria-hidden="true"></span><span id="sig-cam-blocks">' + esc(tx('Suche Sendebild …', 'Looking for send image …')) + '</span></div>' +
+    '<div class="sig-progress sig-cam-hudbar" aria-hidden="true"><span id="sig-cam-hudbar"></span></div>' +
+    '<div class="sig-cam-hud-row" id="sig-cam-frames"></div><div class="sig-cam-hud-row" id="sig-cam-rest"></div></div></div>' +
     '<div class="sig-cam-foot"><div class="sig-progress" aria-hidden="true"><span id="sig-cam-bar"></span></div><p id="sig-cam-state">' + esc(tx('Kamera startet …', 'Camera starting …')) + '</p>' +
     '<p class="sig-cam-tip">' + esc(tx('Sendebild ganz ins Bild nehmen und ruhig halten. Reihenfolge und verpasste Rahmen sind egal.', 'Keep the whole send image in view and hold still. Order and missed frames do not matter.')) + '</p></div>';
   document.body.append(el);
@@ -51,9 +54,40 @@ async function finish() {
 }
 
 // Ein Bild (ImageData) in den Empfänger geben. Gibt true zurück, wenn die Datei komplett ist.
+const mm = sec => sec < 60 ? Math.round(sec) + ' s' : Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0') + ' min';
+const kb = n => n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : (n / 1024).toFixed(1) + ' kB';
+const setText = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+// Fortschritt groß oben im Kamerabild: Prozent, Blöcke, gesehene und gelesene Bilder, Restzeit. Wird bei jedem Bild erneuert, auch wenn es nicht lesbar war.
+function hud(s, r) {
+  const pct = s.K ? Math.min(100, Math.floor(100 * s.rank / s.K)) : 0, now = performance.now();
+  if (s.rank > 0 && !rx.t0) { rx.t0 = now; rx.rank0 = s.rank; }
+  setText('sig-cam-pct', pct + ' %');
+  setText('sig-cam-blocks', s.K ? tx(s.rank + ' von ' + s.K + ' Blöcken', s.rank + ' of ' + s.K + ' blocks') + (s.flen ? ' · ' + kb(s.flen) : '') + (rx.grid ? ' · ' + rx.grid + ' × ' + rx.grid : '')
+    : tx('Suche Sendebild …', 'Looking for send image …'));
+  const el = $('sig-cam-hudbar'); if (el) el.style.width = pct + '%';
+  const dot = $('sig-cam-dot'); if (dot) dot.dataset.ok = r.ok ? '1' : '0';
+  setText('sig-cam-frames', tx(s.frames + ' Bilder gesehen · ' + s.read + ' gelesen', s.frames + ' images seen · ' + s.read + ' read') + (s.frames ? ' (' + Math.round(100 * s.read / s.frames) + ' %)' : '') +
+    (r.ok ? '' : ' · ' + tx('letztes nicht lesbar: ', 'last unreadable: ') + (r.why || '?')));
+  const done = s.rank - rx.rank0, sec = (now - rx.t0) / 1000;
+  setText('sig-cam-rest', s.K && done > 0 && sec > 1 ? tx('Rest etwa ', 'About ') + mm(1.1 * (s.K - s.rank) * sec / done) + tx(' (geschätzt aus dem bisherigen Tempo)', ' left (estimated from the pace so far)') + (rx.res ? ' · ' + rx.res : '')
+    : (rx.res || ''));
+}
+// Große Raster (128, 256) brauchen mehr Kamerapixel: Kamera auf 4K stellen und das Bild nicht mehr auf 1280 px verkleinern.
+async function upscale(mode) {
+  const grid = SBCore.sbo.MODES[mode]?.[0] || 0; rx.grid = grid;
+  if (grid <= 64 || rx.hi || !rx.stream) return;
+  rx.hi = true; rx.cap = 3840;
+  const track = rx.stream.getVideoTracks()[0];
+  try { await track.applyConstraints({ width: { ideal: 3840 }, height: { ideal: 2160 } }); } catch { /* Kamera bleibt bei ihrer Auflösung */ }
+  const st = track.getSettings?.() || {};
+  rx.res = tx('Kamera ', 'Camera ') + (st.width || '?') + ' × ' + (st.height || '?');
+}
+
 function feed(image) {
   const r = rx.receiver.feed(image.data, image.width, image.height), s = rx.receiver.status();
   rx.frames++; if (r.ok) rx.found++;
+  if (r.ok && r.mode !== undefined) upscale(r.mode);
+  hud(s, r);
   say(statusText(s) + (r.ok ? '' : ' · ' + tx('Rahmen nicht lesbar (' + (r.why || '?') + ')', 'frame not readable (' + (r.why || '?') + ')')));
   bar(s);
   return rx.receiver.done();
@@ -63,7 +97,7 @@ async function loop() {
   const video = $('sig-cam-video');
   while (rx.running && video) {
     if (video.readyState >= 2 && video.videoWidth) {
-      const w = video.videoWidth, h = video.videoHeight, k = Math.min(1, 1280 / Math.max(w, h));
+      const w = video.videoWidth, h = video.videoHeight, k = Math.min(1, rx.cap / Math.max(w, h));
       rx.canvas ||= document.createElement('canvas');
       rx.canvas.width = Math.round(w * k); rx.canvas.height = Math.round(h * k);
       const ctx = rx.canvas.getContext('2d', { willReadFrequently: true });
@@ -82,7 +116,7 @@ async function startCamera() {
   try { history.pushState({ ...(history.state || {}), sigCam: true }, ''); } catch { /* ohne Verlauf: nur × und Esc */ }
   box.querySelector('.sig-cam-close').focus();
   try {
-    rx.receiver = SBCore.sbo.receiver(); rx.frames = 0; rx.found = 0;
+    rx.receiver = SBCore.sbo.receiver(); Object.assign(rx, { frames: 0, found: 0, t0: 0, rank0: 0, hi: false, grid: 0, cap: 1280, res: '' }); hud(rx.receiver.status(), { ok: true });
     rx.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
     if (box.hidden) { rx.stream.getTracks().forEach(track => track.stop()); rx.stream = null; return; }   // schon wieder geschlossen
     const video = $('sig-cam-video');
