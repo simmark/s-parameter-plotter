@@ -40,13 +40,15 @@ function fileCard() {
 }
 
 function fingerprintCard() {
-  const others = snpItems().filter(i => i.id !== ui.loaded.item.id).slice(0, 12);
+  // Nur die Dateien, die zum Vergleich gewählt sind („+“ in der Dateiliste), nicht die ganze Sitzung oder Bibliothek.
+  const chosen = new Set((state.compare?.ids || []).map(String)), others = snpItems().filter(i => i.id !== ui.loaded.item.id && chosen.has(String(i.id))).slice(0, 12);
   return '<section class="config-card"><div class="config-head"><h2>' + tx('Fingerabdruck', 'Fingerprint') + '</h2><p>' +
     tx('Eine Zeile je Parameter über der Frequenz: die Farbe zeigt die Phase, die Helligkeit den Betrag. Gleiche Bauteile ergeben gleiche Muster, eine Abweichung fällt auf einen Blick auf.',
       'One row per parameter over frequency: colour is the phase, brightness the magnitude. Equal parts give equal patterns; a deviation stands out at a glance.') + '</p></div><div class="config-content">' +
     '<div class="sig-wrap"><canvas id="sig-fp" aria-label="' + tx('Fingerabdruck', 'Fingerprint') + '"></canvas></div>' +
-    (others.length ? '<h3 class="sig-h">' + tx('Weitere Dateien der Sitzung', 'More files of the session') + '</h3><div class="sig-thumbs">' + others.map(i =>
-      '<button type="button" class="sig-thumb" data-action="sig-open" data-value="' + esc(i.id) + '" title="' + esc(tx('Datei öffnen', 'Open file')) + '"><span class="sig-tw"><canvas data-thumb="' + esc(i.id) + '"></canvas></span><span class="sig-tn" data-no-i18n>' + esc(i.name) + '</span></button>').join('') + '</div>' : '') +
+    (others.length ? '<h3 class="sig-h">' + tx('Zum Vergleich gewählt', 'Selected for comparison') + '</h3><div class="sig-thumbs">' + others.map(i =>
+      '<button type="button" class="sig-thumb" data-action="sig-open" data-value="' + esc(i.id) + '" title="' + esc(tx('Datei öffnen', 'Open file')) + '"><span class="sig-tw"><canvas data-thumb="' + esc(i.id) + '"></canvas></span><span class="sig-tn" data-no-i18n>' + esc(i.name) + '</span></button>').join('') + '</div>'
+      : '<p class="sig-note">' + tx('Weitere Fingerabdrücke erscheinen hier, wenn du Dateien über „+“ in der Dateiliste zum Vergleich wählst.', 'More fingerprints appear here when you select files for comparison with “+” in the file list.') + '</p>') +
     '</div></section>';
 }
 
@@ -104,7 +106,7 @@ function renderSignatur() {
     return;
   }
   ui.shell = '';
-  const key = item.id + '|' + item.name + '|' + (item.entryId ?? '');
+  const key = item.id + '|' + item.name + '|' + (item.entryId ?? '') + '|' + (state.compare?.ids || []).join(',');
   if (ui.loaded?.key === key) { if ($('sig-wave')) { paint(); refreshProfileNote(item); } else page(); return; }
   if (ui.pending === key) return;
   ui.pending = key;

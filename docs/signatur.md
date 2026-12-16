@@ -14,6 +14,14 @@ Eine Messung (.sNp) lässt sich als Bild (S-Bild, PNG), als kompakte Datei (SBZ)
 - SBZ und Klang haben kein Original. Die Datei wird aus den Werten neu geschrieben, mit einer Kopfzeile „Rekonstruiert aus …“ und mit Quantisierungsfehler. Das steht auch in der Meldung nach dem Import.
 - Porteinstellungen reisen mit (Schalter „Porteinstellungen und Ansicht mitgeben“ im Tab, vorgewählt): Portpaare, Abschlüsse, Impedanzen, Referenz, Ansicht, Spuren und Marker der geöffneten Messung, im Format von „Profil in der Datei speichern“. Sie stehen in S-Bild, SBZ, Klang und im optischen Strom (Feld `settings`, wenige Hundert Byte). Beim Einlesen fügt der Import sie als `[SPA-Port-Profile]`-Block in die Touchstone-Datei ein; der Analyzer wendet ihn beim Öffnen an. Die Messwerte bleiben unverändert, nur der Kommentarblock kommt dazu. Gibt es die Datei in der Sitzung schon, bleiben deren Bytes und Einstellungen. Der Konverter (Einzeldatei) wandelt SBZ und Bild ohne diesen Block um.
 - Optisch gesendete Originaldatei: Sie reist als ZIP mit ihrem Dateinamen (Deflate, Touchstone-Text schrumpft etwa auf ein Drittel bis die Hälfte). Bis 15.12.2026 ging sie ohne Namen; der Empfänger nannte sie immer `.s2p`, eine s4p oder s6p scheiterte dann beim Import („Frequenzen … streng steigend“). Der Empfänger erkennt jetzt den Inhalt (ZIP, S-Bild, SBZ, Touchstone) und probiert bei Touchstone ohne Namen die Portzahl aus, damit auch ältere Sender funktionieren. Der Status nach dem Empfang bleibt stehen („Empfangen und importiert“ oder die Ablehnung), auch wenn der Tab neu aufgebaut wird.
+- Sendeinhalte (Tab „Signatur“, Karte „Optisch senden“), jeweils mit Größe und Rahmenzahl in der Auswahl:
+  - **Original (exakt):** ZIP mit Namen, kommt bytegleich an.
+  - **Komprimiert (≤ 0,1 %):** Kompaktformat `simonlation.sparam-compact/1` (je Kurve eigene Stützpunkte, Single Ended), Messgrenze = geschätztes Rauschen + 6 dB. Der Empfänger rechnet auf alle Originalpunkte zurück und schreibt Grenze und Herkunft (SHA-256) in den Kopf.
+  - **Stark komprimiert (≤ 0,5 %):** vorher nahe der Messgrenze geglättet (bei Portpaaren im Mixed Mode), dann wie oben. Kopf nennt die Glättung.
+  - **SBZ:** auch für den Konverter.
+  - Ohne eigene Wahl wird ab 60 kB (gepacktes Original) „Komprimiert“ vorgewählt. Gemessen (Modus 7): WE-CMB s4p Original 127 kB / 98 Blöcke, komprimiert 20 kB / 16, stark 12 kB / 10; WE-LAN s6p 160 kB / 123, 40 kB / 31, 25 kB / 20.
+- Kamera-Knopf neben „Dateien öffnen“ in der Dateiliste: schließt die Schublade, öffnet den Tab „Signatur“ und startet die Kamera.
+- Die Fingerabdruck-Galerie zeigt nur Dateien, die über „+“ zum Vergleich gewählt sind.
 - Ein Sammelbild ergibt mehrere Dateien. Ein Messpaket (Original, S-Bild und SBZ derselben Messung) ergibt genau eine Datei, und zwar die genaueste Fassung.
 
 ## 2. Tab „Signatur“

@@ -163,6 +163,41 @@ try {
   report.check('Senden läuft: Rahmen wechseln, Schätzung steht da', await p2.evaluate(() => { const n = Number(/Rahmen (\d+)/.exec(document.getElementById('sig-send-state').textContent)[1]); return n >= 2 && /Rechnung, nicht gemessen/.test(document.getElementById('sig-send-est').textContent); }));
   await p2.click('#sig-send-go');
   report.check('Senden lässt sich stoppen', /starten/.test(await p2.textContent('#sig-send-go')));
+  // ---------- Inhalte: Größen, stark komprimiert senden und empfangen (glatte synthetische Messung) ----------
+  const TWO_PI = 2 * Math.PI, num6 = v => Number(v.toPrecision(12)).toString(), fm = Array.from({ length: 401 }, (_, p) => 1e6 * 1000 ** (p / 400));
+  const smoothTs = ['! glatt, synthetisch', '# Hz S RI R 50', ...fm.flatMap(f => { const w = TWO_PI * f, S = Array.from({ length: 16 }, () => [0, 0]);
+    const set = (i, j, a, ph) => { S[i * 4 + j] = S[j * 4 + i] = [a * Math.cos(ph), a * Math.sin(ph)]; };
+    set(0, 2, 0.9 * Math.exp(-f / 4e9), -w * 1.1e-9); set(1, 3, 0.9 * Math.exp(-f / 4e9), -w * 1.1e-9 - 1e-3); [0, 1, 2, 3].forEach(i => set(i, i, 0.03 + 0.06 * f / 1e9, -w * 3e-10 + 1)); set(0, 1, 2e-4 * f / 1e8, -w * 6e-10); set(2, 3, 2e-4 * f / 1e8, -w * 6e-10);
+    return [0, 1, 2, 3].map(i => (i ? '  ' : num6(f) + ' ') + [0, 1, 2, 3].map(j => S[i * 4 + j].map(num6).join(' ')).join(' ')); })].join('\n') + '\n';
+  await p2.setInputFiles('#file-input', [{ name: 'glatt4.s4p', mimeType: 'text/plain', buffer: Buffer.from(smoothTs) }]);
+  await p2.waitForFunction(() => document.getElementById('session-files').dataset.current === 'glatt4.s4p', null, { timeout: 90000 });
+  await p2.click('#tab-signatur'); await p2.waitForSelector('#sig-send-what');
+  await p2.waitForFunction(() => [...document.querySelectorAll('#sig-send-what option')].every(o => /kB/.test(o.textContent)), null, { timeout: 60000 });
+  const sizes = await p2.evaluate(() => Object.fromEntries([...document.querySelectorAll('#sig-send-what option')].map(o => [o.value, Number(/([\d.]+) kB/.exec(o.textContent)[1])])));
+  report.check('Inhalte mit Größe: Original, komprimiert, stark komprimiert, SBZ (stark < komprimiert < Original)', sizes.max < sizes.compact && sizes.compact < sizes.orig && sizes.sbz > 0, JSON.stringify(sizes));
+  await p2.selectOption('#sig-send-what', 'max'); await p2.click('#sig-send-go');
+  await p2.waitForFunction(() => /Blöcken/.test(document.getElementById('sig-send-est').textContent), null, { timeout: 30000 });
+  const kMax = await p2.evaluate(() => Number(/in (\d+) Blöcken/.exec(document.getElementById('sig-send-est').textContent)[1]));
+  const sent = new Map();
+  for (let t = 0; t < 200 && sent.size < kMax + 4; t++) { const f = await p2.evaluate(() => { const c = document.getElementById('sig-send-canvas'); return { seed: /Rahmen (\d+)/.exec(document.getElementById('sig-send-state').textContent)?.[1], png: c.toDataURL('image/png').split(',')[1] }; }); if (f.seed && !sent.has(f.seed)) sent.set(f.seed, f.png); await p2.waitForTimeout(80); }
+  await p2.click('#sig-send-go');
+  await five.page.click('#tab-signatur'); await five.page.waitForSelector('#sig-rx-photos', { state: 'attached' });
+  await five.page.setInputFiles('#sig-rx-photos', [...sent.values()].map((b64, i) => ({ name: 'max_' + String(i).padStart(3, '0') + '.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') })));
+  await five.page.waitForFunction(() => /Empfangen und importiert|abgelehnt|fehlgeschlagen/.test(document.getElementById('sig-rx-state')?.textContent || ''), null, { timeout: 90000 });
+  const gotMax = await five.page.evaluate(async () => { const e = (await Store.entries('session')).find(x => x.name === 'glatt4.s4p'); return e ? await (await Store.fileOf(e)).text() : ''; });
+  const devMax = await five.page.evaluate(({ a, b }) => { const read = t => { const r = SBCore.parseTouchstone(t, 'x.s4p'), s = []; for (let p = 0; p < r.f.length; p++) s.push(Float64Array.from({ length: 32 }, (_, e) => e % 2 ? r.im[p * 16 + (e >> 1)] : r.re[p * 16 + (e >> 1)])); return { n: 4, refs: [50, 50, 50, 50], freq: Float64Array.from(r.f), samples: s }; };
+    const x = read(a), y = read(b); return { points: y.freq.length, c: Prep.compare(x, y, { tolDb: -40, floorDb: -60 }) }; }, { a: smoothTs, b: gotMax });
+  report.check('Stark komprimiert (' + kMax + ' Blöcke) empfangen: Name, alle 401 Punkte zurückgerechnet, Abweichung ≤ 1 %, Herkunft im Kopf', devMax.points === 401 && devMax.c.ok && /Rekonstruiert aus kompakter Uebertragung/.test(gotMax) && /geglaettet/.test(gotMax), 'größter Fehler ' + devMax.c.worst.toFixed(2) + ' der 1-%-Grenze, ' + sizes.max + ' statt ' + sizes.orig + ' kB');
+
+  // ---------- Kamera-Knopf neben „Dateien öffnen“ ----------
+  await page.click('#camera-open');
+  await page.waitForFunction(() => document.getElementById('tab-signatur').getAttribute('aria-selected') === 'true' && !!document.getElementById('sig-rx-go'), null, { timeout: 30000 });
+  report.check('Kamera-Knopf neben „Dateien öffnen“ öffnet den Empfang im Tab „Signatur“', true);
+  await page.evaluate(() => document.getElementById('sig-rx-go').textContent === 'Kamera aus' && document.getElementById('sig-rx-go').click());
+
+  // ---------- Fingerabdrücke nur der gewählten Dateien ----------
+  report.check('Fingerabdruck-Galerie zeigt nur zum Vergleich gewählte Dateien (hier keine)', await p2.evaluate(() => !document.querySelector('.sig-thumb') && /zum Vergleich wählst/.test(document.getElementById('signatur-panel').textContent)));
+
   report.check('Keine Fehler im Browser', [one, two, three, four, five].every(x => !x || !x.errors.length), [one, two, three, four, five].flatMap(x => x ? x.errors : []).join(' | ').slice(0, 300));
 } catch (error) {
   report.check('Test lief ohne Ausnahme', false, String(error.stack || error).slice(0, 600));

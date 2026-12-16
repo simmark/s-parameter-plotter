@@ -6,7 +6,7 @@ import { decodeText } from '../basis/rechnen.js';
 import { tx } from '../basis/sprache.js';
 
 // Eindeutige Namen aus dem Konverter. Eine ausdrücklich gewählte .png- oder .wav-Datei wird am Inhalt erkannt.
-const SIGNATURE_NAME = /\.(?:sbild\.png|sbz|klang\.wav)$/i, MAYBE_NAME = /\.(?:png|wav)$/i;
+const SIGNATURE_NAME = /\.(?:sbild\.png|sbz|klang\.wav|spc\.json)$/i, MAYBE_NAME = /\.(?:png|wav)$/i;
 const isSignatureName = name => SIGNATURE_NAME.test(name);
 
 async function bytesOf(desc) {
@@ -30,7 +30,24 @@ function applyProfile(data, profile) {
 const VIA = { 'S-Bild': 'S-Bild (PNG)', SBZ: 'SBZ', Klang: 'Klang (WAV)' };
 
 // Eine Signatur-Quelle → Quellen für normale Messungen. Mit eingebettetem Original kommt die Datei byteidentisch zurück.
+// Kompakte Übertragung (simonlation.sparam-compact/1): auf alle Originalpunkte zurückrechnen, Grenze und Herkunft in den Kopf.
+function convertCompact(desc, bytes, have) {
+  const c = JSON.parse(decodeText(bytes));
+  if (c.schema !== 'simonlation.sparam-compact/1') throw new Error(tx('keine kompakte S-Parameter-Datei', 'not a compact S-parameter file'));
+  const net = Prep.expandSE(c), src = baseName(c.source?.name || c.name || desc.name.replace(/\.spc\.json$/i, ''));
+  const name = src.replace(/\.s\d+p$/i, '').replace(/[\\/:*?"<>|]+/g, '_') + '.s' + net.n + 'p';
+  const sm = c.prep?.smoothed, pct = (100 * c.tol).toLocaleString('de-DE', { maximumFractionDigits: 2 });
+  const head = ['Rekonstruiert aus kompakter Uebertragung ' + baseName(desc.name) + ': je Kurve eigene Stuetzpunkte, alle ' + net.freq.length + ' Punkte zurueckgerechnet (PCHIP ueber dB und Phase)',
+    'Grenze beim Senden: ' + pct + ' % von |S| oder ' + c.floorDb + ' dB absolut' + (c.domain === 'mm' ? ' (im Mixed Mode)' : '') + ' - nicht das Original der Messung',
+    ...(sm ? ['Vor dem Senden geglaettet nahe der Messgrenze (' + (sm.domain === 'mm' ? 'Mixed Mode' : 'Single Ended') + ', Ziel ' + sm.targetDb + ' dB, hoechstens ' + sm.maxN + ' Punkte, ' + sm.changed + ' Werte geaendert)'] : []),
+    'Quelle: ' + src + (c.source?.sha256 ? ' (SHA-256 ' + c.source.sha256 + ')' : '')];
+  let data = new TextEncoder().encode(Prep.toTouchstone(net, head)), profiled = 0;
+  if (c.settings?.profile && !have.has(name.toLowerCase())) { try { data = applyProfile(data, c.settings.profile); profiled = 1; } catch { /* ohne Profil */ } }
+  return { out: [{ path: desc.path, name, size: data.length, read: async () => new File([data], name), fromSignature: 'kompakt', exact: false }], warn: [], exact: 0, profiled };
+}
+
 async function convert(desc, bytes, have) {
+  if (/\.spc\.json$/i.test(desc.name)) return convertCompact(desc, bytes, have);
   const { list, warn } = await SBCore.readAny(desc.name, bytes);
   if (!list.length) throw new Error(tx('keine Messung gefunden', 'no measurement found'));
   const used = new Set(), out = [];

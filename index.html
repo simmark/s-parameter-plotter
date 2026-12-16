@@ -429,6 +429,12 @@ svg.icon { height: 17px; width: 17px; flex: 0 0 auto; stroke: currentColor; stro
   background: #ffffff;
   transition: border-color .15s, background .15s;
 }
+.open-row { display: flex; gap: 8px; align-items: stretch; }
+.open-row .dropzone { flex: 1; min-width: 0; }
+.camera-open { flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 64px; padding: 6px 8px;
+  border: 1px dashed var(--line-dark); border-radius: 10px; background: transparent; color: var(--ink); font-size: 11px; font-weight: 600; cursor: pointer; }
+.camera-open .icon { width: 20px; height: 20px; }
+.camera-open:hover, .camera-open:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
 .dropzone:hover, .dropzone.is-dragging { border-color: var(--accent); background: var(--accent-soft); }
 .drop-icon { display: grid; place-items: center; width: 32px; height: 32px; color: var(--accent-dark); background: var(--accent-soft); border-radius: 5px; }
 .dropzone strong, .dropzone small { display: block; }
@@ -1986,6 +1992,9 @@ window.I18N = (() => {
     "Microstrip 100 Ω diff": "Microstrip 100 Ω diff",
     "Fingerabdruck und Wave-Signature der Messung, als Bild oder Klang speichern, optisch senden und empfangen": "Fingerprint and wave signature of the measurement; save as image or sound, send optically and receive",
     "Signatur": "Signature",
+    "Kamera": "Camera",
+    "Mit der Kamera empfangen": "Receive by camera",
+    "Mit der Kamera empfangen (Sendebild eines anderen Bildschirms)": "Receive by camera (send image of another screen)",
     "Aufbereiten": "Prepare",
     "Rauschen schätzen, nahe der Messgrenze glätten und Messpunkte reduzieren · Ergebnis als neue Datei": "Estimate noise, smooth near the measurement limit and reduce points · result as a new file",
     "Steckverbinder: Kanäle, Einfügedämpfung, Rückfluss, NEXT und FEXT auf einen Blick": "Connector: channels, insertion loss, return loss, NEXT and FEXT at a glance",
@@ -2684,6 +2693,7 @@ window.I18N = (() => {
   <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 4v12m-4-4 4 4 4-4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16M4 12h16"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 17h5V7h4v10h4V11h5"/></symbol>
   <symbol id="i-plug" viewBox="0 0 24 24"><path d="M5 8h14v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM9 8V4M15 8V4M12 18v3"/><path d="M9 12h1M14 12h1"/></symbol>
   <symbol id="i-network" viewBox="0 0 24 24"><path d="M7 7h10M7 17h10M12 7v10"/><circle cx="5" cy="7" r="2"/><circle cx="19" cy="7" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="19" cy="17" r="2"/></symbol>
@@ -2757,10 +2767,13 @@ window.I18N = (() => {
       <div class="source-section">
         <input type="file" id="file-input" multiple hidden>
         <input type="file" id="folder-input" webkitdirectory multiple hidden>
-        <button id="dropzone" class="dropzone" type="button">
-          <span class="drop-icon"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></span>
-          <span><strong>Dateien öffnen</strong><small>Touchstone · SPICE .lib · ZIP</small></span>
-        </button>
+        <div class="open-row">
+          <button id="dropzone" class="dropzone" type="button">
+            <span class="drop-icon"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></span>
+            <span><strong>Dateien öffnen</strong><small>Touchstone · SPICE .lib · ZIP</small></span>
+          </button>
+          <button id="camera-open" class="camera-open" type="button" data-action="sig-camera" title="Mit der Kamera empfangen (Sendebild eines anderen Bildschirms)" aria-label="Mit der Kamera empfangen"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span>Kamera</span></button>
+        </div>
         <div id="dataset-summary" class="dataset-summary"></div>
         <div class="source-actions">
           <button type="button" class="quiet-button" data-action="open-zip">ZIP importieren</button>
@@ -16548,7 +16561,7 @@ const { tx } = __modul_basis_sprache;
 // Quelle (Touchstone) in den Import eingehängt; der Rest des Imports (Speicher, Sitzung, Tabs) bleibt unverändert.
 
 // Eindeutige Namen aus dem Konverter. Eine ausdrücklich gewählte .png- oder .wav-Datei wird am Inhalt erkannt.
-const SIGNATURE_NAME = /\.(?:sbild\.png|sbz|klang\.wav)$/i, MAYBE_NAME = /\.(?:png|wav)$/i;
+const SIGNATURE_NAME = /\.(?:sbild\.png|sbz|klang\.wav|spc\.json)$/i, MAYBE_NAME = /\.(?:png|wav)$/i;
 const isSignatureName = name => SIGNATURE_NAME.test(name);
 
 async function bytesOf(desc) {
@@ -16572,7 +16585,24 @@ function applyProfile(data, profile) {
 const VIA = { 'S-Bild': 'S-Bild (PNG)', SBZ: 'SBZ', Klang: 'Klang (WAV)' };
 
 // Eine Signatur-Quelle → Quellen für normale Messungen. Mit eingebettetem Original kommt die Datei byteidentisch zurück.
+// Kompakte Übertragung (simonlation.sparam-compact/1): auf alle Originalpunkte zurückrechnen, Grenze und Herkunft in den Kopf.
+function convertCompact(desc, bytes, have) {
+  const c = JSON.parse(decodeText(bytes));
+  if (c.schema !== 'simonlation.sparam-compact/1') throw new Error(tx('keine kompakte S-Parameter-Datei', 'not a compact S-parameter file'));
+  const net = Prep.expandSE(c), src = baseName(c.source?.name || c.name || desc.name.replace(/\.spc\.json$/i, ''));
+  const name = src.replace(/\.s\d+p$/i, '').replace(/[\\/:*?"<>|]+/g, '_') + '.s' + net.n + 'p';
+  const sm = c.prep?.smoothed, pct = (100 * c.tol).toLocaleString('de-DE', { maximumFractionDigits: 2 });
+  const head = ['Rekonstruiert aus kompakter Uebertragung ' + baseName(desc.name) + ': je Kurve eigene Stuetzpunkte, alle ' + net.freq.length + ' Punkte zurueckgerechnet (PCHIP ueber dB und Phase)',
+    'Grenze beim Senden: ' + pct + ' % von |S| oder ' + c.floorDb + ' dB absolut' + (c.domain === 'mm' ? ' (im Mixed Mode)' : '') + ' - nicht das Original der Messung',
+    ...(sm ? ['Vor dem Senden geglaettet nahe der Messgrenze (' + (sm.domain === 'mm' ? 'Mixed Mode' : 'Single Ended') + ', Ziel ' + sm.targetDb + ' dB, hoechstens ' + sm.maxN + ' Punkte, ' + sm.changed + ' Werte geaendert)'] : []),
+    'Quelle: ' + src + (c.source?.sha256 ? ' (SHA-256 ' + c.source.sha256 + ')' : '')];
+  let data = new TextEncoder().encode(Prep.toTouchstone(net, head)), profiled = 0;
+  if (c.settings?.profile && !have.has(name.toLowerCase())) { try { data = applyProfile(data, c.settings.profile); profiled = 1; } catch { /* ohne Profil */ } }
+  return { out: [{ path: desc.path, name, size: data.length, read: async () => new File([data], name), fromSignature: 'kompakt', exact: false }], warn: [], exact: 0, profiled };
+}
+
 async function convert(desc, bytes, have) {
+  if (/\.spc\.json$/i.test(desc.name)) return convertCompact(desc, bytes, have);
   const { list, warn } = await SBCore.readAny(desc.name, bytes);
   if (!list.length) throw new Error(tx('keine Messung gefunden', 'no measurement found'));
   const used = new Set(), out = [];
@@ -17705,13 +17735,67 @@ const modeText = k => ({
   0: '96 × 96 · 4', 1: '64 × 64 · 4', 2: '96 × 96 · 3', 3: '64 × 64 · 3', 4: '96 × 96 · 6', 5: '48 × 48 · 2 · ' + tx('sehr robust, langsamer', 'very robust, slower'),
   6: '64 × 64 · 4 · ' + tx('stark geschützt', 'strong protection'), 7: '64 × 64 · 3 · ' + tx('stark geschützt (empfohlen)', 'strong protection (recommended)'), 8: '48 × 48 · 2 · ' + tx('stark geschützt', 'strong protection')
 }[k] || String(k));
-const send = { timer: 0, seed: 0, stream: null, mode: 7, fps: 6, what: 'sbz', bytes: 0 };
+const send = { timer: 0, seed: 0, stream: null, mode: 7, fps: 6, what: 'orig', picked: false, bytes: 0, cache: null };
 
+// ---- Inhalte zum Senden: Original, komprimiert (0,1 %), stark komprimiert (geglättet + 0,5 %), SBZ ----
+// Komprimiert heißt: je Kurve eigene Stützpunkte (simonlation.sparam-compact/1), beim Empfang auf alle Originalpunkte zurückgerechnet.
+const WHAT = {
+  orig: () => tx('Original (exakt)', 'Original (exact)'),
+  compact: () => tx('Komprimiert (≤ 0,1 % Abweichung)', 'Compressed (≤ 0.1 % deviation)'),
+  max: () => tx('Stark komprimiert (geglättet, ≤ 0,5 %)', 'Strongly compressed (smoothed, ≤ 0.5 %)'),
+  sbz: () => tx('SBZ (auch für den Konverter)', 'SBZ (also for the converter)'),
+};
+const netOf = meas => {
+  const N = meas.N, k = meas.f.length, NN = N * N, samples = [];
+  for (let p = 0; p < k; p++) { const s = new Float64Array(2 * NN); for (let e = 0; e < NN; e++) { s[2 * e] = meas.re[p * NN + e]; s[2 * e + 1] = meas.im[p * NN + e]; } samples.push(s); }
+  return { name: meas.name, n: N, refs: Array(N).fill(meas.z0 || 50), freq: Float64Array.from(meas.f), samples };
+};
+// Messgrenze für die Kompression: geschätztes Rauschen (Median über alle Kurven) + 6 dB.
+function floorOf(net) {
+  const med = Prep.traces(net).map(t => { const s = Array.from(Prep.noise(net.freq, t).sigma).sort((a, b) => a - b); return s[s.length >> 1]; }).sort((a, b) => a - b);
+  return Math.round(Prep.dbOf(med[med.length >> 1]) + 6);
+}
+async function sha256(bytes) { try { const h = await crypto.subtle.digest('SHA-256', bytes); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); } catch { return ''; } }
+async function compactPayload(s, strong) {
+  const net = netOf(s.meas), bytes = await original(s.item), floorDb = floorOf(net), name = s.meas.name || s.item.name;
+  const pairs = s.setup.domain === 'mm' && s.setup.pairs?.length ? s.setup.pairs : null;
+  const work = strong ? Prep.smooth(net, { pairs, targetDb: 30, maxN: 33 }) : null;
+  const tolDb = strong ? -46 : -60;
+  // Gespeichert wird immer Single Ended: so gilt die Grenze für jedes Element der Datei (geglättet wird bei Paaren im Mixed Mode).
+  const c = Prep.compact(work ? work.net : net, { tolDb, floorDb, source: { name, sha256: await sha256(bytes), points: net.freq.length } });
+  c.name = name; c.settings = settingsFor(s.item) || undefined;
+  c.prep = strong ? { smoothed: { domain: pairs ? 'mm' : 'se', pairs, targetDb: 30, maxN: 33, changed: work.report.reduce((a, r) => a + r.changed, 0) } } : {};
+  const check = Prep.compare(work ? work.net : net, Prep.expand(JSON.parse(JSON.stringify(c))), { tolDb, floorDb });
+  if (!check.ok) throw new Error(tx('Kompression außerhalb der Grenze – bitte „Original“ senden.', 'Compression outside the limit – please send “Original”.'));
+  return SBCore.sbo.packFile(stem(name) + '.spc.json', new TextEncoder().encode(JSON.stringify(c)));
+}
+const cacheKey = s => s ? s.item.id + '|' + s.setup.domain + '|' + JSON.stringify(s.setup.pairs) + '|' + JSON.stringify(settingsFor(s.item)) : '';
+
+async function build1(s, kind) {
+  if (kind === 'orig') return SBCore.sbo.packFile(s.meas.name || s.item.name, withProfile(await original(s.item), s.item));
+  if (kind === 'compact') return compactPayload(s, false);
+  if (kind === 'max') return compactPayload(s, true);
+  return (await SBCore.encodeSbz([s.meas], { domain: s.setup.domain, pairs: s.setup.pairs, q: 0.1, settings: settingsFor(s.item) })).bytes;
+}
 async function payload(kind) {
   const s = source();
   if (!s) throw new Error(tx('Keine Messung geöffnet.', 'No measurement open.'));
-  if (kind === 'orig') return SBCore.sbo.packFile(s.meas.name || s.item.name, withProfile(await original(s.item), s.item));
-  return (await SBCore.encodeSbz([s.meas], { domain: s.setup.domain, pairs: s.setup.pairs, q: 0.1, settings: settingsFor(s.item) })).bytes;
+  const key = cacheKey(s);
+  if (send.cache?.key !== key) send.cache = { key, data: {} };
+  return (send.cache.data[kind] ||= await build1(s, kind));
+}
+// Größen aller Inhalte ausrechnen und in der Auswahl zeigen; ohne eigene Wahl wird bei großen Dateien „komprimiert“ vorgewählt.
+async function estimateSizes() {
+  const s = source(), sel = $('sig-send-what'); if (!s || !sel) return;
+  const info = $('sig-send-sizes'), sizes = {};
+  for (const kind of Object.keys(WHAT)) {
+    try { sizes[kind] = (await payload(kind)).length; } catch { sizes[kind] = null; }
+    const opt = sel.querySelector('option[value="' + kind + '"]');
+    if (opt && sizes[kind]) { const est = SBCore.sbo.estimate(sizes[kind], send.mode, send.fps, 0.1); opt.textContent = WHAT[kind]() + ' · ' + (sizes[kind] / 1024).toFixed(1) + ' kB · ≈ ' + est.frames + tx(' Rahmen', ' frames'); }
+  }
+  if (!send.picked && sizes.orig && sizes.compact && sizes.orig > 60 * 1024 && !send.timer) { send.what = 'compact'; sel.value = 'compact'; }
+  if (info) info.textContent = tx('Original kommt bytegleich an. „Komprimiert“ und „Stark komprimiert“ werden beim Empfang auf alle ' + s.meas.f.length + ' Originalpunkte zurückgerechnet; „stark“ glättet vorher nahe der Messgrenze. Die Abweichung steht im Kopf der empfangenen Datei.',
+    'The original arrives byte-identical. “Compressed” and “Strongly compressed” are recomputed on all ' + s.meas.f.length + ' original points on receipt; “strongly” smooths near the measurement limit first. The deviation is written into the header of the received file.');
 }
 function stopSend() {
   clearInterval(send.timer); send.timer = 0;
@@ -17746,23 +17830,24 @@ function sendCard() {
   return '<section class="config-card"><div class="config-head"><h2>' + tx('Optisch senden', 'Send optically') + '</h2><p>' +
     tx('Zeigt die Messung als laufende Folge farbiger Rahmen. Ein Handy mit dem Empfänger liest sie über die Kamera. Das ist in der Simulation geprüft, noch nicht mit einem echten Handy.',
       'Shows the measurement as a running series of coloured frames. A phone running the receiver reads them with its camera. Checked in simulation, not yet with a real phone.') + '</p></div><div class="config-content">' +
-    '<div class="sig-bar"><label>' + tx('Inhalt', 'Content') + ' <select id="sig-send-what"><option value="sbz"' + (send.what === 'sbz' ? ' selected' : '') + '>SBZ (' + tx('klein', 'small') + ')</option>' +
-    '<option value="orig"' + (send.what === 'orig' ? ' selected' : '') + '>' + tx('Originaldatei (exakt)', 'Original file (exact)') + '</option></select></label>' +
+    '<div class="sig-bar"><label>' + tx('Inhalt', 'Content') + ' <select id="sig-send-what">' + Object.keys(WHAT).map(k => '<option value="' + k + '"' + (send.what === k ? ' selected' : '') + '>' + esc(WHAT[k]()) + '</option>').join('') + '</select></label>' +
     '<label>' + tx('Raster · Stufen', 'Grid · levels') + ' <select id="sig-send-mode">' + modes + '</select></label>' +
     '<label>' + tx('Rahmen/s', 'Frames/s') + ' <select id="sig-send-fps">' + [3, 4, 6, 8, 10].map(v => '<option' + (v === send.fps ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></label>' +
     actionButton(send.timer ? tx('Senden stoppen', 'Stop sending') : tx('Senden starten', 'Start sending'), 'sig-send', '', 'button primary', '', ' id="sig-send-go"') +
     actionButton(tx('Vollbild', 'Full screen'), 'sig-send-full', '', 'button') + '</div>' +
     '<div class="sig-stage"><canvas id="sig-send-canvas" width="8" height="8" aria-label="' + tx('Sendebild', 'Transmit frame') + '"></canvas></div>' +
-    '<p class="sig-note" id="sig-send-state">' + tx('Noch nicht gestartet.', 'Not started yet.') + '</p><p class="sig-note" id="sig-send-est"></p></div></section>';
+    '<p class="sig-note" id="sig-send-sizes">' + tx('Größen werden berechnet …', 'Computing sizes …') + '</p>' +
+    '<p class="sig-note" id="sig-send-state">' + tx('Noch nicht gestartet.', 'Not started yet.') + '</p><p class="sig-note" id="sig-send-est"></p></div></section>' + (setTimeout(() => estimateSizes().catch(() => {}), 30) ? '' : '');
 }
 
 registerActions({ 'sig-save': value => save(value), 'sig-converter': saveConverter, 'sig-send': () => startSend(), 'sig-send-full': fullscreen });
 document.addEventListener('change', event => {
   const id = event.target.id;
-  if (id === 'sig-send-what') send.what = event.target.value;
+  if (id === 'sig-send-what') { send.what = event.target.value; send.picked = true; }
   else if (id === 'sig-send-mode') send.mode = Number(event.target.value);
   else if (id === 'sig-send-fps') send.fps = Number(event.target.value);
   else return;
+  if (id !== 'sig-send-what') estimateSizes().catch(() => {});
   if (send.timer) { stopSend(); startSend(); }
 });
 
@@ -22807,7 +22892,16 @@ function receiveCard() {
     '<div class="sig-progress" aria-hidden="true"><span id="sig-rx-bar"></span></div><p class="sig-note" id="sig-rx-state">' + esc(lastSay || tx('Nicht gestartet.', 'Not started.')) + '</p></div></section>';
 }
 
-registerActions({ 'sig-rx': () => startCamera() });
+// Schnellstart aus der Dateiliste (Knopf „Kamera“ neben „Dateien öffnen“): Schublade zu, Tab „Signatur“, Kamera an.
+async function quickCamera() {
+  if (document.body.classList.contains('drawer-open')) $('drawer-close')?.click();
+  if (!$('sig-rx-go')) $('tab-signatur')?.click();
+  for (let k = 0; k < 40 && !$('sig-rx-go'); k++) await new Promise(resolve => setTimeout(resolve, 25));
+  $('sig-rx-go')?.closest('.config-card')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if (!rx.running) await startCamera();
+}
+
+registerActions({ 'sig-rx': () => startCamera(), 'sig-camera': () => quickCamera() });
 document.addEventListener('change', event => {
   if (event.target.id !== 'sig-rx-photos') return;
   const files = [...event.target.files]; event.target.value = '';
@@ -22860,13 +22954,15 @@ function fileCard() {
 }
 
 function fingerprintCard() {
-  const others = snpItems().filter(i => i.id !== ui.loaded.item.id).slice(0, 12);
+  // Nur die Dateien, die zum Vergleich gewählt sind („+“ in der Dateiliste), nicht die ganze Sitzung oder Bibliothek.
+  const chosen = new Set((state.compare?.ids || []).map(String)), others = snpItems().filter(i => i.id !== ui.loaded.item.id && chosen.has(String(i.id))).slice(0, 12);
   return '<section class="config-card"><div class="config-head"><h2>' + tx('Fingerabdruck', 'Fingerprint') + '</h2><p>' +
     tx('Eine Zeile je Parameter über der Frequenz: die Farbe zeigt die Phase, die Helligkeit den Betrag. Gleiche Bauteile ergeben gleiche Muster, eine Abweichung fällt auf einen Blick auf.',
       'One row per parameter over frequency: colour is the phase, brightness the magnitude. Equal parts give equal patterns; a deviation stands out at a glance.') + '</p></div><div class="config-content">' +
     '<div class="sig-wrap"><canvas id="sig-fp" aria-label="' + tx('Fingerabdruck', 'Fingerprint') + '"></canvas></div>' +
-    (others.length ? '<h3 class="sig-h">' + tx('Weitere Dateien der Sitzung', 'More files of the session') + '</h3><div class="sig-thumbs">' + others.map(i =>
-      '<button type="button" class="sig-thumb" data-action="sig-open" data-value="' + esc(i.id) + '" title="' + esc(tx('Datei öffnen', 'Open file')) + '"><span class="sig-tw"><canvas data-thumb="' + esc(i.id) + '"></canvas></span><span class="sig-tn" data-no-i18n>' + esc(i.name) + '</span></button>').join('') + '</div>' : '') +
+    (others.length ? '<h3 class="sig-h">' + tx('Zum Vergleich gewählt', 'Selected for comparison') + '</h3><div class="sig-thumbs">' + others.map(i =>
+      '<button type="button" class="sig-thumb" data-action="sig-open" data-value="' + esc(i.id) + '" title="' + esc(tx('Datei öffnen', 'Open file')) + '"><span class="sig-tw"><canvas data-thumb="' + esc(i.id) + '"></canvas></span><span class="sig-tn" data-no-i18n>' + esc(i.name) + '</span></button>').join('') + '</div>'
+      : '<p class="sig-note">' + tx('Weitere Fingerabdrücke erscheinen hier, wenn du Dateien über „+“ in der Dateiliste zum Vergleich wählst.', 'More fingerprints appear here when you select files for comparison with “+” in the file list.') + '</p>') +
     '</div></section>';
 }
 
@@ -22924,7 +23020,7 @@ function renderSignatur() {
     return;
   }
   ui.shell = '';
-  const key = item.id + '|' + item.name + '|' + (item.entryId ?? '');
+  const key = item.id + '|' + item.name + '|' + (item.entryId ?? '') + '|' + (state.compare?.ids || []).join(',');
   if (ui.loaded?.key === key) { if ($('sig-wave')) { paint(); refreshProfileNote(item); } else page(); return; }
   if (ui.pending === key) return;
   ui.pending = key;

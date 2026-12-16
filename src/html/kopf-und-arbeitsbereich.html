@@ -48,10 +48,13 @@
       <div class="source-section">
         <input type="file" id="file-input" multiple hidden>
         <input type="file" id="folder-input" webkitdirectory multiple hidden>
-        <button id="dropzone" class="dropzone" type="button">
-          <span class="drop-icon"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></span>
-          <span><strong>Dateien öffnen</strong><small>Touchstone · SPICE .lib · ZIP</small></span>
-        </button>
+        <div class="open-row">
+          <button id="dropzone" class="dropzone" type="button">
+            <span class="drop-icon"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></span>
+            <span><strong>Dateien öffnen</strong><small>Touchstone · SPICE .lib · ZIP</small></span>
+          </button>
+          <button id="camera-open" class="camera-open" type="button" data-action="sig-camera" title="Mit der Kamera empfangen (Sendebild eines anderen Bildschirms)" aria-label="Mit der Kamera empfangen"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span>Kamera</span></button>
+        </div>
         <div id="dataset-summary" class="dataset-summary"></div>
         <div class="source-actions">
           <button type="button" class="quiet-button" data-action="open-zip">ZIP importieren</button>
