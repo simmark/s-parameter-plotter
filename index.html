@@ -1059,6 +1059,19 @@ html[data-theme="dark"] .src-shell {--src-term0:#263c57;--src-term1:#513826;--sr
 #signatur-panel .sig-note { overflow-wrap: anywhere; }
 #signatur-panel label:has(> select) { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 #signatur-panel label > select { flex: 1 1 12rem; min-width: 0; }
+/* Kamera-Empfang als Vollbild im Vordergrund */
+.sig-cam { position: fixed; inset: 0; z-index: 1000; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #0b0f0e; color: #e8ede8; }
+.sig-cam[hidden] { display: none; }
+body.sig-cam-open { overflow: hidden; }
+.sig-cam-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(10px, env(safe-area-inset-top)) 12px 10px 16px; font: 600 15px var(--sans, system-ui); }
+.sig-cam-close { display: inline-grid; place-items: center; width: 46px; height: 46px; border: 1px solid #3a4a45; border-radius: 12px; background: #16201d; color: #e8ede8; cursor: pointer; }
+.sig-cam-close .icon { width: 22px; height: 22px; }
+.sig-cam-view { position: relative; min-height: 0; display: grid; place-items: center; }
+.sig-cam-view video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+.sig-cam-aim { position: absolute; width: min(70vw, 60vh); aspect-ratio: 1; border: 2px dashed #e4876499; border-radius: 10px; pointer-events: none; }
+.sig-cam-foot { padding: 10px 16px max(14px, env(safe-area-inset-bottom)); }
+.sig-cam-foot p { margin: 6px 0 0; font-size: 13px; line-height: 1.4; }
+.sig-cam-foot .sig-cam-tip { color: #a9b6b1; font-size: 12px; }
 /* Aufbereiten: Glätten und Messpunkte reduzieren */
 #aufbereitung-panel .sig-bar label { flex-wrap: wrap; max-width: 100%; }
 #aufbereitung-panel select { max-width: 100%; min-width: 0; }
@@ -22793,7 +22806,23 @@ const rx = { receiver: null, stream: null, running: false, canvas: null, last: n
 const secure = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
 // Letzter Status bleibt erhalten, auch wenn der Tab nach dem Import neu aufgebaut wird.
 let lastSay = '';
-const say = text => { lastSay = text; const el = $('sig-rx-state'); if (el) el.textContent = text; };
+const say = text => { lastSay = text; for (const id of ['sig-rx-state', 'sig-cam-state']) { const el = $(id); if (el) el.textContent = text; } };
+
+// Kamera als Vollbild-Fenster im Vordergrund (über Tab, Schublade und Menüs); schließt mit ×, Esc oder der Zurück-Taste.
+function overlay() {
+  let el = $('sig-cam');
+  if (el) return el;
+  el = document.createElement('div');
+  Object.assign(el, { id: 'sig-cam', className: 'sig-cam', hidden: true });
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', tx('Per Kamera empfangen', 'Receive by camera'));
+  el.innerHTML = '<div class="sig-cam-head"><strong>' + esc(tx('Per Kamera empfangen', 'Receive by camera')) + '</strong>' +
+    '<button type="button" class="sig-cam-close" data-action="sig-cam-close" title="' + esc(tx('Kamera schließen', 'Close camera')) + '" aria-label="' + esc(tx('Kamera schließen', 'Close camera')) + '"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>' +
+    '<div class="sig-cam-view"><video id="sig-cam-video" playsinline muted></video><span class="sig-cam-aim" aria-hidden="true"></span></div>' +
+    '<div class="sig-cam-foot"><div class="sig-progress" aria-hidden="true"><span id="sig-cam-bar"></span></div><p id="sig-cam-state">' + esc(tx('Kamera startet …', 'Camera starting …')) + '</p>' +
+    '<p class="sig-cam-tip">' + esc(tx('Sendebild ganz ins Bild nehmen und ruhig halten. Reihenfolge und verpasste Rahmen sind egal.', 'Keep the whole send image in view and hold still. Order and missed frames do not matter.')) + '</p></div>';
+  document.body.append(el);
+  return el;
+}
 
 function statusText(s) {
   if (!s) return '';
@@ -22801,8 +22830,8 @@ function statusText(s) {
   return part + ' · ' + tx(s.read + ' von ' + s.frames + ' Rahmen gelesen', s.read + ' of ' + s.frames + ' frames read');
 }
 function bar(s) {
-  const el = $('sig-rx-bar');
-  if (el) el.style.width = (s?.K ? Math.min(100, Math.round(100 * s.rank / s.K)) : 0) + '%';
+  const w = (s?.K ? Math.min(100, Math.round(100 * s.rank / s.K)) : 0) + '%';
+  for (const id of ['sig-rx-bar', 'sig-cam-bar']) { const el = $(id); if (el) el.style.width = w; }
 }
 
 async function finish() {
@@ -22828,7 +22857,7 @@ function feed(image) {
 }
 
 async function loop() {
-  const video = $('sig-rx-video');
+  const video = $('sig-cam-video');
   while (rx.running && video) {
     if (video.readyState >= 2 && video.videoWidth) {
       const w = video.videoWidth, h = video.videoHeight, k = Math.min(1, 1280 / Math.max(w, h));
@@ -22845,22 +22874,33 @@ async function loop() {
 async function startCamera() {
   if (rx.running) { await stopCamera(); return; }
   if (!secure()) { toast(tx('Die Kamera geht nur über https oder localhost. Fotos der Sendefolge kann man trotzdem laden.', 'The camera needs https or localhost. Photos of the stream can still be loaded.')); return; }
+  const box = overlay();
+  box.hidden = false; document.body.classList.add('sig-cam-open'); bar(null);
+  try { history.pushState({ ...(history.state || {}), sigCam: true }, ''); } catch { /* ohne Verlauf: nur × und Esc */ }
+  box.querySelector('.sig-cam-close').focus();
   try {
     rx.receiver = SBCore.sbo.receiver(); rx.frames = 0; rx.found = 0;
     rx.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-    const video = $('sig-rx-video');
+    if (box.hidden) { rx.stream.getTracks().forEach(track => track.stop()); rx.stream = null; return; }   // schon wieder geschlossen
+    const video = $('sig-cam-video');
     video.srcObject = rx.stream; await video.play();
-    rx.running = true; video.parentElement.classList.add('on'); $('sig-rx-go').textContent = tx('Kamera aus', 'Camera off');
+    rx.running = true; const go = $('sig-rx-go'); if (go) go.textContent = tx('Kamera aus', 'Camera off');
     say(tx('Kamera läuft. Das Sendebild vollständig ins Bild nehmen, ruhig halten.', 'Camera running. Keep the whole send image in view and hold still.'));
     loop();
   } catch (error) { toast(tx('Kamera nicht verfügbar: ', 'Camera not available: ') + error.message); await stopCamera(); }
 }
 async function stopCamera() {
+  const box = $('sig-cam'), open = box && !box.hidden;
   rx.running = false;
   rx.stream?.getTracks().forEach(track => track.stop()); rx.stream = null;
-  const video = $('sig-rx-video'); if (video) { video.srcObject = null; video.parentElement.classList.remove('on'); }
+  const video = $('sig-cam-video'); if (video) video.srcObject = null;
+  if (box) box.hidden = true;
+  document.body.classList.remove('sig-cam-open');
   const go = $('sig-rx-go'); if (go) go.textContent = tx('Kamera starten', 'Start camera');
+  if (open && history.state?.sigCam) history.back();   // Eintrag fürs Zurück wieder entfernen
 }
+window.addEventListener('popstate', () => { if ($('sig-cam') && !$('sig-cam').hidden) stopCamera(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape' && $('sig-cam') && !$('sig-cam').hidden) { event.preventDefault(); stopCamera(); } });
 
 // Fotos oder Standbilder einer Sendefolge laden (Test ohne Kamera, oder Fotos aus der Galerie)
 async function readPhotos(files) {
@@ -22888,20 +22928,16 @@ function receiveCard() {
       'This page is not a secure context (https or localhost), so the camera is blocked. It works on GitHub Pages or locally.') + '</p>') +
     '<div class="sig-bar">' + actionButton(tx('Kamera starten', 'Start camera'), 'sig-rx', '', 'button primary', '', ' id="sig-rx-go"' + (ok ? '' : ' disabled')) +
     '<label class="button sig-file">' + esc(tx('Fotos der Folge laden …', 'Load photos of the stream …')) + '<input type="file" id="sig-rx-photos" accept="image/*" multiple hidden></label></div>' +
-    '<div class="sig-stage sig-video"><video id="sig-rx-video" playsinline muted></video></div>' +
     '<div class="sig-progress" aria-hidden="true"><span id="sig-rx-bar"></span></div><p class="sig-note" id="sig-rx-state">' + esc(lastSay || tx('Nicht gestartet.', 'Not started.')) + '</p></div></section>';
 }
 
-// Schnellstart aus der Dateiliste (Knopf „Kamera“ neben „Dateien öffnen“): Schublade zu, Tab „Signatur“, Kamera an.
+// Schnellstart aus der Dateiliste (Knopf „Kamera“ neben „Dateien öffnen“): Schublade zu, Kamera als Vollbild im Vordergrund.
 async function quickCamera() {
-  if (document.body.classList.contains('drawer-open')) $('drawer-close')?.click();
-  if (!$('sig-rx-go')) $('tab-signatur')?.click();
-  for (let k = 0; k < 40 && !$('sig-rx-go'); k++) await new Promise(resolve => setTimeout(resolve, 25));
-  $('sig-rx-go')?.closest('.config-card')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  if (!rx.running) await startCamera();
+  if (document.body.classList.contains('drawer-open')) { $('drawer-close')?.click(); await new Promise(resolve => setTimeout(resolve, 250)); }
+  if (!rx.running && ($('sig-cam')?.hidden ?? true)) await startCamera();
 }
 
-registerActions({ 'sig-rx': () => startCamera(), 'sig-camera': () => quickCamera() });
+registerActions({ 'sig-rx': () => startCamera(), 'sig-camera': () => quickCamera(), 'sig-cam-close': () => stopCamera() });
 document.addEventListener('change', event => {
   if (event.target.id !== 'sig-rx-photos') return;
   const files = [...event.target.files]; event.target.value = '';
@@ -22918,7 +22954,7 @@ const { hz } = __modul_basis_format;
 const { tx } = __modul_basis_sprache;
 const { state } = __modul_basis_zustand;
 const { openItem, session } = __modul_dateien_sitzung;
-const { receiveCard, stopCamera } = __modul_module_signatur_empfang;
+const { receiveCard } = __modul_module_signatur_empfang;
 const { drawFingerprint } = __modul_module_signatur_fingerabdruck;
 const { channelSet, current, defaultStereo, defaultTracks, isSnp, measurement, pairsText, setupOf, snpItems } = __modul_module_signatur_messung;
 const { refreshProfileNote } = __modul_module_signatur_profil;
@@ -22987,7 +23023,7 @@ function emptyCard(text) {
 }
 
 function page() {
-  stopSend(); stopCamera();
+  stopSend();   // die Kamera läuft im eigenen Vollbild-Fenster weiter
   insertHtml($('signatur-panel'), fileCard() + fingerprintCard() + waveCard() + exportCard() + sendCard() + receiveCard());
   paint();
 }
@@ -23016,7 +23052,7 @@ function renderSignatur() {
     ui.loaded = null; ui.pending = ''; ui.token++;
     const text = item ? tx('Die geöffnete Datei ist keine Touchstone-Datei (.sNp). Signatur und Wellenform gibt es nur für Messungen.', 'The open file is not a Touchstone file (.sNp). Signatures exist for measurements only.')
       : tx('Öffne eine Messung (.sNp) oder eine Signatur-Datei (.sbild.png, .sbz, .klang.wav). Empfangen per Kamera geht auch ohne offene Datei.', 'Open a measurement (.sNp) or a signature file (.sbild.png, .sbz, .klang.wav). Receiving by camera also works without an open file.');
-    if (ui.shell !== text) { ui.shell = text; stopSend(); stopCamera(); insertHtml(box, emptyCard(text) + receiveCard()); }
+    if (ui.shell !== text) { ui.shell = text; stopSend(); insertHtml(box, emptyCard(text) + receiveCard()); }
     return;
   }
   ui.shell = '';

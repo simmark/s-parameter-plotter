@@ -190,10 +190,17 @@ try {
   report.check('Stark komprimiert (' + kMax + ' Blöcke) empfangen: Name, alle 401 Punkte zurückgerechnet, Abweichung ≤ 1 %, Herkunft im Kopf', devMax.points === 401 && devMax.c.ok && /Rekonstruiert aus kompakter Uebertragung/.test(gotMax) && /geglaettet/.test(gotMax), 'größter Fehler ' + devMax.c.worst.toFixed(2) + ' der 1-%-Grenze, ' + sizes.max + ' statt ' + sizes.orig + ' kB');
 
   // ---------- Kamera-Knopf neben „Dateien öffnen“ ----------
+  await page.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { const c = document.createElement('canvas'); c.width = 320; c.height = 240; const g = c.getContext('2d'); setInterval(() => { g.fillStyle = '#' + Math.floor(Math.random() * 4096).toString(16).padStart(3, '0'); g.fillRect(0, 0, 320, 240); }, 100); return c.captureStream(10); }; });
+  const tabBefore = await page.evaluate(() => document.querySelector('.tab[aria-selected="true"]')?.id);
   await page.click('#camera-open');
-  await page.waitForFunction(() => document.getElementById('tab-signatur').getAttribute('aria-selected') === 'true' && !!document.getElementById('sig-rx-go'), null, { timeout: 30000 });
-  report.check('Kamera-Knopf neben „Dateien öffnen“ öffnet den Empfang im Tab „Signatur“', true);
-  await page.evaluate(() => document.getElementById('sig-rx-go').textContent === 'Kamera aus' && document.getElementById('sig-rx-go').click());
+  await page.waitForFunction(() => { const o = document.getElementById('sig-cam'); return o && !o.hidden && document.getElementById('sig-cam-video').readyState >= 2; }, null, { timeout: 30000 });
+  const pop = await page.evaluate(() => { const o = document.getElementById('sig-cam'), r = o.getBoundingClientRect(), top = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return { full: r.width >= innerWidth - 1 && r.height >= innerHeight - 1, front: o.contains(top), tab: document.querySelector('.tab[aria-selected="true"]')?.id }; });
+  report.check('Kamera-Knopf öffnet die Kamera als Vollbild im Vordergrund, der Tab bleibt', pop.full && pop.front && pop.tab === tabBefore, JSON.stringify(pop));
+  await page.click('.sig-cam-close');
+  await page.waitForFunction(() => document.getElementById('sig-cam').hidden && !document.body.classList.contains('sig-cam-open'));
+  await page.click('#camera-open'); await page.waitForFunction(() => !document.getElementById('sig-cam').hidden);
+  await page.keyboard.press('Escape'); await page.waitForFunction(() => document.getElementById('sig-cam').hidden);
+  report.check('Kamera-Fenster schließt mit × und mit Esc, Kamera aus', await page.evaluate(() => !document.getElementById('sig-cam-video').srcObject));
 
   // ---------- Fingerabdrücke nur der gewählten Dateien ----------
   report.check('Fingerabdruck-Galerie zeigt nur zum Vergleich gewählte Dateien (hier keine)', await p2.evaluate(() => !document.querySelector('.sig-thumb') && /zum Vergleich wählst/.test(document.getElementById('signatur-panel').textContent)));
