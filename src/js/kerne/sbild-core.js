@@ -466,7 +466,7 @@ var RSG = {};
 function rsGen(nsym) { if (RSG[nsym]) return RSG[nsym]; var g = [1]; for (var i = 0; i < nsym; i++) { var r = GF_EXP[i], ng = new Array(g.length + 1).fill(0); for (var j = 0; j < g.length; j++) { ng[j] ^= g[j]; ng[j + 1] ^= gfmul(g[j], r); } g = ng; } RSG[nsym] = g; return g; }
 function rsEncode(msg, nsym) { var g = rsGen(nsym), out = new Uint8Array(msg.length + nsym); out.set(msg); for (var i = 0; i < msg.length; i++) { var c = out[i]; if (c) for (var j = 1; j < g.length; j++) out[i + j] ^= gfmul(g[j], c); } out.set(msg); return out; }
 // Modus: [Raster, Stufen je Farbe, Paritätssymbole je 255-Byte-Block]. Modus 0–5 mit 32 (bis 16 Fehler je Block); 6–8 mit 64 (bis 32), etwas weniger Nutzlast.
-var MODES = {0: [96, 4], 1: [64, 4], 2: [96, 3], 3: [64, 3], 4: [96, 6], 5: [48, 2], 6: [64, 4, 64], 7: [64, 3, 64], 8: [48, 2, 64]};
+var MODES = {0: [96, 4], 1: [64, 4], 2: [96, 3], 3: [64, 3], 4: [96, 6], 5: [48, 2], 6: [64, 4, 64], 7: [64, 3, 64], 8: [48, 2, 64], 9: [128, 3, 64], 13: [256, 3, 64]};
 function layout(G) {
   var res = [], pil = [], data = [], r, c; for (r = 0; r < G; r++) res.push(new Uint8Array(G));
   [[0, 0], [0, G - MK], [G - MK, 0], [G - MK, G - MK]].forEach(function (q) { for (r = 0; r < MK; r++) for (c = 0; c < MK; c++) res[q[0] + r][q[1] + c] = 1; });
@@ -619,7 +619,7 @@ function rot90(bits) { var o = new Array(36); for (var r = 0; r < 6; r++) for (v
 var MK_REF = null;
 function markerRef() {
   if (MK_REF) return MK_REF; MK_REF = [];
-  [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12].forEach(function (id) { var b = []; for (var i = 0; i < 36; i++) b.push(MARKERS[id][i] === '1' ? 1 : 0); for (var k = 0; k < 4; k++) { MK_REF.push({id: id, rot: k, bits: b.slice()}); b = rot90(b); } });
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].forEach(function (id) { var b = []; for (var i = 0; i < 36; i++) b.push(MARKERS[id][i] === '1' ? 1 : 0); for (var k = 0; k < 4; k++) { MK_REF.push({id: id, rot: k, bits: b.slice()}); b = rot90(b); } });
   return MK_REF;
 }
 function toGray(rgba, w, h, step) {          // verkleinert um ganzzahligen Faktor (Mittelwert), Grau = Rec.601
@@ -714,7 +714,7 @@ function decodeImage(rgba, w, h) {
   for (ti = 0; ti < tries.length && !found; ti++) {
     var quads = findQuads(Gy, Math.max(3, Math.round(tries[ti][0] / (step > 1 ? 1 : 1))), tries[ti][1]), ids = {};
     quads.forEach(function (q) { var m = readMarker(Gy, q); if (m && !ids[m.id]) ids[m.id] = m.corners; });
-    var mode = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(function (k) { return ids[k]; })[0];
+    var mode = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13].filter(function (k) { return ids[k]; })[0];
     if (mode !== undefined && ids[10] && ids[11] && ids[12]) found = {mode: mode, ids: ids};
   }
   if (!found) return {ok: false, why: 'marker'};

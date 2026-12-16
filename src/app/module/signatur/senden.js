@@ -66,7 +66,8 @@ function exportCard() {
 // ---- Optischer Sender (SBO): Rahmen aus farbigen Feldern, Fontänencode, Rahmen laufen endlos ----
 const modeText = k => ({
   0: '96 × 96 · 4', 1: '64 × 64 · 4', 2: '96 × 96 · 3', 3: '64 × 64 · 3', 4: '96 × 96 · 6', 5: '48 × 48 · 2 · ' + tx('sehr robust, langsamer', 'very robust, slower'),
-  6: '64 × 64 · 4 · ' + tx('stark geschützt', 'strong protection'), 7: '64 × 64 · 3 · ' + tx('stark geschützt (empfohlen)', 'strong protection (recommended)'), 8: '48 × 48 · 2 · ' + tx('stark geschützt', 'strong protection')
+  6: '64 × 64 · 4 · ' + tx('stark geschützt', 'strong protection'), 7: '64 × 64 · 3 · ' + tx('stark geschützt (empfohlen)', 'strong protection (recommended)'), 8: '48 × 48 · 2 · ' + tx('stark geschützt', 'strong protection'),
+  9: '128 × 128 · 3 · ' + tx('Test: großes Raster, Vollbild', 'test: large grid, full screen'), 13: '256 × 256 · 3 · ' + tx('Test: sehr großes Raster, Vollbild, 4K-Kamera', 'test: very large grid, full screen, 4K camera')
 }[k] || String(k));
 const send = { timer: 0, seed: 0, stream: null, mode: 7, fps: 6, what: 'orig', picked: false, bytes: 0, cache: null };
 
@@ -137,7 +138,7 @@ function stopSend() {
 function frame() {
   const canvas = $('sig-send-canvas');
   if (!canvas || !send.stream || !document.body.contains(canvas)) { stopSend(); return; }
-  send.stream.draw(send.seed, canvas, 8);
+  send.stream.draw(send.seed, canvas, cellPx());
   canvas.dataset.live = '1';
   const text = $('sig-send-state');
   if (text) text.textContent = tx('Rahmen ', 'Frame ') + send.seed + ' · ' + send.stream.K + tx(' Blöcke nötig', ' blocks needed');
@@ -156,6 +157,8 @@ async function startSend() {
       (data.length / 1024).toFixed(1) + ' kB in ' + est.K + ' blocks; about ' + est.frames + ' frames until complete, at ' + send.fps + ' frames/s roughly ' + est.seconds.toFixed(1) + ' s (calculated, not measured).');
   } catch (error) { toast(error.message); }
 }
+// Pixel je Feld: 64er Raster wie bisher 8 px; große Raster kleiner, damit das Bild in den Bildschirm passt (256 × 4 px ≈ 1100 px mit Rand).
+const cellPx = () => { const g = SBCore.sbo.MODES[send.mode]?.[0] || 64; return g >= 256 ? 4 : g >= 128 ? 6 : 8; };
 function fullscreen() { const canvas = $('sig-send-canvas'); canvas?.requestFullscreen?.().catch(() => toast(tx('Vollbild wird hier nicht erlaubt.', 'Full screen is not allowed here.'))); }
 
 function sendCard() {

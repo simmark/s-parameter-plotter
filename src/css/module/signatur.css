@@ -44,3 +44,13 @@ body.sig-cam-open { overflow: hidden; }
 .sig-cam-foot { padding: 10px 16px max(14px, env(safe-area-inset-bottom)); }
 .sig-cam-foot p { margin: 6px 0 0; font-size: 13px; line-height: 1.4; }
 .sig-cam-foot .sig-cam-tip { color: #a9b6b1; font-size: 12px; }
+/* Fortschritt oben im Kamerabild, gut lesbar auch auf dem Telefon */
+.sig-cam-hud { position: absolute; top: 8px; left: 8px; right: 8px; padding: 10px 12px; border-radius: 12px; background: #0b0f0ed9; border: 1px solid #3a4a45; font: 13px/1.4 var(--sans, system-ui); font-variant-numeric: tabular-nums; pointer-events: none; }
+.sig-cam-hud-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.sig-cam-hud-top b { font: 600 28px/1 var(--mono, ui-monospace, monospace); color: #e48764; }
+.sig-cam-dot { width: 10px; height: 10px; border-radius: 50%; background: #56645e; align-self: center; }
+.sig-cam-dot[data-ok="1"] { background: #6fbf8e; }
+.sig-cam-dot[data-ok="0"] { background: #d9734f; }
+.sig-cam-hudbar { margin: 8px 0 4px; height: 8px; }
+.sig-cam-hud-row { color: #c9d3cf; font-size: 12px; }
+#sig-send-canvas { image-rendering: pixelated; }
